@@ -1,0 +1,959 @@
+<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><title>Меридиан · Мир</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#123b51;color:#f7faf9;font:14px/1.5 Arial;overflow:hidden}canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+nav,aside,footer,section,#date,#stats{position:absolute;display:flex;gap:7px}nav,section{left:18px;top:18px}button,aside,section,#date,input,textarea,select{background:#14212bf5;color:inherit;border:0;border-radius:15px;padding:11px 16px;font:inherit;box-shadow:0 4px 14px #00152520}button,select{cursor:pointer}button:hover,.blue{background:#346683}.blue:hover{background:#397c9e}nav button{padding:11px;border-radius:50%;display:grid}svg{width:20px;height:20px}#date,footer{left:50%;transform:translateX(-50%);top:18px}footer{top:auto;bottom:22px}footer button{padding:12px 24px;border-radius:30px;font-size:15px}aside,#stats{right:18px;top:18px;width:265px}aside,section{top:70px;flex-direction:column;padding:17px;max-height:calc(100vh - 155px);overflow:auto}section{width:335px}button{white-space:nowrap}aside button,section button,input,textarea,select{background:#ffffff10;border-radius:8px;text-align:left;padding:9px 12px}button b{float:right}h2{margin:0;font-size:18px}small{color:#adc3ce;font-size:12px}hr{width:100%;border:0;border-top:1px solid #ffffff22}option{color:black}textarea{min-height:90px;resize:vertical}#stats{justify-content:space-between}#flag{display:inline-block;width:33px;height:21px;vertical-align:middle;background:linear-gradient(#111 33%,#df3535 33% 66%,#ffc845 66%);margin-right:10px}section:empty{display:none}#close{float:right;padding:0 7px}label{display:block}
+@font-face{font-family:Inter;src:url(inter.ttf)}
+body{font:13px/1.55 Inter,Arial;color:#edf3f6}
+nav button,#stats,#date,aside,section,footer button,#geo{background:#101d29f2;box-shadow:0 5px 16px #04162029,inset 0 0 0 1px #ffffff17;backdrop-filter:blur(14px)}
+nav button{padding:12px;transition:transform .18s,background .18s}nav button:hover{transform:translateY(2px)}nav button.current,button:hover,.blue{background:#336f86}nav svg{width:18px;height:18px;stroke-width:1.75}
+#stats,#date,#geo{border-radius:30px}aside,section{border-radius:20px;padding:18px;gap:9px}h2{font-size:17px;letter-spacing:-.45px}small{color:#a7bdc9;font-size:11px}section button,aside button{border-radius:11px}aside button{background:#a3d6ea0e}aside button:hover{background:#ffffff19}footer button{font-size:14px}section{width:362px}#geo{position:absolute;left:18px;bottom:22px;font-size:12px}#credit{position:absolute;right:5px;bottom:4px;background:#14212bdd;padding:2px 8px;border-radius:5px;font-size:10px}a{color:#c6e7f1;text-decoration:none}
+#people{display:flex;gap:5px;flex-wrap:wrap}#people button{padding:5px 9px;font-size:12px;border-radius:22px}#people .on{background:#a3e1da;color:#153336}
+#thread{overflow:auto;min-height:90px;height:clamp(110px,30vh,370px);display:flex;flex-direction:column;gap:7px;padding-right:5px;scrollbar-width:thin}
+.msg{padding:9px 13px;background:#243543;align-self:start;border-radius:15px 15px 15px 3px;max-width:88%;overflow-wrap:anywhere;white-space:pre-wrap}.mine{background:#2b667c;align-self:end;border-radius:15px 15px 3px 15px}.msg small{display:block;color:#bcd9e1;margin-bottom:3px}
+#compose{display:flex;gap:6px}#compose textarea{min-width:0;flex:1;min-height:62px;resize:none}#compose button{font-size:19px}::placeholder{color:#a2b5bf}#quick{display:flex;gap:6px}#quick button{font-size:11px;padding:6px 9px}
+
+#earth,#map{position:absolute;inset:0;width:100%;height:100%;z-index:0;background:#103951}
+#map{touch-action:none;background:transparent}.street{filter:saturate(.68) sepia(.13) brightness(.95)}
+#credit{z-index:3}#find{position:relative}#find button{display:block;width:100%;margin:4px 0}
+.print,.print:hover{background:#e3dcc8;color:#322e29;padding:7px 7px 5px;border-radius:2px;font:13px/2 monospace}.print img{width:100%;height:158px;object-fit:cover;object-position:50% 75%;display:block;filter:grayscale(1) sepia(.3) contrast(1.13)}
+#museum{width:min(1080px,94vw);height:min(750px,91vh);padding:0;border:none;border-radius:20px;background:#101c26;color:#ecf0f2;box-shadow:0 16px 80px #09151e66}
+#museum::backdrop{backdrop-filter:blur(5px);background:#07172780}
+#museum header{display:flex;align-items:center;gap:15px;padding:16px 22px;border-bottom:1px solid #ffffff16}
+#museum header input{margin-left:auto;width:29%}
+#museum button{background:transparent;box-shadow:none;padding:8px 11px;text-align:left;border-radius:7px}
+#museum button:hover,#museum button.chosen{background:#284554}
+#museum .layout{display:grid;grid-template-columns:202px 1fr;height:calc(100% - 72px)}
+#countries,#collection{overflow:auto;scrollbar-width:thin;scrollbar-color:#415667 transparent}
+#countries{padding:10px;background:#0d1821}
+#countries button{display:block;width:100%;font-size:13px}
+#countries button span{display:inline-block;width:31px;font:bold 11px monospace;color:#8bbabf}
+#collection{padding:20px 24px}
+#tabs{display:flex;gap:4px;flex-wrap:wrap;margin:13px 0}
+#tabs button{font-size:12px;background:#ffffff0a}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:16px;padding-bottom:25px}
+#tiles .plate,.plate{border-radius:3px;padding:7px;background:#ded7c6;color:#252928;box-shadow:0 6px 14px #0004;min-width:0;overflow:hidden;transition:transform .18s}
+#tiles .plate:hover{transform:translateY(-3px);background:#efe8d6}
+.plate img,#bigPhoto{display:block;width:100%;aspect-ratio:1.78;object-fit:cover;filter:grayscale(1) sepia(.3) contrast(1.14)}
+.plate strong{font: bold 13px/1.65 monospace;display:block;white-space:normal}
+.plate span{font-size:10px;display:block;color:#5a584f}
+#single{max-width:660px;margin:auto}
+#single .plate{padding:12px;margin:12px auto}
+#single .plate img{aspect-ratio:auto;max-height:43vh;object-fit:contain;background:#242622}
+#single strong{font-size:19px}#single p{line-height:1.7}
+#single small{overflow-wrap:anywhere}#single a{text-decoration:underline}
+#single .strip{display:flex;justify-content:space-between}
+#museum header button{font-size:18px}
+.armyRow{display:flex;gap:10px;align-items:center}
+.armyRow img{width:88px;height:50px;object-fit:cover;filter:grayscale(1) sepia(.3);border:2px solid #ddd5c0}
+#countries button.chosen{background:#305365;color:#fff}
+#museum #countries button:hover{background:#233c4b}
+#museum .layout #tiles .plate img{background:#22323b}
+#museum header h2{white-space:nowrap}
+#message{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);padding:10px 19px;border-radius:22px;background:#101d29eb;pointer-events:none}
+section .picked{box-shadow:inset 0 0 0 2px #ffd558;background:#37494d}
+section button{white-space:normal}#countryFilter{width:185px;margin-left:12px!important}
+#period{display:grid;gap:9px}#period input,#period select{color-scheme:dark;min-width:0}#period option{background:#152330;color:white}.quick,.split{display:flex;gap:6px}.quick button,.split>*{flex:1;text-align:center}output{display:block;color:#b3ede1;padding:10px;background:#29575560;border-radius:9px}#goTime{text-align:center}button:disabled{opacity:.5;cursor:default}section{scrollbar-width:thin}#goTime:not(:disabled){background:#327484}
+.stat{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid #ffffff10;padding:4px 0}.stat b{text-align:right;color:#aee0d6}progress{width:100%;accent-color:#73b6b0;height:6px}.countryList{display:grid;gap:5px}aside{gap:6px}section{overflow-anchor:none}.drill{position:absolute;top:40%;left:40%;background:#10212ce8;border-radius:14px;padding:18px;width:290px;overflow:hidden}.drill div{font-size:24px;color:#ffe380;animation:flight 2.4s both}@keyframes flight{0%{transform:translate(0,10px)}50%{transform:translate(120px,-10px)}100%{transform:translate(270px,10px);opacity:.1}}
+</style><div id="message" hidden></div>
+<div id="earth"></div><dialog id="museum">
+<header><h2>Военный фотоархив</h2><input id="countryFilter" placeholder="Страна или код" oninput="browse()"><input id="queryModel" placeholder="Поиск по всему каталогу"><button aria-label="Закрыть" onclick="dialog.close()">×</button></header>
+<div class="layout"><div id="countries"></div><div id="collection">
+<div id="grid"><h2 id="heading"></h2><small id="desc"></small><div id="tabs"></div><div id="tiles"></div></div>
+<div id="single" hidden></div></div></div></dialog><canvas id="map"></canvas><div id="credit"><a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a></div><nav></nav><button id="date" onclick="panel(8)" title="Перемотка времени"></button><button id="stats" onclick="toggle()"></button><aside></aside><section></section><footer><button onclick="panel(7)">✎　Действия</button><button class="blue" onclick="panel(8)">Пропустить время　›</button></footer>
+<div id="loading" style="position:absolute;top:48%;width:100%;text-align:center">Меридиан · Загружаем атлас…</div><script>
+const c=map.getContext('2d'),$=s=>document.querySelector(s),box=$('section'),side=$('aside')
+let z=.49,X=2050,Y=2600,drag,active=-1
+const teams=['Франция','Польша','Австрия','Нидерланды','Чехия','Дания','Бельгия','Швейцария','Италия','Великобритания'],titles=['Чаты','Страны','Новости','Управление','Армия','Экономика','Настройки','Действия','Пропустить время','Запасы','Поиск города','Цели развития']
+let s=JSON.parse(localStorage.meridian1||'null')||{day:0,cash:284,steel:120,stock:[0,0,0,0,0,0,0],queue:[],trade:[],pact:[],news:['Правительство утвердило бюджет. Выберите первый проект.'],chat:[],units:[[2080,2490],[2430,2430]],labels:true}
+const btn=(t,a)=>'<button onclick="'+a+'">'+t+'</button>'
+$('nav').innerHTML=["<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\" />\n  <path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" />\n  <path d=\"M2 12h20\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15 18h-5\" />\n  <path d=\"M18 14h-8\" />\n  <path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\" />\n  <rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 16h.01\" />\n  <path d=\"M16 16h.01\" />\n  <path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\" />\n  <path d=\"M8 16h.01\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m11 17 2 2a1 1 0 1 0 3-3\" />\n  <path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\" />\n  <path d=\"m21 3 1 11h-2\" />\n  <path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\" />\n  <path d=\"M3 4h8\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" />\n  <circle cx=\"12\" cy=\"12\" r=\"3\" />\n</svg>\n"].map((v,i)=>'<button title="'+titles[i]+'" aria-label="'+titles[i]+'" onclick="panel('+i+')">'+v+'</button>').join('')
+$('nav').insertAdjacentHTML('beforeend',btn('<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"10\" cy=\"10\" r=\"7\"/><path d=\"M15 15L22 22\"/></svg>','panel(10)'))
+$('nav').lastChild.title='Поиск города'
+const cityWorker=new Worker('city6.js')
+let detail=null,previous=null,cityId=0,cityKey='',cityTimer,started=0,lastSent=-1000,retryAt=0
+const recent=new Map()
+function accept(q){
+ if(q===detail)return
+ if(detail?.partial){detail.img.close()}else previous=detail;detail=q;started=performance.now()
+ if(!q.partial){
+ recent.delete(q.key);recent.set(q.key,q)
+ let pixels=0
+ for(let item of [...recent.values()].reverse()){
+ pixels+=item.img.width*item.img.height
+ if(pixels>32000000&&item!==detail&&item!==previous){recent.delete(item.key);item.img.close()}
+ }
+ }
+ redraw()
+}
+function planCity(){
+ if(target<8.8)return
+ let k=2**(target-16),u=cx+mx*(1/scale()-1/k),v=cy+my*(1/scale()-1/k)
+ let z=Math.min(target>=15.75?14:13,Math.floor(target-1.15))
+ let a=(innerWidth/2+85)/k,b=(innerHeight/2+85)/k
+ if(!layers[0].some(f=>f.r>u-a&&f.l<u+a&&f.b>v-b&&f.t<v+b))return
+ let step,x,y,w,h
+ do{
+ step=N/2**z
+ x=Math.floor((u-a)/step);y=Math.floor((v-b)/step)
+ w=Math.ceil((u+a)/step)-x;h=Math.ceil((v+b)/step)-y
+ if(w*h<=(z===14?16:24))break
+ z--
+ }while(z>3)
+ if(y<0||y+h>2**z)return
+ let key=[x,y,w,h,z].join('/')
+ clearTimeout(cityTimer)
+ if(cityKey===key||performance.now()<retryAt)return
+ if(recent.has(key)){cityKey=key;cityId++;accept(recent.get(key));return}
+ let delay=lastSent+105-performance.now()
+ if(delay>0){cityTimer=setTimeout(planCity,delay+1);return}
+ lastSent=performance.now();cityKey=key
+ cityWorker.postMessage({x,y,w,h,z,key,id:++cityId,ux:u/step-x,uy:v/step-y})
+}
+cityWorker.onmessage=({data:q})=>{
+ if(q.id!==cityId){q.img?.close();return}
+ if(q.error){cityKey='';retryAt=performance.now()+1600;clearTimeout(cityTimer);cityTimer=setTimeout(planCity,1650);return}
+ accept(q)
+}
+function showCity(){
+ if(!detail||Z<8.5)return
+ let t=limit((performance.now()-started)/260,0,1)
+ t=t*t*(3-2*t)
+ function layer(p,alpha){
+ if(!p||alpha<=0)return
+ let step=N/2**p.z
+ c.globalAlpha=alpha*fade(8.5,10)*limit((Z-p.z+.35)/1.2,0,1)
+ c.drawImage(p.img,p.x*step,p.y*step,p.w*step,p.h*step)
+ }
+ layer(previous,detail.partial?1:1-t*t*t);layer(detail,t)
+ if(t<1)redraw()
+ else if(previous&&!detail.partial){if(previous.partial)previous.img.close();previous=null}
+}
+
+let cache=null, margin=260
+const N=16777216,rad=Math.PI/180,px=l=>N*(.5+l/360),py=l=>N*(.5-Math.asinh(Math.tan(l*rad))/(2*Math.PI))
+let places=[],nations=[],layers=[[],[],[],[]],Z=6.5,target=Z,cx=px(10.4),cy=py(51.5),mx=0,my=0,frame=0,ready=false,pattern,last=0
+const scale=()=>2**(Z-16),limit=(x,l,h)=>Math.max(l,Math.min(h,x)),fade=(a,b)=>{let t=limit((Z-a)/(b-a),0,1);return t*t*(3-2*t)}
+const view={setView([lat,lon],zoom){cx=px(lon);cy=py(lat);target=Z=zoom;redraw()}}
+function redraw(){if(!frame)frame=requestAnimationFrame(tick)}
+function tick(t){
+ frame=0
+ let prev=scale(),dt=Math.min(34,t-last);last=t
+ Z+=(target-Z)*(1-Math.exp(-dt/93))
+ if(Math.abs(target-Z)<.001)Z=target
+ cx+=mx*(1/prev-1/scale());cy+=my*(1/prev-1/scale())
+ cx=(cx+N)%N;cy=limit(cy,0,N)
+ if(ready){
+ planCity()
+ let factor=cache?2**(Z-cache.z):1
+ let dx=cache?(cache.x-cx)*scale():0,dy=cache?(cache.y-cy)*scale():0
+ let reuse=cache&&(drag||Z!==target)&&Math.abs(dx)+innerWidth/2<(innerWidth/2+margin)*factor-8&&Math.abs(dy)+innerHeight/2<(innerHeight/2+margin)*factor-8&&factor<1.28&&factor>.82
+ if(reuse)map.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+factor+')'
+ else draw()
+}
+ if(Z!==target)redraw()
+}
+map.onwheel=e=>{
+ e.preventDefault();mx=e.clientX-innerWidth/2;my=e.clientY-innerHeight/2
+ target=limit(target-e.deltaY*(e.deltaMode?.055:.004),1,16.8);redraw()
+}
+map.onpointerdown=e=>{drag=[e.clientX,e.clientY];target=Z;map.setPointerCapture(e.pointerId)}
+map.onpointermove=e=>{if(!drag)return;cx-=(e.clientX-drag[0])/scale();cy-=(e.clientY-drag[1])/scale();drag=[e.clientX,e.clientY];redraw()}
+map.onpointercancel=map.onpointerup=()=>{drag=null;redraw()}
+onresize=redraw
+const ocean=new Image(),relief=new Image(),blocks=new Image()
+async function loadMap(){
+ const res=await fetch('atlas.bin.gz')
+ const data=new Int32Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+ let i=0
+ while(i<data.length){
+ let layer=data[i++],col=data[i++],len=data[i++]*2,start=i,x=0,y=0,l=N,r=0,t=N,b=0
+ for(;i<start+len;i+=2){x+=data[i];y+=data[i+1];data[i]=x;data[i+1]=y;l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ layers[layer].push({l,r,t,b,col:layer?col:'#'+col.toString(16).padStart(6,'0'),pts:data.subarray(start,i),paths:[]})
+ }
+}
+async function init(){
+ await Promise.all([loadGround(),loadMap(),loadRegions(),...[ocean,relief].map((im,i)=>{im.src=['ocean.webp','relief.webp','blocks.webp'][i];return im.decode()}),fetch('places.json').then(r=>r.json()).then(v=>places=v),fetch('lettering.json').then(r=>r.json()).then(v=>nations=v)])
+ 
+ ready=true;$('#loading').remove();redraw()
+}
+function path(f,lod){
+ if(f.paths[lod])return f.paths[lod]
+ let p=new Path2D(),a=f.pts,step=[0,42,240,1200][lod],x=-1e6,y=x
+ for(let i=0;i<a.length;i+=2){
+ if(i+2<a.length&&Math.abs(a[i]-x)+Math.abs(a[i+1]-y)<step)continue
+ p.lineTo(x=a[i],y=a[i+1])}
+ return f.paths[lod]=p
+}
+const catalog={"german": ["Мотопехота Бундесвера", "Пехота", "https://commons.wikimedia.org/wiki/File:Panzergrenadiere_neben_Marder_1A3.jpg", "Bundeswehr-Fotos", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "mount": ["Горные егеря", "Пехота", "https://commons.wikimedia.org/wiki/File:Gebirgsjaeger_mittenwald.jpg", "de:Benutzer:Cybog", "Public domain", ""], "us": ["Морская пехота США", "Пехота", "https://commons.wikimedia.org/wiki/File:1st_platoon%2C_Alpha_Company%2C_1st_Battalion%2C_9th_Marine_Regiment%2C_24th_MEU%2C_Djibouti%2C_2010.jpg", "Sgt. Alex C. Sauceda", "Public domain", ""], "ukinf": ["Парашютный полк", "Пехота", "https://commons.wikimedia.org/wiki/File:Parade_by_detachments_from_%28right_to_left%29_the_Royal_Navy_%28RN%29%2C_the_Parachute_Regiment_%28Para_Rgt%29%2C_and_the_Falkland_Islands_Defence_Force_%28FIDF%29%2C_14_June_2013.jpg", "Lestalorm", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "fr": ["Иностранный легион", "Пехота", "https://commons.wikimedia.org/wiki/File:Foreign_Legion_Bastille_Day_2013_Paris_t112145.jpg", "Marie-Lan Nguyen", "CC BY 2.5", "https://creativecommons.org/licenses/by/2.5"], "cn": ["Сухопутные войска НОАК", "Пехота", "https://commons.wikimedia.org/wiki/File:Soldiers_of_the_Chinese_People%27s_Liberation_Army_-_2011.jpg", "Chairman of the Joint Chiefs of Staff", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "ru": ["Десантники", "Пехота", "https://commons.wikimedia.org/wiki/File:Russian_paratroopers_106th_VDD.JPG", "US Air Force", "Public domain", ""], "ua": ["Пехота · Украина", "Пехота", "https://commons.wikimedia.org/wiki/File:U.S.%2C_Partner_Nations_Train_During_Rapid_Trident_2011_%286007716789%29.jpg", "U.S. Army Europe Images from Heidelberg, Germany", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "it": ["Альпийские стрелки", "Пехота", "https://commons.wikimedia.org/wiki/File:Alpini_Btn_Feltre_-_Ex_Falzarego_2011_006.jpg", "Italian Army photographers (Luciano Bellissimo)", "CC BY 2.5", "https://creativecommons.org/licenses/by/2.5"], "guard": ["Швейцарская гвардия", "Пехота", "https://commons.wikimedia.org/wiki/File:Swiss_Guardsman_in_regular_duty_uniform.jpg", "Simone Casadei User:Wappi76", "CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/"], "pl": ["Пехота · Польша", "Пехота", "https://commons.wikimedia.org/wiki/File:Anakonda_2016_160611-A-TP612-018.jpg", "Pfc. Casey Dinnison", "Public domain", ""], "es": ["Испанский легион", "Пехота", "https://commons.wikimedia.org/wiki/File:Spanish_legionaries_in_Iraq_DM-SD-05-11384.jpg", "LCpl. Andrew Williams (USMC)", "Public domain", ""], "in": ["Горная пехота", "Пехота", "https://commons.wikimedia.org/wiki/File:Indian_Army_Winter_Camouflage_2022_-_New.jpg", "Ayonpradhan", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "be": ["Гренадеры", "Пехота", "https://commons.wikimedia.org/wiki/File:BELGICANA_GRENADIERS_87.JPG", "Edwin Ganz", "Public domain", ""], "jpn": ["Силы самообороны", "Пехота", "https://commons.wikimedia.org/wiki/File:JGSDF_22nd_Inf._official.jpg", "US Army", "Public domain", ""], "aus": ["Силы специального назначения", "Пехота", "https://commons.wikimedia.org/wiki/File:Australian_SOTG_patrol_Oct_2009.jpg", "NATO International Security Assistance Force Public Affairs Photo Courtesy Leading Seaman Paul Berry 1st Joint Public Affairs Unit Australian Defence Force", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "ca2": ["Калгарийские горцы", "Пехота", "https://commons.wikimedia.org/wiki/File:Flood2013_139_Calgary_Highlanders_Calgary_flood_2013.jpg", "Michael Dorosh", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "mon": ["Карабинеры князя", "Пехота", "https://commons.wikimedia.org/wiki/File:Guard_Prince%27s_palace_Monaco.JPG", "Kevin.B", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "leo": ["Leopard 2", "Танки", "https://commons.wikimedia.org/wiki/File:Leopard_2_A7V_313_Bad_Frankenhausen_2024.JPG", "Boevaya mashina", "CC BY-SA 3.0 de", "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"], "abr": ["M1 Abrams", "Танки", "https://commons.wikimedia.org/wiki/File:M1A2_SEP_v3.jpg", "Spc. Kali Ecton", "Public domain", ""], "ch": ["Challenger 2", "Танки", "https://commons.wikimedia.org/wiki/File:Challenger2-Bergen-Hohne-Training-Area-2.jpg", "Fiorellino", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "lec": ["Leclerc", "Танки", "https://commons.wikimedia.org/wiki/File:Leclerc-openphotonet_PICT6015.JPG", "Daniel Steger (Lausanne,Switzerland)", "CC BY-SA 2.5", "https://creativecommons.org/licenses/by-sa/2.5"], "ari": ["C1 Ariete", "Танки", "https://commons.wikimedia.org/wiki/File:Italian_Army_-_4th_Tank_Regiment_-_Ariete_tanks_during_an_exercise_at_Capo_Teulada_October_2022.jpg", "Italian Army", "CC BY 2.5", "https://creativecommons.org/licenses/by/2.5"], "t72": ["Т-72", "Танки", "https://commons.wikimedia.org/wiki/File:Alabino05042017-40.jpg", "Vitaly V. Kuzmin", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "t80": ["Т-80", "Танки", "https://commons.wikimedia.org/wiki/File:T-80BVM.jpg", "Ministry of Defence of the Russian Federation", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "t90": ["Т-90", "Танки", "https://commons.wikimedia.org/wiki/File:T-90M.jpg", "Ministry of Defence of the Russian Federation", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "t64": ["Т-64", "Танки", "https://commons.wikimedia.org/wiki/File:T-64BV_mod_2017%2C_Kyiv_2021%2C_16.jpg", "VoidWanderer", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "t55": ["Т-55", "Танки", "https://commons.wikimedia.org/wiki/File:T-55_4.jpg", "John Harwood", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "m84": ["M-84", "Танки", "https://commons.wikimedia.org/wiki/File:M-84A_VS.jpg", "Srđan Popović", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "k2": ["K2 Black Panther", "Танки", "https://commons.wikimedia.org/wiki/File:U_S_%2C_ROK_forces_forge_interoperability_with_combined_arms_exercise_%288875690%29.jpg", "U.S. Air Force photo by Staff Sgt. Jason Cochran", "Public domain", ""], "type": ["ZTZ-99", "Танки", "https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_20170902.jpg", "Tyg728", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "jap": ["Type 10", "Танки", "https://commons.wikimedia.org/wiki/File:Type10MBT.jpg", "T.Goto", "Public domain", ""], "mer": ["Merkava", "Танки", "https://commons.wikimedia.org/wiki/File:Merkava-Mk4m-whiteback01.jpg", "Source: Israel Defense Forces Spokesperson Unit Derivative: User:MathKnight", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "arj": ["Arjun", "Танки", "https://commons.wikimedia.org/wiki/File:Arjun_Tank.jpg", "Hemantphoto79", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "m60": ["M60", "Танки", "https://commons.wikimedia.org/wiki/File:M60_Patton_Tank_Fort_Lewis_Military_Museum.jpg", "Articseahorse", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "l1": ["Leopard 1", "Танки", "https://commons.wikimedia.org/wiki/File:Leopard_1A5.jpg", "Rainer Lippert", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "cv": ["CV90", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Stridsfordon_90_Revinge_2012-2.jpg", "Jorchr", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "bmp": ["БМП-2", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Army2016demo-007.jpg", "Vitaly V. Kuzmin", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "puma": ["Puma", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Puma%2C_first_series.jpg", "Boevaya mashina", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "mard": ["Marder", "Бронемашины", "https://commons.wikimedia.org/wiki/File:IL%C3%9C_der_Bundeswehr_am_24.09.2012_--_Marder_AT_%28cropped%29.jpg", "synaxonag", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "brad": ["M2 Bradley", "Бронемашины", "https://commons.wikimedia.org/wiki/File:US_M2A1_Bradley_deployed_to_Saudi_Arabia_during_Operation_Desert_Shield.jpg", "SGT. Brian Cumper", "Public domain", ""], "box": ["Boxer", "Бронемашины", "https://commons.wikimedia.org/wiki/File:DSCN7330-crop_-_Copy.jpg", "SurfaceAgentX2Zero", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en"], "pat": ["Patria AMV", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Pansarterr%C3%A4ngbil_360_Revinge_2015-7.jpg", "Jorchr", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "pir": ["Piranha", "Бронемашины", "https://commons.wikimedia.org/wiki/File:MOWAG_%284120180412%29.jpg", "Irish Defence Forces from Ireland", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "hum": ["HMMWV", "Бронемашины", "https://commons.wikimedia.org/wiki/File:2015_MCAS_Beaufort_Air_Show_041215-M-CG676-161.jpg", "U.S. Marine Corps photo by Lance Cpl. Olivia G. Ortiz/Released", "Public domain", ""], "eag": ["Eagle", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Mowag_Eagle_V.jpg", "Boevaya mashina", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "btr": ["БТР-80", "Бронемашины", "https://commons.wikimedia.org/wiki/File:2011_Moscow_Victory_Day_Parade_%28360-06%29_%28cropped%29.jpg", "Vitaly V. Kuzmin", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "m113": ["M113", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Allied_Spirit_I_150126-A-LO967-001.jpg", "Spc. Tyler Kingsbury", "Public domain", ""], "pzh": ["Gepard", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:Flakpanzer_Gepard_Test_Firing_at_Fort_Bliss_Range.jpg", "Unknown author Unknown author", "Public domain", ""], "pz": ["PzH 2000", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:Panzerhaubitze_2000_-_Bundeswehr_Military_History_Museum%2C_Dresden.jpg", "Stephencdickson", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "ca": ["CAESAR", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:French_Caesar_self-propelled_howitzer_in_Iraq.jpg", "Sgt. 1st Class Mikki Sprenkle", "Public domain", ""], "k9": ["K9 Thunder", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:2011.2.17_%EC%9C%A1%EA%B5%B06%ED%8F%AC%EB%B3%91%EC%97%AC%EB%8B%A8_k-9%2Ck-55_%EC%9E%90%EC%A3%BC%ED%8F%AC%EC%82%AC%EA%B2%A9_%287633864346%29.jpg", "대한민국 국군 Republic of Korea Armed Forces", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "m109": ["M109", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:Kings_of_battle_keep_the_fire%3B_1-9_FA_fires_its_last_rounds_140910-A-CW513-046.jpg", "Staff Sgt. Richard Wrigley", "Public domain", ""], "him": ["M142 HIMARS", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:HIMARS_-_missile_launched.jpg", "U.S. Army photo", "Public domain", ""], "f16": ["F-16 Fighting Falcon", "Самолёты", "https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg", "Master Sgt. Andy Dunaway", "Public domain", ""], "f35": ["F-35 Lightning II", "Самолёты", "https://commons.wikimedia.org/wiki/File:F-35A_flight_%28cropped%29.jpg", "U.S. Air Force photo by Master Sgt. Donald R. Allen", "Public domain", ""], "f18": ["F/A-18 Hornet", "Самолёты", "https://commons.wikimedia.org/wiki/File:FA-18C_desert_refueling.jpg", "US Air Force", "Public domain", ""], "f15": ["F-15 Eagle", "Самолёты", "https://commons.wikimedia.org/wiki/File:F-15C_Eagle_from_the_44th_Fighter_Squadron_flies_during_a_routine_training_exercise_April_15%2C_2019.jpg", "Airman 1st Class Matthew Seefeldt", "Public domain", ""], "f22": ["F-22 Raptor", "Самолёты", "https://commons.wikimedia.org/wiki/File:F-22_Raptor_edit1_%28cropped%29.jpg", "F-22_Raptor.JPG : Master Sgt. Andy Dunaway", "Public domain", ""], "euro": ["Eurofighter Typhoon", "Самолёты", "https://commons.wikimedia.org/wiki/File:Typhoon_f2_zj910_canard_arp.jpg", "Adrian Pingstone ( Arpingstone )", "Public domain", ""], "raf": ["Rafale", "Самолёты", "https://commons.wikimedia.org/wiki/File:Rafale_-_RIAT_2009_%283751416421%29.jpg", "Tim Felce (Airwolfhound)", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "mir": ["Mirage 2000", "Самолёты", "https://commons.wikimedia.org/wiki/File:Mirage_2000_-_RIAT_2004_%282377770449%29.jpg", "Tim Felce (Airwolfhound)", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "grip": ["JAS 39 Gripen", "Самолёты", "https://commons.wikimedia.org/wiki/File:Saab_JAS_39_Gripen_at_Kaivopuisto_Air_Show%2C_June_2017_%28altered%29_copy.jpg", "Tuomo Salonen / SIM Finnish Aviation Museum", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "mig": ["МиГ-29", "Самолёты", "https://commons.wikimedia.org/wiki/File:VVS_100th_IMG_0691_%287727464290%29_%28cropped%29.jpg", "Artem Katranzhi from Bakashikha, Russia", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "su": ["Су-27", "Самолёты", "https://commons.wikimedia.org/wiki/File:Su-27_05.jpg", "Unknown author Unknown author", "Public domain", ""], "su30": ["Су-30", "Самолёты", "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-30SM_in_flight_2014.jpg", "Alex Beltyukov", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "su35": ["Су-35", "Самолёты", "https://commons.wikimedia.org/wiki/File:Russian_Air_Force%2C_RF-81719%2C_Sukhoi_Su-35S_%2849581740157%29.jpg", "Anna Zvereva from Tallinn, Estonia", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "su57": ["Су-57", "Самолёты", "https://commons.wikimedia.org/wiki/File:Sukhoi_Design_Bureau%2C_054%2C_Sukhoi_T-50_%28Su-57_prototype%29_%2849581303977%29.jpg", "Anna Zvereva from Tallinn, Estonia", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "su25": ["Су-25", "Самолёты", "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25_of_the_Russian_Air_Force_landing_at_Vladivostok_%288683076150%29.jpg", "Fedor Leukhin", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "j20": ["J-20", "Самолёты", "https://commons.wikimedia.org/wiki/File:J-20_at_CCAS2022_%2820220827103424%29.jpg", "N509FZ", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "j10": ["J-10", "Самолёты", "https://commons.wikimedia.org/wiki/File:J-10B_with_PL-10_and_PL-12.jpg", "Alert5", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "tejas": ["HAL Tejas", "Самолёты", "https://commons.wikimedia.org/wiki/File:KH2002_HAL_Tejas_Indian_Air_Force_%288413494671%29.jpg", "Aeroprints.com", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "l39": ["L-39 Albatros", "Самолёты", "https://commons.wikimedia.org/wiki/File:L-39ZA_Albatros_%28cropped%29.jpg", "Milan Nykodym", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "pc": ["Pilatus PC-7", "Самолёты", "https://commons.wikimedia.org/wiki/File:Swiss_Air_Force_Pilatus_PC-7_%28cropped%29.jpg", "Yannick Bammert", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "c130": ["C-130 Hercules", "Самолёты", "https://commons.wikimedia.org/wiki/File:Lockheed_C-130_Hercules.jpg", "U.S. Air Force photo by Tech. Sgt. Howard Blair", "Public domain", ""], "a400": ["A400M Atlas", "Самолёты", "https://commons.wikimedia.org/wiki/File:German_Air_Force_Airbus_A400M_%28out_cropped%29.jpg", "Peng Chen Description Spanish photographer Authority file : Q29957573 creator QS:P170,Q29957573", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "isl": ["DHC-8 · Береговая охрана", "Самолёты", "https://commons.wikimedia.org/wiki/File:TF-SIF_De_Havilland_Canada_DHC-8-300.jpg", "Olga Ernst", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "apache": ["AH-64 Apache", "Вертолёты", "https://commons.wikimedia.org/wiki/File:AH-64D_Apache_Longbow.jpg", "\"Photo Courtesy of U.S. Army\" - by Tech. Sgt. Andy Dunaway", "Public domain", ""], "mi8": ["Ми-8", "Вертолёты", "https://commons.wikimedia.org/wiki/File:Mil_Mi-8P%2C_Baltic_Airlines_%28cropped%29.jpg", "Igor Dvurekov", "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0"], "mi24": ["Ми-24", "Вертолёты", "https://commons.wikimedia.org/wiki/File:Mi24CP_%28modified%29_b.jpg", "File:Mi24CP (modified).jpg : Cezary Piwowarski modified by FOX 52 derivative work: Georgfotoart", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "black": ["UH-60 Black Hawk", "Вертолёты", "https://commons.wikimedia.org/wiki/File:National-Guard-UH-60-Black-Hawk-operations-at-Fort-McCoy.jpg", "147th Aviation Regiment", "Public domain", ""], "nh": ["NH90", "Вертолёты", "https://commons.wikimedia.org/wiki/File:NH90_-_RIAT_2018_%2845206723701%29.jpg", "Airwolfhound from  Hertfordshire, UK", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "tig": ["Tiger", "Вертолёты", "https://commons.wikimedia.org/wiki/File:Australian_Army_%28A38-017%29_Eurocopter_Tiger_ARH_display_at_the_2015_Australian_International_Airshow.jpg", "Bidgee", "CC BY-SA 3.0 au", "https://creativecommons.org/licenses/by-sa/3.0/au/deed.en"], "h145": ["H145M", "Вертолёты", "https://commons.wikimedia.org/wiki/File:Tag_der_Bundeswehr_%281458%29_Airbus_H145M_%28cropped%29.jpg", "Tim Rademacher ( fl. 2019) Description computer scientist and amateur photographer User:Tim_Rademacher Work period 2019 Work location Hanover Authority file : Q84847593 VIAF : 160372302 ISNI : 0000000118829704 ORCID : 0000-0002-0684-4269 LCCN : no2011058541 GND : 142897213 WorldCat creator QS:P170,Q84847593", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "bell": ["Bell 412", "Вертолёты", "https://commons.wikimedia.org/wiki/File:RCAF_Bell_CH-146_5D3_4156_%2843790685721%29.jpg", "Ronnie Macdonald from Chelmsford and Largs, United Kingdom", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "aw": ["AW139", "Вертолёты", "https://commons.wikimedia.org/wiki/File:616_Bangladesh_Air_Force_AW139_MSAR._%28cropped%29.jpg", "Shadman Samee", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "hk": ["AS332 Super Puma", "Вертолёты", "https://commons.wikimedia.org/wiki/File:Eurocopter_AS332M-1_Super_Puma_%E2%80%98T-319%E2%80%99.jpg", "Alan Wilson", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "at": ["Почётный караул", "Пехота", "https://commons.wikimedia.org/wiki/File:HofburgParade.jpg", "Harel • שיחה", "Public domain", ""], "al": ["Коммандос", "Пехота", "https://commons.wikimedia.org/wiki/File:Albanian_soldiers_conduct_a_convoy_patrol_during_a_military_adviser_team_%28MAT%29_and_police_adviser_team_%28PAT%29_training_exercise_at_the_Hohenfels_Training_Area%2C_a_part_of_the_Joint_Multinational_Readiness_Center_131213-A-LO967-002.jpg", "SPC Tyler Kingsbury", "Public domain", ""], "am": ["Пехота · Армения", "Пехота", "https://commons.wikimedia.org/wiki/File:Armenia_in_parade_2015.jpg", "Mil.ru", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "az": ["Пехота · Азербайджан", "Пехота", "https://commons.wikimedia.org/wiki/File:Azerbaijani_soldiers_in_Iraq_11.jpg", "Official Marine Corps photo by Cpl. Adam C. Schnell", "Public domain", ""], "by": ["Силы специальных операций", "Пехота", "https://commons.wikimedia.org/wiki/File:Belarusian_Special_Forces_in_a_Moscow_Parade.jpg", "Mil.ru", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "bg": ["Пехота · Болгария", "Пехота", "https://commons.wikimedia.org/wiki/File:Bulgarian_Land_forces_riot_training_for_a_deployment_to_Kosovo.jpg", "Unknown author Unknown author", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "ba": ["Пехота · Босния и Герцеговина", "Пехота", "https://commons.wikimedia.org/wiki/File:ISAFBHTF.jpg", "Vanessa Vilarreal, USFOR-A Public Affairs", "Public domain", ""], "hu": ["Пехота · Венгрия", "Пехота", "https://commons.wikimedia.org/wiki/File:Hungarian_soldiers_on_exercise_in_Bakony.jpg", "Honvédelem.hu", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en"], "gr": ["Эвзоны", "Пехота", "https://commons.wikimedia.org/wiki/File:Changing_of_the_Guard%2C_Athens%2C_Greece.jpg", "Julian Lupyan", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en"], "georgia": ["Пехота · Грузия", "Пехота", "https://commons.wikimedia.org/wiki/File:Flickr_-_DVIDSHUB_-_31st_Georgian_Light_Infantry_Battalion_%28Image_3_of_35%29.jpg", "DVIDSHUB", "Public domain", ""], "dk": ["Пехота · Дания", "Пехота", "https://commons.wikimedia.org/wiki/File:Through_the_lens_and_down_the_barrel_of_Operation_Shamali_Kamarband_120106-M-DF801-042.jpg", "Corporal Timothy Solano, U.S. Marine Corps", "Public domain", ""], "ie": ["Пехота", "Пехота", "https://commons.wikimedia.org/wiki/File:Irish_Army_snipers.jpg", "Irish Defence Forces", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "kz": ["Аэромобильные войска", "Пехота", "https://commons.wikimedia.org/wiki/File:%D0%91%D0%BE%D0%B9%D1%86%D1%8B_%D0%90%D1%8D%D1%80%D0%BE%D0%9C%D0%BE%D0%B1%D0%B8%D0%BB%D1%8C%D0%BD%D1%8B%D1%85_%D0%92%D0%BE%D0%B9%D1%81%D0%BA_%D0%B2_%D0%BF%D0%BE%D0%BB%D0%B5%D0%B2%D0%BE%D0%B9_%D1%8D%D0%BA%D0%B8%D0%BF%D0%B8%D1%80%D0%BE%D0%B2%D0%BA%D0%B5.JPG", "Kalabaha1969 at Russian Wikipedia", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en"], "cy": ["Национальная гвардия", "Пехота", "https://commons.wikimedia.org/wiki/File:Cyprus_National_Guard_soldiers_2004.jpg", "Leonid Mamchenkov", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "kos": ["Силы безопасности", "Пехота", "https://commons.wikimedia.org/wiki/File:FSK-Forca_e_Sigurise_se_Kosoves_-_KSF-Kosovo_Security_Force.jpg", "SUHEJLO", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "lv": ["Пехота · Латвия", "Пехота", "https://commons.wikimedia.org/wiki/File:Michigan_Latvia_01.jpg", "SGT Matthew Moeller, U.S. Army", "Public domain", ""], "lt": ["Добровольческие силы", "Пехота", "https://commons.wikimedia.org/wiki/File:KASP_2R_rikiuot%C4%97_2023.jpg", "Lina.vistartiene", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "lu": ["Пехота · Люксембург", "Пехота", "https://commons.wikimedia.org/wiki/File:Luxembourg_Army_soldiers.jpg", "7th Army  Training Command", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "mt": ["Морское подразделение", "Пехота", "https://commons.wikimedia.org/wiki/File:US_Navy_111205-N-FV216-139_The_Armed_Forces_of_Malta_counter_piracy_vessel_protection_detachment_demonstrates_aerial_boarding_procedures_during_Eur.jpg", "U.S. Navy photo by Mass Communication Specialist 3rd Class Caitlin Conroy", "Public domain", ""], "md": ["Пехота · Молдова", "Пехота", "https://commons.wikimedia.org/wiki/File:Moldovan_Forces_Train_in_Ukraine_During_Rapid_Trident_2011_%285998215983%29.jpg", "U.S. Army Europe Images from Heidelberg, Germany", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "nl": ["Морская пехота", "Пехота", "https://commons.wikimedia.org/wiki/File:CERTIFEX_Korps_Mariniers_2018.jpg", "Ministerie van Defensie", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en"], "no": ["Пехота · Норвегия", "Пехота", "https://commons.wikimedia.org/wiki/File:Bastille_Day_2014_Paris_-_Color_guards_013.jpg", "Pierre-Yves Beaudouin", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "pt": ["Пехота", "Пехота", "https://commons.wikimedia.org/wiki/File:Italian%2C_Portuguese_Soldiers_Conduct_Halo_Jump_During_Saber_Strike_18_%282%29.jpg", "Spc. Dustin Biven", "Public domain", ""], "ro": ["Пехота · Румыния", "Пехота", "https://commons.wikimedia.org/wiki/File:Soldiers_on_parade.jpg", "nicubunu", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "sm": ["Крепостная гвардия", "Пехота", "https://commons.wikimedia.org/wiki/File:San_marino_wache.jpg", "Guardia del Consiglio · San Marino", "CC BY-SA 3.0", "http://creativecommons.org/licenses/by-sa/3.0/"], "mk": ["Пехота · Северная Македония", "Пехота", "https://commons.wikimedia.org/wiki/File:Macedonian_Soldiers_in_Kabul.jpg", "John Scott Rafoss", "Public domain", ""], "rs": ["Гвардия", "Пехота", "https://commons.wikimedia.org/wiki/File:Garda_Vojske_Srbije.jpg", "Unknown author Unknown author", "Public domain", ""], "sk": ["Пехота · Словакия", "Пехота", "https://commons.wikimedia.org/wiki/File:Soldiers_from_12th_Mechanized_Battalion_of_1st_Mechanized_Brigade2.jpg", "Schwarzbach", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "si": ["Пехота · Словения", "Пехота", "https://commons.wikimedia.org/wiki/File:ASIV_Slovenia_18_%2824556573455%29.jpg", "7th Army  Joint Multinational Training Command from Grafenwoehr, Germany", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "tr": ["Пехота · Турция", "Пехота", "https://commons.wikimedia.org/wiki/File:Soldiers_from_the_Turkish_Army_SPH_Battalion_conduct_a_live_fire_exercise_with_the_AK40-GL_Bombaatar_during_Exercise_Steadfast_Defender_2021.jpg", "OR-6 Brett Dodge", "Public domain", ""], "fi": ["Пехота · Финляндия", "Пехота", "https://commons.wikimedia.org/wiki/File:Finnish_soldier_observing_targets.jpg", "Kevin S. Abel", "Public domain", ""], "hr": ["Пехота · Хорватия", "Пехота", "https://commons.wikimedia.org/wiki/File:Pripadnici_11._HRVCON-a_NATO.jpg", "sgt. Hirano", "Public domain", ""], "me": ["Пехота · Черногория", "Пехота", "https://commons.wikimedia.org/wiki/File:Green_Berets_train_with_ally_in_Montenegro_%287887463%29.jpg", "Staff Sgt. Nicholas Moyte", "Public domain", ""], "cz": ["Пехота · Чехия", "Пехота", "https://commons.wikimedia.org/wiki/File:Czech_soldiers_participate_in_exercise_Combined_Resolve_at_the_Joint_Multinational_Readiness_Center_in_Hohenfels%2C_Germany%2C_Nov._15%2C_2013_131115-A-HE359-010.jpg", "Gertrud Zach", "Public domain", ""], "chinf": ["Пехота · Швейцария", "Пехота", "https://commons.wikimedia.org/wiki/File:Schweizer_Armee_F%C3%BCs_Gr.jpg", "Wikimedia Commons user TheBernFiles .", "Public domain", ""], "se": ["Пехота · Швеция", "Пехота", "https://commons.wikimedia.org/wiki/File:Soldater_Revinge_2013.jpg", "Jorchr", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0"], "ee": ["Пехота · Эстония", "Пехота", "https://commons.wikimedia.org/wiki/File:Estonian_Soldiers_stand_in_formation_during_a_welcome_ceremony_for_U.S._troops%2C_2014.jpg", "Sgt. Daniel Cole", "Public domain", ""], "kr": ["Пехота · Южная Корея", "Пехота", "https://commons.wikimedia.org/wiki/File:2011.12.20_%EB%A0%88%EB%B0%94%EB%85%BC_%EB%8F%99%EB%AA%85%EB%B6%80%EB%8C%80%2C_Rep.of_Korea_The_Dong-Myung_Unit_in_Lebanon_%287849824474%29.jpg", "대한민국 국군 Republic of Korea Armed Forces", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "il": ["Морские силы", "Пехота", "https://commons.wikimedia.org/wiki/File:Israeli_Sea_Corps_Soldiers.jpg", "DoD photo by Mass Communication Specialist 1st Class Chad J. McNeeley, U.S. Navy.", "Public domain", ""], "br": ["Пехота · Бразилия", "Пехота", "https://commons.wikimedia.org/wiki/File:Combatente_da_Caatinga_%2826427352440%29.jpg", "Exército Brasileiro from Brasil", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "mx": ["Пехота · Мексика", "Пехота", "https://commons.wikimedia.org/wiki/File:Mexican_soldiers_at_ceremony_honoring_201st_Fighter_Squadron_3-6-09.jpg", "Master Sgt. Adam M. Stump, USAF", "Public domain", ""], "ir": ["Пехота · Иран", "Пехота", "https://commons.wikimedia.org/wiki/File:IRIA_soldiers_marching_in_formation_%281%29.jpg", "Reza Dehshiri", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "eg": ["Пехота · Египет", "Пехота", "https://commons.wikimedia.org/wiki/File:2025_Moscow_Victory_Day_Parade_52.jpg", "kremlin.ru", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "sa": ["Силы безопасности", "Пехота", "https://commons.wikimedia.org/wiki/File:Saudi_security_forces_on_parade_-_Flickr_-_Al_Jazeera_English_%2815%29.jpg", "Al Jazeera English", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "pk": ["Пехота · Пакистан", "Пехота", "https://commons.wikimedia.org/wiki/File:Pakistan_Army_and_U.S._Army.jpg", "Joshua Kruger", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "id": ["Пехота · Индонезия", "Пехота", "https://commons.wikimedia.org/wiki/File:Indonesian_soldiers_conduct_an_area_search_as_part_of_their_counter_improvised_explosive_devices_training.jpg", "Russell Dodson", "Public domain", ""], "za": ["Пехота · ЮАР", "Пехота", "https://commons.wikimedia.org/wiki/File:South_African_troops_MONUSCO.jpg", "MONUSCO Photos", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0"], "ar": ["Пехота · Аргентина", "Пехота", "https://commons.wikimedia.org/wiki/File:Infanteria-ejercito-argentino-2019.jpg", "Argentina.gob.ar (Government of Argentina)", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"], "dingo": ["Dingo 2", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Dingo_2.jpg", "*Jonas* at Dutch Wikipedia , WVO", "Public domain", ""], "fuchs": ["Fuchs", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Transportpanzer_Fuchs_%28TPz_Fuchs%29_der_Bundeswehr_%2810579660405%29.jpg", "Dirk Vorderstraße", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0"], "fen": ["Fennek", "Бронемашины", "https://commons.wikimedia.org/wiki/File:Fennek-highres.jpg", "Ministerie van Defensie/Hennie Keeris", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "wiesel": ["Wiesel", "Бронемашины", "https://commons.wikimedia.org/wiki/File:LLWaTrg_Wiesel_1.JPG", "Billyhill", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "engine": ["Стройбат · Dachs", "Пехота", "https://commons.wikimedia.org/wiki/File:Dachs_-_4.jpg", "HH58", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0"], "uav": ["Операторы FPV · условное фото", "Пехота", "https://commons.wikimedia.org/wiki/File:Spying_quadcopter_%28cropped%29.jpg", "succo", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en"], "m270": ["M270 / MARS", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:M270A1_Multiple_Launch_Rocket_System_South_Dakota_ANG.jpg", "", "Public domain", ""], "patriot": ["Patriot", "Артиллерия и ПВО", "https://commons.wikimedia.org/wiki/File:U-s-service-members-stand-by-a-patriot-missile-battery-in-gaziantep-turkey.jpg", "DoD Photo By Glenn Fawcett", "Public domain", ""], "torn": ["Tornado", "Самолёты", "https://commons.wikimedia.org/wiki/File:US_Navy_030617-N-4374S-016_A_German_fighter_jet_Panavia_Tornado_GR.Mk_1%2C_flies_over_the_Aegis_class%2C_guided_missile_cruiser_USS_Vella_Gulf_%28CG_72%29_during_the_annual_maritime_exercise_Baltic_Operations_2003_%28BALTOPS%29.jpg", "U.S. Navy photo by Photographer’s Mate 2nd Class Michael Sandberg.", "Public domain", ""], "ch53": ["CH-53G", "Вертолёты", "https://commons.wikimedia.org/wiki/File:84%2B99_German_Army_Sikorsky_CH-53G_Super_Stallion_ILA_Berlin_2016_06.jpg", "Julian Herzog ( Website )", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0"]},regions={"ALL": ["Весь каталог", ["german", "mount", "us", "ukinf", "fr", "cn", "ru", "ua", "it", "guard", "pl", "es", "in", "be", "jpn", "aus", "ca2", "mon", "leo", "abr", "ch", "lec", "ari", "t72", "t80", "t90", "t64", "t55", "m84", "k2", "type", "jap", "mer", "arj", "m60", "l1", "cv", "bmp", "puma", "mard", "brad", "box", "pat", "pir", "hum", "eag", "btr", "m113", "pzh", "pz", "ca", "k9", "m109", "him", "f16", "f35", "f18", "f15", "f22", "euro", "raf", "mir", "grip", "mig", "su", "su30", "su35", "su57", "su25", "j20", "j10", "tejas", "l39", "pc", "c130", "a400", "isl", "apache", "mi8", "mi24", "black", "nh", "tig", "h145", "bell", "aw", "hk", "at", "al", "am", "az", "by", "bg", "ba", "hu", "gr", "georgia", "dk", "ie", "kz", "cy", "kos", "lv", "lt", "lu", "mt", "md", "nl", "no", "pt", "ro", "sm", "mk", "rs", "sk", "si", "tr", "fi", "hr", "me", "cz", "chinf", "se", "ee", "kr", "il", "br", "mx", "ir", "eg", "sa", "pk", "id", "za", "ar", "dingo", "fuchs", "fen", "wiesel", "engine", "uav", "m270", "patriot", "torn", "ch53"], ""], "DE": ["Германия", ["german", "mount", "leo", "l1", "puma", "mard", "box", "eag", "pz", "pzh", "euro", "a400", "nh", "tig", "h145", "dingo", "fuchs", "fen", "wiesel", "engine", "uav", "m270", "patriot", "torn", "ch53"], ""], "AT": ["Австрия", ["at", "leo", "eag", "m109", "euro", "pc", "c130", "black"], ""], "AL": ["Албания", ["al", "hum", "black", "h145"], ""], "AD": ["Андорра", [], "У Андорры нет регулярной армии."], "AM": ["Армения", ["am", "t72", "bmp", "btr", "su25", "mi8", "mi24"], ""], "AZ": ["Азербайджан", ["az", "t72", "t90", "bmp", "btr", "mig", "su25", "mi8", "mi24"], ""], "BY": ["Беларусь", ["by", "t72", "bmp", "btr", "mig", "su25", "su30", "mi8", "mi24"], ""], "BE": ["Бельгия", ["be", "pir", "f16", "a400", "nh"], ""], "BG": ["Болгария", ["bg", "t72", "bmp", "btr", "mig", "su25", "mi8", "mi24"], ""], "BA": ["Босния и Герцеговина", ["ba", "m60", "m84", "t55", "hum", "mi8"], ""], "VA": ["Ватикан", ["guard"], "Охрану понтифика несёт Швейцарская гвардия."], "GB": ["Великобритания", ["ukinf", "ch", "euro", "f35", "a400", "apache"], ""], "HU": ["Венгрия", ["hu", "leo", "t72", "btr", "pz", "grip", "h145"], ""], "GR": ["Греция", ["gr", "leo", "l1", "m113", "m109", "f16", "mir", "raf", "apache", "nh"], ""], "GE": ["Грузия", ["georgia", "t72", "bmp", "btr", "hum", "su25", "mi8", "mi24"], ""], "DK": ["Дания", ["dk", "leo", "cv", "pir", "eag", "f16", "f35", "c130"], ""], "IE": ["Ирландия", ["ie", "pir", "aw"], ""], "IS": ["Исландия", ["isl", "hk"], "У Исландии нет постоянной армии. Здесь представлена береговая охрана."], "ES": ["Испания", ["es", "leo", "m113", "m109", "euro", "f18", "a400", "tig", "nh"], ""], "IT": ["Италия", ["it", "ari", "m113", "pz", "euro", "f35", "c130", "nh", "aw"], ""], "KZ": ["Казахстан", ["kz", "t72", "bmp", "btr", "su", "su30", "su25", "mi8", "mi24"], ""], "CY": ["Кипр", ["cy", "t80", "bmp", "h145", "aw"], ""], "XK": ["Косово", ["kos", "hum"], ""], "LV": ["Латвия", ["lv", "pat", "m109", "black"], ""], "LT": ["Литва", ["lt", "box", "m113", "pz", "l39", "mi8"], ""], "LI": ["Лихтенштейн", [], "У Лихтенштейна нет регулярной армии."], "LU": ["Люксембург", ["lu", "hum", "a400", "h145"], ""], "MT": ["Мальта", ["mt", "aw"], ""], "MD": ["Молдова", ["md", "btr", "mi8"], ""], "MC": ["Монако", ["mon"], ""], "NL": ["Нидерланды", ["nl", "cv", "box", "pz", "f35", "c130", "nh", "apache"], ""], "NO": ["Норвегия", ["no", "leo", "cv", "k9", "f35", "c130", "bell"], ""], "PL": ["Польша", ["pl", "leo", "abr", "k2", "pat", "k9", "him", "f16", "mig", "c130", "mi8", "mi24"], ""], "PT": ["Португалия", ["pt", "leo", "m113", "m109", "f16", "c130"], ""], "RU": ["Россия", ["ru", "t72", "t80", "t90", "bmp", "btr", "su", "mig", "su30", "su35", "su57", "su25", "mi8", "mi24"], ""], "RO": ["Румыния", ["ro", "t55", "pir", "hum", "him", "f16", "c130"], ""], "SM": ["Сан-Марино", ["sm"], "Церемониальные и охранные подразделения Сан-Марино."], "MK": ["Северная Македония", ["mk", "hum", "mi8"], ""], "RS": ["Сербия", ["rs", "m84", "t72", "bmp", "mig", "mi8", "mi24", "h145"], ""], "SK": ["Словакия", ["sk", "t72", "leo", "bmp", "l39", "black"], ""], "SI": ["Словения", ["si", "m84", "pat", "hum", "pc", "bell"], ""], "TR": ["Турция", ["tr", "leo", "m60", "m113", "f16", "a400", "c130", "black"], ""], "UA": ["Украина", ["ua", "t64", "t72", "t80", "leo", "l1", "ch", "abr", "bmp", "brad", "mard", "m113", "hum", "pz", "ca", "pzh", "m109", "him", "mig", "su", "su25", "mi8", "mi24"], ""], "FI": ["Финляндия", ["fi", "leo", "cv", "bmp", "pat", "k9", "f18", "nh"], ""], "FR": ["Франция", ["fr", "lec", "ca", "raf", "mir", "a400", "tig", "nh"], ""], "HR": ["Хорватия", ["hr", "m84", "pat", "pz", "raf", "black"], ""], "ME": ["Черногория", ["me", "hum", "bell"], ""], "CZ": ["Чехия", ["cz", "t72", "leo", "bmp", "grip", "l39", "mi8"], ""], "CH": ["Швейцария", ["chinf", "leo", "cv", "pir", "eag", "m109", "f18", "pc", "hk"], ""], "SE": ["Швеция", ["se", "leo", "cv", "pat", "grip", "c130", "black", "nh"], ""], "EE": ["Эстония", ["ee", "cv", "k9"], ""], "US": ["США", ["us", "abr", "brad", "m113", "hum", "m109", "him", "f16", "f15", "f18", "f22", "f35", "c130", "apache", "black"], ""], "CN": ["Китай", ["cn", "type", "j10", "j20", "su30", "su35", "mi8"], ""], "IN": ["Индия", ["in", "arj", "t72", "t90", "bmp", "raf", "mir", "mig", "su30", "tejas", "c130", "apache", "mi8"], ""], "JP": ["Япония", ["jpn", "jap", "f15", "f35", "c130", "apache", "black"], ""], "KR": ["Южная Корея", ["kr", "k2", "k9", "f16", "f15", "f35", "c130", "apache", "black"], ""], "IL": ["Израиль", ["il", "mer", "m113", "hum", "m109", "f15", "f16", "f35", "c130", "apache", "black"], ""], "CA": ["Канада", ["ca2", "leo", "m113", "f18", "c130", "bell"], ""], "AU": ["Австралия", ["aus", "abr", "box", "m113", "f18", "f35", "c130", "black"], ""], "BR": ["Бразилия", ["br", "l1", "m60", "m113", "m109", "grip", "black"], ""], "AR": ["Аргентина", ["ar", "m113", "c130", "bell"], ""], "ZA": ["ЮАР", ["za", "grip", "c130"], ""], "EG": ["Египет", ["eg", "abr", "m60", "m113", "f16", "raf", "mir", "apache"], ""], "SA": ["Саудовская Аравия", ["sa", "abr", "m60", "m113", "m109", "f15", "euro", "apache", "black"], ""], "PK": ["Пакистан", ["pk", "m113", "f16", "j10", "c130", "mi8"], ""], "ID": ["Индонезия", ["id", "leo", "mard", "f16", "su", "su30", "c130", "apache"], ""], "IR": ["Иран", ["ir", "t72", "bmp", "m60", "mig", "su25", "c130"], ""], "MX": ["Мексика", ["mx", "hum", "c130", "black", "mi8"], ""], "NZ": ["Новая Зеландия", ["nh", "c130"], ""], "BD": ["Бангладеш", ["mig", "mi8", "c130"], ""], "VN": ["Вьетнам", ["t55", "t90", "bmp", "su", "su30", "mi8"], ""], "TH": ["Таиланд", ["m60", "m113", "f16", "grip", "black"], ""], "DZ": ["Алжир", ["t72", "t90", "bmp", "btr", "mig", "su30", "mi8", "mi24"], ""], "AE": ["ОАЭ", ["lec", "mir", "f16", "apache", "black"], ""], "KP": ["КНДР", ["t55", "mig", "su25", "mi8"], ""]}
+const dialog=document.querySelector('#museum'),el=id=>document.getElementById(id)
+let country='DE',kind='',matches=[],backY=0
+const flagCode=cc=>cc==='ALL'?'◎':cc
+function museumOpen(){
+ if(!dialog.open)dialog.showModal()
+ el('countryFilter').value='';el('queryModel').value='';kind='';country='DE';browse()
+}
+function actionButton(parent,title,callback,cls=''){
+ let b=document.createElement('button');b.className=cls;b.textContent=title;b.onclick=callback;parent.append(b);return b
+}
+function browse(){
+ const area=el('countries');area.replaceChildren()
+ for(const [cc,row] of Object.entries(regions)){
+ if(!((row[0]+' '+cc).toLowerCase().includes(el('countryFilter').value.toLowerCase().trim())))continue
+ const b=actionButton(area,'',()=>{country=cc;kind='';el('queryModel').value='';browse()},country===cc?'chosen':'')
+ let tag=document.createElement('span');tag.textContent=flagCode(cc);b.append(tag,row[0])
+ }
+ gallery()
+}
+function gallery(){
+ el('single').hidden=true;el('grid').hidden=false
+ const q=el('queryModel').value.toLowerCase().trim()
+ const [name,keys,info]=regions[country]
+ el('heading').textContent=name
+ el('collection').scrollTop=0
+ const tabs=el('tabs');tabs.replaceChildren()
+ const list=keys.filter(k=>catalog[k][0].toLowerCase().includes(q))
+ for(const type of ['',...new Set(keys.map(k=>catalog[k][1]))]){
+ actionButton(tabs,type||'Все',()=>{kind=type;gallery()},type===kind?'chosen':'')
+ }
+ matches=list.filter(k=>!kind||catalog[k][1]===kind)
+ const grid=el('tiles');grid.replaceChildren()
+ el('desc').textContent=info||(matches.length?'Карточек в подборке · '+matches.length+'   /   Исторические и современные образцы. На фото возможна другая модификация.':'Совпадений нет. Попробуйте другую категорию или название.')
+ for(const [i,k] of matches.entries()){
+ let [title,type]=catalog[k]
+ let b=actionButton(grid,'',()=>{backY=el('collection').scrollTop;single(i)},'plate')
+ b.innerHTML='<img loading="lazy" src="photos/'+k+'.jpg" alt=""><strong>'+title+'</strong><span>'+type+'　 /　№ '+String(regions.ALL[1].indexOf(k)+1).padStart(3,'0')+'</span>'
+ }
+}
+function single(i){
+ el('grid').hidden=true;let v=el('single');v.hidden=false;v.replaceChildren()
+ el('collection').scrollTop=0
+ const k=matches[i],[title,type,url,author,license,link]=catalog[k]
+ let strip=document.createElement('div');strip.className='strip';v.append(strip)
+ actionButton(strip,'‹ К подборке',()=>{gallery();el('collection').scrollTop=backY})
+ if(matches.length>1){actionButton(strip,'←',()=>single((i+matches.length-1)%matches.length));actionButton(strip,(i+1)+' / '+matches.length+'   →',()=>single((i+1)%matches.length))}
+ let card=document.createElement('div');card.className='plate'
+ card.innerHTML='<img src="photos/'+k+'.jpg" alt=""><strong>'+title+'</strong><span>'+type+'</span>';v.append(card)
+ if(localKeys().includes(k))actionButton(v,'Перейти к производству и подготовке →',()=>{dialog.close();factory();box.querySelector('[data-model="'+k+'"]')?.scrollIntoView({block:'nearest'})})
+
+ let p=document.createElement('p');p.textContent=Object.entries(regions).filter(([cc,r])=>cc!=='ALL'&&r[1].includes(k)).map(([cc,r])=>r[0]).join(' · ');v.append(p)
+ let source=document.createElement('small');source.textContent=(author||'Wikimedia Commons')+' · '
+ function ref(text,href){let a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=href;a.textContent=text;source.append(a)}
+ ref('Оригинал',url);source.append(' · ');ref(license,link||url);source.append(' · В игре применены тонировка и кадрирование.');v.append(source)
+}
+el('queryModel').oninput=()=>{if(el('queryModel').value&&(country!=='ALL'||kind)){country='ALL';kind='';browse()}else gallery()}
+let ground
+async function loadGround(){
+ let r=await fetch('terrain.gz')
+ ground=new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+}
+const sq=(k,x,y,extra={})=>({id:++s.seq,k,x,y,hp:100,...extra})
+s.seq??=0
+s.forces??=[sq('leo',9.74,52.38),sq('german',13.4,52.52),sq('euro',11.58,48.14),sq('puma',9.77,52.39),sq('uav',13.42,52.53),sq('engine',11.62,48.14),sq('bmp',12.37,51.34,{enemy:true,hp:80})]
+s.contracts??=[{name:'Север',k:'german',left:2},{name:'Янтарь',k:'engine',left:2},{name:'Сокол',k:'uav',left:1}]
+s.licenses??=[];s.lines??=[];s.depots??={};s.reserve??=65000
+const nameOf=u=>u.tag||catalog[u.k][0],enemy=u=>u.enemy?'Учебный противник':nameOf(u)
+const aircraft=k=>['Самолёты','Вертолёты'].includes(catalog[k][1])
+const canBuild=k=>catalog[k]&&catalog[k][1]!=='Пехота'
+const localKeys=()=>[...new Set([...regions.DE[1],...s.licenses])]
+const imgCache={}
+function icon(k){
+ if(!imgCache[k]){let p=new Image();p.onload=redraw;p.src='photos/'+k+'.jpg';imgCache[k]=p}
+ return imgCache[k]
+}
+let selected=new Set(),hits=[],press,openIds=[],noticeTimer
+function toast(t){let n=el('message');n.textContent=t;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,4200)}
+const chosen=()=>s.forces.filter(u=>selected.has(u.id)&&!u.enemy)
+const cell=(x,y)=>ground?.[Math.floor((90-y)*30)*10800+Math.floor(((x+540)%360)*30)]||0
+const km=(a,b)=>111.2*Math.hypot((b.x-a.x)*Math.cos((a.y+b.y)*Math.PI/360),b.y-a.y)
+function speed(u,f){
+ if(aircraft(u.k))return catalog[u.k][1]==='Самолёты'?640:290
+ let v=({'Пехота':23,'Танки':62,'Бронемашины':85,'Артиллерия и ПВО':49})[catalog[u.k][1]]||37
+ if(!(f&4))return 0
+ return v*(f&8?1.45:1)*(f&1?.68:1)*(f&2?.58:1)*(f&16&&!(f&8)?(u.k==='engine'?.9:.5):1)*(u.hp<50?.75:1)
+}
+function conditions(u){
+ if(aircraft(u.k))return 'Воздушный маршрут'
+ let f=cell(u.x,u.y)
+ return [f&8?'дорога':'вне дорог',f&1?'лес':'',f&2?'горы':'',f&16?'река':''].filter(Boolean).join(' · ')
+}
+function brief(u){
+ let t=u.goal
+ return (t?'В пути'+' · '+Math.ceil(km(u,t))+' км':'На месте')+' · '+Math.round(speed(u,cell(u.x,u.y)))+' км/день'
+}
+function drawForces(x,y){
+ let groups=[]
+ for(let u of s.forces){
+ let a=x(u.x),b=y(u.y);if(u.enemy&&s.forces.some(v=>!v.enemy&&km(u,v)<.1))b+=36
+ let g=groups.find(t=>t.enemy===!!u.enemy&&Math.hypot(a-t.a,b-t.b)<(Z>7.25?75:30))
+ if(!g){g={a,b,enemy:!!u.enemy,units:[]};groups.push(g)}
+ g.units.push(u)
+ if(u.goal){
+ let p=x(u.goal.x),q=y(u.goal.y)
+ c.save();c.strokeStyle=u.goal.attack?'#be352c':'#094675';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(a,b);for(let wp of u.goal.path||[])c.lineTo(x(wp.x),y(wp.y));c.lineTo(p,q);c.stroke();c.setLineDash([]);c.fillStyle=u.goal.attack?'#d6474177':'#0e7ab568';c.beginPath();c.arc(p,q,12,0,Math.PI*2);c.fill();c.stroke();c.restore()
+ }}
+ for(let g of groups){
+ let {a,b,units}=g,ids=units.map(u=>u.id)
+ const hit=(a,b,w,h,id)=>hits.push({a:a-margin,b:b-margin,w,h,ids,id,enemy:g.enemy})
+ if(Z>7.25){
+ let shown=units.slice(0,4),z=.66+.34*fade(7.5,10)
+ shown.forEach((u,i)=>{
+ let dx=a+(i-(shown.length-1)/2)*z*161
+ armorPhoto(dx,b,Z,u)
+ hit(dx,b-12-52*z,77*z,52*z,u.id)
+ if(selected.has(u.id)){c.strokeStyle='#ffcf65';c.lineWidth=3;c.strokeRect(dx-78*z,b-12-105*z,156*z,105*z)}
+ })}
+ c.save();c.beginPath();c.arc(a,b,units.length>1?11:7,0,7)
+ c.fillStyle=g.enemy?'#af3931':'#185ab5';c.fill()
+ c.strokeStyle=ids.some(i=>selected.has(i))?'#ffd558':'white';c.lineWidth=2.5;c.stroke()
+ if(units.length>1){c.fillStyle='#fff';c.font='bold 12px Arial';c.fillText(units.length,a,b+4)}
+ c.restore();hit(a,b,15,15,null)
+ }
+}
+function hitAt(e){
+ let r=map.getBoundingClientRect(),f=r.width/(innerWidth+margin*2),a=(e.clientX-r.left)/f-margin,b=(e.clientY-r.top)/f-margin
+ return hits.slice().reverse().find(h=>Math.abs(h.a-a)<=h.w&&Math.abs(h.b-b)<=h.h)
+}
+function selectUnit(id,shift=false){
+ if(!shift)selected.clear()
+ if(shift&&selected.has(id))selected.delete(id);else selected.add(id)
+ redraw()
+}
+function unitPanel(ids){
+ openIds=ids
+ box.innerHTML='<h2>'+btn('×','panel(-1)').replace('<button','<button id="close"')+'Выбрано · '+chosen().length+'</h2><small>Shift + щелчок для выбора нескольких. Правая кнопка задаёт маршрут.</small>'
+ for(let u of s.forces.filter(u=>ids.includes(u.id)||selected.has(u.id))){
+ let b=actionButton(box,'',e=>{selectUnit(u.id,e.shiftKey);unitPanel(ids)},'armyRow'+(selected.has(u.id)?' picked':''))
+ b.innerHTML='<img src="photos/'+u.k+'.jpg"><div>'+nameOf(u)+'<br><small>'+brief(u)+'<br>'+conditions(u)+'</small></div>'
+ }
+ for(let u of chosen())if(u.k==='m270')actionButton(box,'MARS · учебный пуск',()=>drill(u));actionButton(box,'Выбрать всю группу',()=>{ids.forEach(id=>selected.add(id));unitPanel(ids);redraw()})
+ actionButton(box,'Остановить выбранных',()=>{chosen().forEach(u=>delete u.goal);refresh();unitPanel(ids)})
+ actionButton(box,'Снять выделение',()=>{selected.clear();panel(-1);redraw()})
+}
+map.onpointerdown=e=>{if(e.button!==0)return;press=drag=[e.clientX,e.clientY];target=Z;map.setPointerCapture(e.pointerId)}
+map.onpointerup=e=>{
+ if(e.button!==0)return
+ drag=null;redraw()
+ if(!press||Math.hypot(press[0]-e.clientX,press[1]-e.clientY)>5)return
+ let h=hitAt(e)
+ if(!h){if(!e.shiftKey){selected.clear();locate(e)}return}
+ if(h.enemy){toast('Учебный противник · выберите отряд и нажмите правой кнопкой по красной точке');return}
+ selectUnit(h.id||h.ids[0],e.shiftKey);unitPanel(h.ids)
+}
+map.oncontextmenu=e=>{
+ e.preventDefault()
+ if(!chosen().length)return toast('Сначала выберите подразделение')
+ let h=hitAt(e),u=h&&s.forces.find(v=>v.id===(h.id||h.ids[0]))
+ let x=u?u.x:((cx+(e.clientX-innerWidth/2)/scale())/N-.5)*360
+ x=((x+540)%360)-180;let y=u?u.y:Math.atan(Math.sinh((.5-(cy+(e.clientY-innerHeight/2)/scale())/N)*Math.PI*2))/rad
+ let n=0
+ for(let a of chosen()){
+ if(!aircraft(a.k)&&!(cell(x,y)&4))continue
+ let path=route(a,{x,y});if(!path)continue;a.goal={x,y,path};n++
+ }
+ refresh();toast(n?'Маршрут задан'+' · '+n+' из '+chosen().length:'Для сухопутных частей выберите сушу')
+ unitPanel(openIds)
+}
+function logEvent(text){s.news.unshift(dateAt(s.day)+' · '+text)}
+function simulate(){
+ for(let u of s.forces){
+ let t=u.goal;if(!t||u.hp<=0)continue
+ let budget=1
+ for(let i=0;i<900&&budget>.00001;i++){
+ let dest=t.path?.[0]||t,d=km(u,dest)
+ if(d<.001){if(t.path?.length){t.path.shift();continue}delete u.goal;logEvent(nameOf(u)+' · прибытие');break}
+ let v=speed(u,cell(u.x,u.y))*(!aircraft(u.k)&&s.stock[1]&&s.sites.some(o=>o.kind===1&&!o.end&&o.i===zoneAt(u.x,u.y)?.i)?1.08:1)
+ if(!v){delete u.goal;logEvent(nameOf(u)+' · маршрут прерван');break}
+ let f=Math.min(1,v*budget/d)
+ u.x+=(dest.x-u.x)*f;u.y+=(dest.y-u.y)*f;budget-=f*d/v
+ if(f===1){if(t.path?.length)t.path.shift();else{delete u.goal;logEvent(nameOf(u)+' · прибытие');break}}
+ }
+ }
+
+ s.lines=s.lines.filter(v=>{if(v.end>s.day)return true;if(v.k==='ammo')s.stock[5]+=4;else deploy(v.k,{x:v.x??13.4,y:v.y??52.52});logEvent((v.k==='ammo'?'Ракеты':catalog[v.k][0])+' · готово');return false})
+}
+function deploy(k,extra={}){s.forces.push(sq(k,13.4,52.52,extra))}
+function focusUnit(j){let u=s.forces[j];if(!u)return;view.setView([u.y,u.x],10);if(!u.enemy){selectUnit(u.id);unitPanel([u.id])}else panel(-1)}
+function armyMenu(){
+ box.innerHTML+=btn('Фотоархив · поиск по странам','museumOpen()')+btn('Производство и подготовка','factory()')+btn('Контрактные отряды','contracts()')+'<small>Резерв · '+s.reserve+'　/　Shift — выбор группы<br>ПКМ по карте — маршрут по суше</small>'
+ s.forces.forEach((u,j)=>{
+ const b=actionButton(box,'',e=>{if(e.shiftKey&&!u.enemy){selectUnit(u.id,true);b.classList.toggle('picked',selected.has(u.id))}else focusUnit(j)},'armyRow'+(selected.has(u.id)?' picked':''))
+ b.innerHTML='<img src="photos/'+u.k+'.jpg"><div>'+enemy(u)+'<br><small>'+brief(u)+'</small></div>'
+ })
+}
+function sub(title){box.innerHTML=btn('‹ Армия','panel(4)')+'<h2>'+title+'</h2>'}
+let dat={},zones=[],rails=[],sites=[],regionChoice=null,building=null,plantHits=[],activeCountry='DE'
+const fields=['Гражданский завод','Магистраль','Шахта','Танки','Поезда','Ракеты','Зенитные установки','Военный завод','Больница','Офисный центр','Электростанция','Железнодорожный узел','Ракетная шахта','Университет']
+const reasons=['+2% к промышленному выпуску','Ускоряет движение в регионе','+1 тыс. т стали в день','','','','','+1 линия производства','Улучшает качество жизни','Увеличивает ВВП','+2 к запасу мощности','Ускоряет выпуск техники','Стационарный объект · 1 ракета','Ускоряет рост экономики']
+const def=[0,1,2,7,8,9,10,11,12,13]
+const fmt=n=>Math.round(n).toLocaleString('ru')
+function geoLine(rings,cc,name){
+ let p=new Path2D(),l=N,r=0,t=N,b=0
+ for(let ring of rings){
+ let i=0
+ for(let [a,v] of ring){
+ let x=px(a),y=py(limit(v,-85.05,85.05));p[i++?'lineTo':'moveTo'](x,y)
+ l=Math.min(x,l);r=Math.max(x,r);t=Math.min(y,t);b=Math.max(y,b)}
+ if(cc)p.closePath()
+ }
+ return {p,l,r,t,b,cc,name}
+}
+async function loadRegions(){
+ let res=await fetch('regions.gz'),g=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
+ dat=g[0];zones=g[1].map(([cc,n,r],i)=>({...geoLine(r,cc,n),i}));rails=g[2].map(a=>geoLine([a]));sites=g[3]
+ for(let cc of Object.keys(dat)){
+ let n=regions[cc]?.[0]||dat[cc].name
+ dat[cc].name=n
+ if(cc!=='DE'&&!teams.includes(n))teams.push(n)
+ }
+ if(!s.baseSites){
+ s.baseSites=[]
+ for(let i=0;i<zones.length;i++){
+ let a=zones[i];if(a.cc!=='DE')continue
+ let x=(a.r+a.l)/2,y=(a.b+a.t)/2
+ for(let j=0;j<100;j++){
+ let q=a.l+(a.r-a.l)*((j*.618+.37)%1),v=a.t+(a.b-a.t)*((j*.383+.52)%1)
+ if(testCtx.isPointInPath(a.p,q,v)){x=q;y=v;break}}
+ s.baseSites.push({x:x/N*360-180,y:latOf(y),i,kind:7,label:'Промышленный округ · '+a.name})
+ }
+ }
+ refresh()
+}
+const latOf=y=>Math.atan(Math.sinh((.5-y/N)*2*Math.PI))/rad
+const testCtx=document.createElement('canvas').getContext('2d')
+function zoneAt(x,y){let a=px(x),b=py(y);return zones.find(v=>v.l<=a&&v.r>=a&&v.t<=b&&v.b>=b&&testCtx.isPointInPath(v.p,a,b))}
+function infrastructure(visible,k){
+ if(Z<5)return
+ c.save();c.lineWidth=.85/k;c.strokeStyle='#1a2b38';c.globalAlpha=fade(5,7)*.4;c.setLineDash([4/k,4/k])
+ for(let z of zones)if(visible(z))c.stroke(z.p)
+ c.setLineDash([])
+ if(regionChoice){c.fillStyle='#ffdb71';c.globalAlpha=.22;c.fill(regionChoice.p);c.globalAlpha=.92;c.strokeStyle='#dda32b';c.lineWidth=2/k;c.stroke(regionChoice.p)}
+ if(Z>6){
+ c.strokeStyle='#121617';c.lineWidth=(.88+fade(9,13)*.65)/k;c.globalAlpha=.82*fade(6,8)
+ for(let r of rails)if(visible(r))c.stroke(r.p)
+ }
+ c.restore()
+}
+function plantLayer(x,y,w,h){
+ if(Z<8.7)return
+ c.save();c.globalAlpha=fade(8.7,9.8)
+ function marker(a,b,name,kind,site){
+ let u=x(a),v=y(b)
+ if(u<0||u>w||v<0||v>h)return
+ c.fillStyle=site?.end?'#f8faf8':kind===12?'#f69981':kind===7||kind===0?'#ffdc35':'#9af1da'
+ c.strokeStyle='#2a3239';c.lineWidth=1.6;c.fillRect(u-5,v-5,10,10);c.strokeRect(u-5,v-5,10,10)
+ if(Z>12){c.font='11px Arial';c.textAlign='left';c.fillStyle='#17272c';c.fillText(name,u+9,v+4)}
+ plantHits.push({u:u-margin,v:v-margin,name,site,a,b})
+ }
+ for(let [a,b,n] of sites)marker(a,b,n,0)
+ for(let o of [...(s.baseSites||[]),...s.sites])marker(o.x,o.y,o.label||fields[o.kind],o.kind,o)
+ c.restore()
+}
+function head(n){
+ active=-1;box.innerHTML='';box.scrollTop=0;let h=document.createElement('h2');h.textContent=n;box.append(h)
+ const b=actionButton(h,'×',()=>{panel(-1);regionChoice=null;building=null;redraw()});b.id='close'
+}
+function textLine(str,small=false){let p=document.createElement(small?'small':'div');p.textContent=str;box.append(p);return p}
+function row(label,value){let d=textLine(label);d.className='stat';let b=document.createElement('b');b.textContent=value;d.append(b)}
+function locate(e){
+ let x=((cx+(e.clientX-innerWidth/2)/scale())/N*360+360)%360-180,y=latOf(cy+(e.clientY-innerHeight/2)/scale())
+ let a=zoneAt(x,y)
+ if(building!==null){
+ if(!a||a!==regionChoice)return toast('Выберите место внутри выделенного региона')
+ if(s.sites.some(o=>km(o,{x,y})<.15))return toast('Это место уже занято')
+ let k=building
+ if(s.cash<cost[k])return toast('Недостаточно средств')
+ s.cash-=cost[k];s.sites.push({x,y,i:a.i,kind:k,end:s.day+days[k]})
+ building=null;refresh();regionPanel(a);toast('Заложен объект · '+fields[k]);return
+ }
+ let p=plantHits.findLast(v=>Math.hypot(v.u-e.clientX,v.v-e.clientY)<10)
+ if(p){head(p.name);textLine(p.site?(p.site.end?'Готовность · '+dateAt(p.site.end):'Работает · игровой объект'):'Гражданская площадка Volkswagen Group · открытый перечень заводов')
+ if(p.site?.kind===12&&!p.site.end)launchPanel(p.site)
+ if(p.site?.kind===7&&!p.site.end)actionButton(box,'Открыть производство',factory)
+ if(a)actionButton(box,a.name,()=>regionPanel(a))
+ return}
+ if(!a){regionChoice=null;panel(-1);return}
+ regionChoice=a
+ if(a.cc==='DE')regionPanel(a);else dossier(a.cc,a)
+}
+function regionPanel(a){
+ regionChoice=a;redraw();head(a.name)
+ actionButton(box,dat[a.cc].name+'　›',()=>dossier(a.cc,a))
+ const list=s.sites.filter(o=>o.i===a.i)
+ textLine('Объектов игрока · '+list.length+'　/　Жёлтый — завод, белый — стройка.',true)
+ for(let o of list)actionButton(box,fields[o.kind]+(o.end?' · '+dateAt(o.end):' · готово'),()=>{view.setView([o.y,o.x],12);if(o.kind===12&&!o.end){head(fields[12]);launchPanel(o)}})
+ if(a.cc!=='DE')return textLine('Строительство доступно в Германии.')
+ textLine('Выберите проект, затем место на карте. Цены в млрд €.',true)
+ for(let k of def)actionButton(box,fields[k]+' · '+cost[k]+' · '+days[k]+' дн.',()=>{
+ building=k;head('Размещение · '+fields[k]);textLine(a.name+' · '+reasons[k]);textLine('Нажмите на свободное место в выделенном регионе.');actionButton(box,'Отмена',()=>{building=null;regionPanel(a)})
+ })
+}
+function dossier(cc,a){
+ let d=dat[cc];if(!d)return
+ head(d.name);activeCountry=cc
+ if(a)actionButton(box,'Регион · '+a.name,()=>regionPanel(a))
+ if(cc!=='DE')actionButton(box,'Открыть чат',()=>{group=[teams.indexOf(d.name)];panel(0)},'blue')
+ if(d.cap)row('Столица',d.cap)
+ if(d.pop)row('Население · '+d.pop[1],fmt(d.pop[0]))
+ if(d.gdp?.[0]>0)row('ВВП · '+d.gdp[1],d.gdp[0].toLocaleString('ru')+' млрд $')
+ if(d.mil)row('Оборона · '+d.mil[1],d.mil[0]+'% ВВП')
+ if(d.ent)row('Промпредприятия · 2023',fmt(d.ent))
+ if(d.staff!=null)row('Военнослужащие · оценка',fmt(d.staff))
+ if(d.reservists!=null)row('Резервисты · оценка',fmt(d.reservists))
+ if(d.gdp?.[0]>0&&d.pop?.[0]>0)row('ВВП на душу · ≈',fmt(Math.round(d.gdp[0]*1e9/d.pop[0]))+' $')
+ if(cc!=='DE')row('Отношение в сценарии',s.pact.includes(d.name)?'Дружественное':s.trade.includes(d.name)?'Партнёрство':d.mil&&['FR','IT','PL','NL','BE','DK','CZ','AT','ES'].includes(cc)?'Добрососедство':'Нейтральное')
+ else actionButton(box,'Бюджет и партии',economy)
+ if(d.tanks.length){textLine('Танки · отдельные оценки разных лет',true);for(let [name,n] of d.tanks)row(name,n)}
+ if(regions[cc])actionButton(box,'Фотоархив · '+regions[cc][1].length,()=>{museumOpen();country=cc;browse()})
+ textLine('Промпредприятия включают малый бизнес. Военнослужащие — все рода войск. Числа из справочников не равны доступному резерву и могут включать хранение.',true)
+ actionButton(box,'Открытые источники',sources)
+}
+function sources(){
+ head('Источники и допущения')
+ for(let [n,url] of [['ВВП · Всемирный банк','https://data.worldbank.org/indicator/NY.GDP.MKTP.CD'],['Население','https://data.worldbank.org/indicator/SP.POP.TOTL'],['Оборонные расходы','https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS'],['Предприятия · Eurostat, секция C','https://ec.europa.eu/eurostat/databrowser/view/sbs_sc_ovw/default/table'],['Регионы и транспорт · Natural Earth','https://www.naturalearthdata.com/'],...['countries_by_number_of_military_and_paramilitary_personnel','main_battle_tanks_by_country','Volkswagen_Group_factories'].map((n,i)=>[['Личный состав','Танки','Заводы Volkswagen'][i],'https://en.wikipedia.org/wiki/List_of_'+n])]){
+ let a=document.createElement('a');a.href=url;a.target='_blank';a.textContent=n+' ↗';box.append(a)}
+ textLine('Площадки Volkswagen взяты из перечня с координатами. Прочие объекты, стоимость, численность игровых групп, сроки и политические показатели — параметры сценария. Регионы и границы отражают картографический набор данных.',true)
+}
+s.sites??=[];s.bulletins??=[];s.policy??={tax:45,def:1.84,social:23,health:7,edu:5,gdp:4380,life:74,stability:78,vote:34,election:s.day+365,party:'СДПГ',market:0}
+const pol=s.policy
+for(let i=0;i<14;i++)s.stock[i]??=0
+s.forces=s.forces.filter(u=>!u.enemy)
+for(let u of s.forces)if(u.goal?.attack)delete u.goal
+if(!s.reformed){
+ s.reformed=true;s.stock[5]+=8
+ deploy('patriot');deploy('m270')
+}
+const seats=['СДПГ','ХДС/ХСС','Зелёные','СвДП','АдГ','Левые','Другие']
+function polling(){
+ const weights=[18,30,14,7,17,6,8],total=100-weights[seats.indexOf(pol.party)]
+ return seats.map((n,i)=>[n,n===pol.party?pol.vote:(100-pol.vote)*weights[i]/total]).sort((a,b)=>b[1]-a[1])
+}
+const spend=()=>pol.social+pol.def+pol.edu+pol.health+7.5+s.stock[8]*.015+s.stock[7]*.04
+function income(){return (pol.tax-spend())*.01*pol.gdp/365+s.stock[9]*.006+s.stock[0]*.003+s.trade.length*.002}
+function economy(){
+ head('Государственный бюджет')
+ row('ВВП · млрд €',fmt(pol.gdp));row('Бюджет за год · млрд €',(income()*365).toFixed(1))
+ row('Жизнь / стабильность',Math.round(pol.life)+' / '+Math.round(pol.stability)+'%')
+ textLine('Игровой сценарий · доли ВВП. Прочие расходы '+(spend()-pol.def-pol.social-pol.edu-pol.health).toFixed(2)+'%.',true)
+ for(let [key,title,l,r] of [['tax','Доходы бюджета',33,54],['def','Оборона',1,7],['social','Социальные выплаты',15,30],['health','Здравоохранение',3,11],['edu','Образование',2,10]]){
+ let d=textLine(title);let val=document.createElement('b');d.className='stat';d.append(val)
+ let a=document.createElement('input');a.type='range';a.min=l;a.max=r;a.step=.01;a.value=pol[key];a.style.padding='0'
+ const show=()=>val.textContent=(+a.value).toFixed(2)+'% · '+fmt(a.value*pol.gdp/100)+' млрд'
+ a.oninput=show;a.onchange=()=>{pol[key]=+a.value;refresh();economy()};show();box.append(a)
+ }
+ actionButton(box,'Рейтинг партий и выборы　›',politics)
+ textLine('Больше средств на оборону ускоряет производство. Рост налогов снижает поддержку. Больницы и соцрасходы улучшают качество жизни.',true)
+}
+function politics(){
+ head('Выборы · '+dateAt(pol.election))
+ textLine('Игровой опрос. Вы управляете кабинетом партии «'+pol.party+'». На выборах правительство получает лидер рейтинга.')
+ for(let [n,v] of polling()){row(n,v.toFixed(1)+'%');let p=document.createElement('progress');p.max=100;p.value=v;box.append(p)}
+ actionButton(box,'Бюджет　›',economy)
+}
+function fiscalStep(n){
+ const p=pol,deficit=s.cash<0?12:0
+ let growth=limit(1.1+p.market+(p.edu-5)*.24+s.stock[13]*.25+s.stock[9]*.15+s.stock[0]*.18-(p.tax-45)*.2-deficit*.4,-6,7)
+ p.gdp=limit(p.gdp*(1+growth*n/36500),300,100000)
+ function trend(k,v,time){p[k]+= (limit(v,1,98)-p[k])*(1-Math.exp(-n/time))}
+ trend('life',74+(p.health-7)*3+(p.social-23)*1.4+s.stock[8]*1.5+growth-deficit,100)
+ trend('stability',78+(p.life-74)*.7-deficit+Math.min(4,p.def-2),90)
+ trend('vote',34+(p.life-74)*.8+(p.stability-78)*.4-(p.tax-45)*1.3+growth-deficit,90)
+}
+const headlines=[['Европейские порты расширили грузовые терминалы',.5],['Засуха в Южной Европе сократила урожай',-.6],['Азиатские производители увеличили поставки микросхем',.8],['Североатлантические штормы задержали грузовые рейсы',-.4],['Новые ветропарки в Северном море подключены к сети',.3],['Спрос на промышленную продукцию в мире замедлился',-.7]]
+function society(){
+ for(let o of s.sites)if(o.end&&o.end<=s.day){s.stock[o.kind]++;delete o.end;logEvent(fields[o.kind]+' · '+zones[o.i].name)}
+ if(s.day%90===0){
+ let [t,v]=headlines[(s.day/90-1)%headlines.length];pol.market=v
+ s.bulletins.unshift(dateAt(s.day)+' · '+t+' · влияние на рост ВВП '+(v>0?'+':'')+v+' п. п.');s.bulletins.length=Math.min(30,s.bulletins.length)
+ }
+ if(s.day>=pol.election){let [n,v]=polling()[0];pol.party=n;pol.vote=v;pol.election+=1461;logEvent('Выборы · '+n+' · '+v.toFixed(1)+'%')}
+}
+function industry(){
+ head('Строительство')
+ textLine('Нажмите на немецкий регион, выберите проект и укажите точку. Сроки — оценки игрового сценария.')
+ actionButton(box,'Производство техники　›',factory)
+ actionButton(box,'Экономика и бюджет　›',economy)
+ actionButton(box,'Гражданские заводы · '+sites.length,()=>{
+ head('Заводы Volkswagen Group')
+ textLine('Выборка из открытого перечня. Нажмите название для перехода на карту.',true)
+ for(let [x,y,n] of sites)actionButton(box,n,()=>{view.setView([y,x],12);redraw()})
+ })
+ for(let [n,d] of pending())textLine(n+' · '+dateAt(d))
+ for(let a of zones.filter(z=>z.cc==='DE'))actionButton(box,a.name,()=>{view.setView([latOf((a.t+a.b)/2),(a.l+a.r)/2/N*360-180],9.5);regionPanel(a)})
+}
+function factory(){
+ head('Военные заказы')
+ let capacity=16+s.stock[7]*2+s.stock[10],free=capacity-s.lines.length
+ textLine('Линии · '+s.lines.length+' / '+capacity+'　Сталь · '+s.steel+' тыс. т　Резерв · '+fmt(s.reserve))
+ textLine('16 исходных округов — игровые мощности. Новый военный завод даёт две линии. Заказ размещается в свободном округе.',true)
+ for(let o of s.lines)textLine((o.k==='ammo'?'Ракеты':catalog[o.k][0])+' · '+dateAt(o.end),true)
+ let works=[...(s.baseSites||[]),...s.sites.filter(o=>!o.end&&o.kind===7)]
+ for(let k of [...localKeys(),'ammo']){
+ let type=k==='ammo'?'Ракеты':catalog[k][1],name=k==='ammo'?'Ракеты · 4 шт.':catalog[k][0]
+ let [price,steel,men,time]=({'Пехота':[.08,0,100,120],'Танки':[.45,2,48,365],'Самолёты':[1.2,1,36,730],'Вертолёты':[.7,1,28,540],'Ракеты':[.15,1,0,100]})[type]||[.32,1,35,270]
+ let d=Math.ceil(time/limit(1+(pol.def-1.84)*.07+s.stock[11]*.03+s.stock[0]*.02,.65,1.65))
+ let b=actionButton(box,'',()=>{
+ if(!ready||free<=0)return toast('Нет свободных линий')
+ if(s.cash<price||s.steel<steel||s.reserve<men)return toast('Не хватает ресурсов или рекрутов')
+ let w=works[s.lines.length%works.length]
+ s.cash-=price;s.steel-=steel;s.reserve-=men
+ s.lines.push({k,end:s.day+d,x:w.x,y:w.y});refresh();factory();toast('Заказ принят · '+name)
+ },'armyRow')
+ b.dataset.model=k;b.innerHTML=(k==='ammo'?'':'<img src="photos/'+k+'.jpg">')+'<div>'+name+'<br><small>'+d+' дн. · '+price+' млрд €<br>'+steel+' тыс. т · '+men+' чел.</small></div>'
+ }
+}
+function chatCountry(cc){group=[teams.indexOf(dat[cc].name)];panel(0)}
+function countries(){
+ head('Страны')
+ let f=document.createElement('input');f.placeholder='Название страны';box.append(f)
+ let list=document.createElement('div');list.className='countryList';box.append(list)
+ f.oninput=()=>{list.replaceChildren();for(let [cc,d] of Object.entries(dat).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru')))if(d.name.toLowerCase().includes(f.value.toLowerCase().trim()))actionButton(list,d.name,()=>dossier(cc))}
+ f.oninput()
+}
+function launchPanel(o){
+ textLine('Стационарная шахта · боезапас '+s.stock[5])
+ actionButton(box,'Учебный пуск',()=>drill(o))
+}
+function drill(o){
+ if(!s.stock[5])return toast('Нет ракет')
+ s.stock[5]--;logEvent('Учебный пуск на виртуальном полигоне');refresh();panel(-1)
+ let a=document.createElement('div');a.className='drill';a.innerHTML='<small>УЧЕБНЫЙ ПОЛИГОН　·　ОСТАТОК '+s.stock[5]+'</small><div>➤</div>';document.body.append(a);setTimeout(()=>a.remove(),2600)
+}
+function route(u,to){
+ if(aircraft(u.k)||km(u,to)<5)return []
+ let ix=p=>Math.floor((p.x+180)*30),iy=p=>Math.floor((90-p.y)*30),from=iy(u)*10800+ix(u),end=iy(to)*10800+ix(to)
+ let heap=[],costs=new Map([[from,0]]),parent=new Map(),ratio=Math.max(.15,Math.cos(u.y*rad))
+ function push(item){let i=heap.length;heap.push(item);while(i){let j=(i-1)>>1;if(heap[j][0]<=item[0])break;heap[i]=heap[j];i=j}heap[i]=item}
+ function pop(){let root=heap[0],q=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=q[0])break;heap[i]=heap[j];i=j}heap[i]=q}return root}
+ push([0,from,0])
+ for(let loops=0;heap.length&&loops<50000;loops++){
+ let [,v,g]=pop();if(g>costs.get(v))continue
+ if(v===end){
+ let points=[];while(v!==from){points.push({x:(v%10800+.5)/30-180,y:90-(Math.floor(v/10800)+.5)/30});v=parent.get(v)}
+ return points.reverse()}
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+ let q=v+dy*10800+dx,f=ground[q];if(!(f&4))continue
+ let next=g+Math.hypot(dx*ratio,dy)*(f&8?1:2.6)*(f&1?1.3:1)*(f&2?1.55:1)
+ if(next>=(costs.get(q)??Infinity))continue
+ costs.set(q,next);parent.set(q,v);push([next+Math.hypot((q%10800-end%10800)*ratio,Math.floor(q/10800)-Math.floor(end/10800)),q,next])
+ }}
+ return null
+}
+
+function contracts(){
+ sub('Контрактные отряды')
+ box.innerHTML+='<small>Вымышленные формирования · потери и роспуск окончательны. Каждый контракт стоит 3 млрд €.</small>'
+ for(let p of s.contracts){
+ let b=actionButton(box,p.name+' · '+catalog[p.k][0]+' · осталось '+p.left,()=>{
+ if(!p.left||s.cash<3)return toast('Контракт недоступен')
+ s.cash-=3;p.left--;deploy(p.k,{tag:p.name+' · '+catalog[p.k][0]});refresh();contracts()
+ });b.disabled=!p.left
+ }
+ for(let a of s.forces.filter(f=>f.tag))actionButton(box,'Распустить · '+a.tag,()=>{
+ if(!confirm('Распустить отряд навсегда?'))return
+ s.forces=s.forces.filter(f=>f!==a);selected.delete(a.id);refresh();contracts()
+ })
+}
+
+const grain=document.createElement('canvas')
+grain.width=grain.height=512
+const paper=grain.getContext('2d')
+paper.fillStyle='#808080';paper.fillRect(0,0,512,512)
+for(const [size,amount] of [[16,.22],[64,.18],[256,.25],[512,.36]]){
+ let tile=document.createElement('canvas');tile.width=tile.height=size
+ let ctx=tile.getContext('2d'),pixels=ctx.createImageData(size,size)
+ for(let i=0;i<pixels.data.length;i+=4){
+ let v=32+Math.random()*192
+ pixels.data.set([v,v,v,255],i)}
+ ctx.putImageData(pixels,0,0);paper.globalAlpha=amount;paper.drawImage(tile,0,0,512,512)
+}
+const surface=c.createPattern(grain,'repeat')
+function countryNames(left,top,size,w,h,used){
+ for(let [name,a,b,len,angle] of nations){
+ let span=len*size/360,u=left+size*(.5+a/360),v=top+size*(.5+b/360)
+ if(span<35||span>innerWidth*1.12||u<-span||u>w+span||v<-span||v>h+span)continue
+ let n=name.toUpperCase(),font=limit(span/(n.length*.99),10,36)
+ c.save();c.font='500 '+font+'px Inter,Arial'
+ let widths=[...n].map(t=>c.measureText(t).width),total=widths.reduce((a,b)=>a+b)
+ if(total>span*.96){c.restore();continue}
+ let alpha=limit((span-35)/42,0,1)*limit((1.08-span/innerWidth)*2.8,0,1)
+ c.globalAlpha=alpha;c.textBaseline='middle';c.translate(u,v);c.rotate(angle)
+ let gap=(span-total)/Math.max(1,n.length-1),at=-span/2,curve=Math.min(font*.55,span*.035)
+ for(let i=0;i<n.length;i++){
+ let dx=at+widths[i]/2,dy=curve*(4*dx*dx/span/span-.38)
+ c.save();c.translate(dx,dy);c.rotate(8*curve*dx/span/span)
+ c.fillStyle='#1b2935df';c.fillText(n[i],0,0);c.restore()
+ if(alpha>.3)used.push([u+dx*Math.cos(angle)-dy*Math.sin(angle),v+dx*Math.sin(angle)+dy*Math.cos(angle),widths[i]/2+3])
+ at+=gap+widths[i]
+ }
+ c.restore()
+ }}
+function armorPhoto(u,v,Z,unit){
+ const leopard=icon(unit.k),i=unit.k==='leo'?0:1
+ if(!leopard.naturalWidth||Z<7.25)return
+ c.save();c.translate(u,v-12);c.globalAlpha=fade(7.25,8.35)
+ let zoom=.66+.34*fade(7.5,10)
+ c.scale(zoom,zoom);c.rotate(-.032)
+ c.shadowBlur=9;c.shadowColor='#0b172799';c.shadowOffsetY=4
+ c.fillStyle='#e4dcc7';c.fillRect(-76,-103,152,101);c.shadowBlur=0;c.shadowOffsetY=0
+ c.filter='grayscale(100%) sepia(27%) contrast(1.14)'
+ let sw=leopard.naturalWidth,sh=leopard.naturalHeight,cut=Math.min(sh,sw*75/144)
+ c.drawImage(leopard,0,(sh-cut)*(i===0?.76:.5),sw,cut,-72,-99,144,75)
+ c.filter='none';c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':unit.k==='leo'?'LEOPARD 2 A7V':nameOf(unit).toUpperCase().split(' · ')[0]),-68,-9,113)
+ c.fillStyle='#25282b';c.fillRect(51,-20,19,4);c.fillStyle='#a43b31';c.fillRect(51,-16,19,4);c.fillStyle='#cfa552';c.fillRect(51,-12,19,4)
+ c.restore()
+}
+
+function draw(){plantHits=[];hits=[];
+ cache={x:cx,y:cy,z:Z}
+ let w=innerWidth+margin*2,h=innerHeight+margin*2,d=Math.min(devicePixelRatio,1.5),k=scale(),size=N*k
+ map.style.transform='none'
+ if(map.width!==Math.round(w*d)||map.height!==Math.round(h*d)){map.style.inset='-'+margin+'px auto auto -'+margin+'px';map.style.width=w+'px';map.style.height=h+'px';map.width=Math.round(w*d);map.height=Math.round(h*d)}
+ c.setTransform(d,0,0,d,0,0);c.fillStyle='#103b50';c.fillRect(0,0,w,h)
+ let top=h/2-cy*k,lod=Z<3?3:Z<5?2:Z<8?1:0
+ for(let j=Math.floor((cx-w/2/k)/N);j<=Math.floor((cx+w/2/k)/N);j++){
+ let left=w/2+(j*N-cx)*k,x=l=>left+px(l)*k,y=l=>top+py(l)*k
+ let L=(-left-8)/k,R=(w-left+8)/k,T=(-top-8)/k,B=(h-top+8)/k
+ let visible=f=>f.r>=L&&f.l<=R&&f.b>=T&&f.t<=B&&(f.r-f.l+f.b-f.t)*k>1
+ c.drawImage(ocean,left,top,size,size)
+ c.save();c.translate(left,top);c.scale(k,k)
+ let land=new Path2D()
+ for(let f of layers[0])if(visible(f)){
+ let p=path(f,lod);land.addPath(p);c.fillStyle=f.col;c.fill(p)
+ }
+ c.lineJoin='round';c.strokeStyle='#273841aa';c.lineWidth=1/k;c.stroke(land)
+ c.save();c.clip(land)
+ c.globalCompositeOperation='overlay';c.globalAlpha=.87*(1-fade(9,13));c.drawImage(relief,0,0,N,N)
+ let fraction=Z-Math.floor(Z)
+ fraction=fraction*fraction*(3-2*fraction)
+ for(let level=0;level<2;level++){
+ let opacity=(level?fraction:1-fraction)*.21*(1-fade(10,14))
+ if(opacity<.002)continue
+ c.globalAlpha=opacity
+ surface.setTransform(new DOMMatrix().scale(N/(2**(Math.floor(Z)+level)*256)))
+ c.fillStyle=surface;c.fillRect(L,T,R-L,B-T)
+ }
+ c.globalCompositeOperation='source-over';c.globalAlpha=1
+ if(Z>4){
+ let urban=new Path2D()
+ for(let f of layers[1])if(visible(f))urban.addPath(path(f,lod))
+ c.fillStyle='#7d8983';c.globalAlpha=.75*fade(4,7)*(1-.82*fade(9,11));c.fill(urban)
+ let roads=[new Path2D(),new Path2D()]
+ for(let f of layers[2])if(visible(f))roads[+(f.col>5)].addPath(path(f,lod))
+ for(let a=0;a<2;a++){
+ c.globalAlpha=fade(4+a*2,7+a*2)*.86*(1-.85*fade(10,12));c.strokeStyle='#f3e6c5';c.lineWidth=(a?.72:1.05)/k+(a?4:8);c.stroke(roads[a])}
+ let rivers=new Path2D()
+ for(let f of layers[3])if(visible(f))rivers.addPath(path(f,lod))
+ c.globalAlpha=fade(4,6)*(1-.85*fade(10,12));c.lineWidth=1.3/k+23;c.strokeStyle='#5699af';c.stroke(rivers);showCity()
+ }
+ c.restore();infrastructure(visible,k);c.restore();plantLayer(x,y,w,h)
+ let used=[]
+ c.textAlign='center'
+ function label(a,b,n,f,color,alpha){
+ let u=x(a),v=y(b);if(u<0||u>w||v<0||v>h||alpha<.02)return
+ c.font=f+'px Inter,Arial';let r=c.measureText(n).width/2+4
+ if(used.some(([a,b,d])=>Math.abs(a-u)<r+d&&Math.abs(b-v)<16))return
+ used.push([u,v,r]);c.globalAlpha=alpha;c.fillStyle=color;c.fillText(n,u,v-3);c.globalAlpha=1}
+ if(s.labels){
+ countryNames(left,top,size,w,h,used)
+ for(let [p,a,b,n] of places){
+ let min=p>1800000?3.5:p>400000?4.7:5.6
+ if(Z<min)break
+ label(a,b,n,p>600000?15:p>180000?13:11,'#13222ae0',fade(min,min+1))}
+ }
+ let off=0,z=Z>8?2:1
+drawForces(x,y)
+}
+}
+init().catch(e=>{$('#loading').textContent='Не удалось открыть карту. Обновите страницу.';console.error(e)})
+function searchCities(){
+ let q=$('#query').value.toLowerCase().trim(),list=$('#find')
+ list.replaceChildren()
+ let matches=places.filter(([p,x,y,n,en])=>q?[n,en].some(t=>t.toLowerCase().startsWith(q)):p>1000000&&['Berlin','New York City','Tokyo','Sydney','Cairo','Rio de Janeiro'].includes(en))
+ for(let [p,x,y,n,en,cc] of matches.slice(0,10)){let b=document.createElement('button');b.textContent=n+' · '+cc;b.onclick=()=>{panel(-1);view.setView([y,x],p>3000000?11.3:p>500000?12.2:13.3)};list.append(b)}
+ if(!list.childElementCount)list.textContent='Попробуйте название латиницей'
+}
+function toggle(){side.style.display=side.style.display=='none'?'flex':'none'}
+function dateAt(d){return new Date(Date.UTC(2024,5,1+d)).toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}
+function refresh(){
+localStorage.meridian1=JSON.stringify(s);$('#date').textContent=dateAt(s.day)
+stats.innerHTML='<span>€ '+s.cash.toFixed(1)+' млрд</span><span>84,7 млн чел.　⌄</span>'
+side.innerHTML='<h2><i id="flag"></i>Германия</h2><small>Берлин · Правительство '+pol.party+'</small>ВВП '+fmt(pol.gdp)+' млрд € · '+(s.cash<0?'Долг':'Казна')+' '+fmt(Math.abs(s.cash))+' млрд €<small>Стабильность '+Math.round(pol.stability)+'% · Поддержка '+Math.round(pol.vote)+'%</small>'+btn('Бюджет и экономика　›','economy()')+btn('Партии и выборы　›','politics()')+btn('Запасы и личный состав　›','panel(9)')+btn('Строительство　›','industry()')+btn('Журнал решений　›','journal()')
+stats.innerHTML='<span>€ '+s.cash.toFixed(1)+' млрд</span><span>83,52 млн чел.　⌄</span>'
+
+actionButton(side,'Цели развития　'+s.claimed.length+' / '+goals.length,()=>panel(11))
+redraw()}
+const projects=fields,cost=[.8,.4,1,4,3,5,4,1.5,.5,.12,2,.35,3,.8],days=[730,540,1095,365,180,100,270,900,1095,450,1460,720,1460,1080]
+function journal(){head('Журнал решений');if(s.summary)actionButton(box,'Итоги последней перемотки',report);for(let t of s.news)textLine(t)}
+
+let group=[0]
+function panel(i){building=null;regionChoice=null;redraw();box.scrollTop=0;
+document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('current',i===j));active=i;box.innerHTML=i<0?'':'<h2>'+btn('×','panel(-1)').replace('<button','<button id="close"')+titles[i]+'</h2>'
+if(i<0)return
+let line=t=>{let d=document.createElement('div');d.textContent=t;box.append(d)}
+if(i==0){chatView();return}
+if(i==10){box.innerHTML+='<input id="query" placeholder="Город от 50 тыс. жителей" oninput="searchCities()"><div id="find"></div>'+btn('Весь мир','view.setView([12,0],Math.max(1,Math.log2(innerWidth/256)));panel(-1)')+btn('Вернуться в Германию','view.setView([51.5,10.4],6.5);panel(-1)');searchCities();$('#query').focus()}
+if(i==1)countries()
+if(i==11)missions()
+if(i==2){line('Мировая лента · сценарные новости до подключения ИИ');if(!s.bulletins.length)line('Пока нет публикаций. Выпуски раз в 90 дней.');s.bulletins.forEach(line)}
+if(i==3)industry()
+if(i==7){box.innerHTML+=btn('Строительство по регионам','industry()')+btn('Государственный бюджет','economy()')+btn('Производство и подготовка','factory()')+btn('Написать стране','panel(0)')+btn('Журнал решений','journal()')}
+
+if(i==4)armyMenu()
+if(i==5)economy()
+if(i==6)box.innerHTML+='<small>Лесная зона оценена по окраске карты Natural Earth. Маршрут рассчитан по укрупнённой сетке дорог.</small><small>Образцы Германии · <a target="_blank" href="https://de.wikipedia.org/wiki/Liste_der_Kettenfahrzeuge_der_Bundeswehr">Гусеничные</a> · <a target="_blank" href="https://de.wikipedia.org/wiki/Liste_von_Radfahrzeugen_der_Bundeswehr">Колёсные</a> · <a target="_blank" href="https://en.wikipedia.org/wiki/German_Air_Force">Авиация</a><br>Игровой сценарий. Состав войск, производство и цены условны.</small>'
+if(i==6&&s.chat.length){line('Архив переговоров 0.1');s.chat.forEach(line)}
+if(i==6)box.innerHTML+=btn('Подписи городов · '+(s.labels?'вкл':'выкл'),'s.labels=!s.labels;refresh();panel(6)')+btn('Начать заново','resetGame()')+'<small>Меридиан · 0.11<br>Карта Natural Earth · <a style="color:white" href="https://www.geonames.org/">GeoNames</a> CC BY 4.0 · Lucide<br>Данные адаптированы для игрового сценария. Автосохранение в браузере.</small>'
+if(i==8)calendar()
+if(i==9){line('Резерв · '+fmt(s.reserve)+' чел.');actionButton(box,'Справка о Германии',()=>dossier('DE'));line('Сталь · '+s.steel+' тыс. т');line('Доход в день · '+income().toFixed(2)+' млрд €');projects.forEach((t,j)=>{if(![3,4,6].includes(j))line(t+' · '+s.stock[j])});for(let k of new Set(s.forces.map(u=>u.k)))line(catalog[k][0]+' · групп '+s.forces.filter(u=>u.k===k).length)}}
+function resetGame(){if(confirm('Удалить прогресс партии?')){localStorage.removeItem('meridian1');location.reload()}}
+
+function selectPartner(j){
+ const t=$('textarea').value
+ if(group.includes(j)){if(group.length>1)group=group.filter(v=>v!==j)}
+ else group.push(j)
+ group.sort((a,b)=>a-b);panel(0);$('textarea').value=t
+}
+function chatView(){
+ let key=group.join('-')
+ box.innerHTML+='<details><summary style="cursor:pointer;color:#ade3da">'+group.map(j=>teams[j]).join(' · ')+'　⌄</summary><small>Выберите одну или несколько стран</small><div id="people">'+teams.map((a,i)=>'<button class="'+(group.includes(i)?'on':'')+'" onclick="selectPartner('+i+');document.querySelector(\'details\').open=true">'+a+'</button>').join('')+'</div></details><div id="thread"></div><div id="compose"><textarea placeholder="Сообщение делегации…"></textarea><button class="blue" title="Отправить" onclick="talk()">↑</button></div><small>Enter — отправить · Shift + Enter — новая строка</small>'
+ let log=$('#thread')
+ function bubble(who,text,date,mine){
+ let d=document.createElement('div'),u=document.createElement('small')
+ d.className='msg'+(mine?' mine':'');u.textContent=who+' · '+date;d.append(u,document.createTextNode(text));log.append(d)}
+ let list=s.rooms?.[key]||[]
+ bubble('Секретариат','ИИ пока не подключён. Сообщения сохраняются в этой партии.',dateAt(s.day))
+ for(let m of list)bubble(...m)
+ log.scrollTop=log.scrollHeight
+ $('textarea').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();talk()}}
+}
+function talk(){let t=$('textarea').value.trim();if(!t)return;s.rooms??={};(s.rooms[group.join('-')]??=[]).push(['Германия',t,dateAt(s.day),true]);refresh();panel(0);$('textarea').focus()}
+
+const dayMS=86400000, epoch=Date.UTC(2024,5,1), lastDay=(Date.UTC(9999,11,31)-epoch)/dayMS
+const iso=d=>new Date(epoch+d*dayMS).toISOString().slice(0,10)
+const pending=()=>[...s.queue.map(([j,d])=>[projects[j],d]),...s.sites.filter(o=>o.end).map(o=>[fields[o.kind],o.end]),...s.lines.map(v=>[v.k==='ammo'?'Ракеты':catalog[v.k][0],v.end])].sort((a,b)=>a[1]-b[1])
+function span(n,unit){
+ if(!Number.isSafeInteger(n)||n<1||n>lastDay-s.day)return NaN
+ if(unit==='d'||unit==='w')return unit==='w'?n*7:n
+ const now=new Date(epoch+s.day*dayMS),m=now.getUTCMonth()+n*(unit==='y'?12:1),y=now.getUTCFullYear()
+ let d=Math.min(now.getUTCDate(),new Date(Date.UTC(y,m+1,0)).getUTCDate())
+ return (Date.UTC(y,m,d)-now.getTime())/dayMS
+}
+function calendar(){
+ const next=pending()[0]
+ box.insertAdjacentHTML('beforeend',`<small>Сегодня · ${dateAt(s.day)}</small>
+ <div class="quick">${[1,7,30,90].map(n=>btn(n+' дн.','jump('+n+')')).join('')}</div>
+ <form id="period" novalidate>
+ <label for="amount">Свой промежуток</label>
+ <div class="split"><input id="amount" type="number" value="7" min="1" step="1" required>
+ <select id="unit" aria-label="Единица времени"><option value="d">Дни</option><option value="w">Недели</option><option value="m">Месяцы</option><option value="y">Годы</option></select></div>
+ <label for="until">Или до даты</label><input id="until" type="date" min="${s.day<lastDay?iso(s.day+1):iso(lastDay)}" max="9999-12-31">
+ <output id="forecast" aria-live="polite"></output>
+ <label><input id="pauseEvent" type="checkbox"> Остановиться при первом событии</label>
+ <button class="blue" id="goTime">Перемотать</button></form>
+ ${next?btn('До завершения · '+next[0]+'　›','jump('+(next[1]-s.day)+')'):''}
+ <small>События — завершение заказа, прибытие, остановка в пути или выборы.</small>`)
+ let n
+ function update(e){
+ let byDate=e?.target===el('until')
+ n=byDate?(el('until').valueAsNumber-epoch)/dayMS-s.day:span(el('amount').valueAsNumber,el('unit').value)
+ let valid=Number.isSafeInteger(n)&&n>0&&s.day+n<=lastDay
+ if(byDate){el('unit').value='d';el('amount').value=valid?n:''}
+ else el('until').value=valid?iso(s.day+n):''
+ el('goTime').disabled=!valid
+ el('forecast').textContent=valid?dateAt(s.day+n)+' · '+n+' дн. · заказов к сроку — '+pending().filter(x=>x[1]<=s.day+n).length:'Выберите целое число от 1 или будущую дату до конца 9999 года.'
+ }
+ el('amount').oninput=el('unit').onchange=el('until').oninput=update
+ el('period').onsubmit=e=>{e.preventDefault();if(!el('goTime').disabled)jump(n)}
+ update()
+}
+function jump(n){advance(n,!!el('pauseEvent')?.checked)}
+const goals=[['Построить завод',3,()=>s.stock[0]>0],['Открыть больницу',3,()=>s.stock[8]>0],['Запустить добычу стали',3,()=>s.stock[2]>0],['Открыть университет',3,()=>s.stock[13]>0],['Построить военный завод',3,()=>s.stock[7]>0]]
+s.claimed??=[]
+function missions(){
+ box.insertAdjacentHTML('beforeend','<small>Первая программа развития · за каждую цель +2 млрд €. Порядок свободный.</small>')
+ goals.forEach(([title,page,done],i)=>{
+ let claimed=s.claimed.includes(i),ok=done()
+ let b=actionButton(box,(claimed?'✓  ':ok?'Забрать награду · ':'○  ')+title,()=>{
+ if(s.claimed.includes(i))return
+ if(!done()){panel(page);return}
+ s.cash+=2;s.claimed.push(i);logEvent('Цель выполнена · '+title+' · +2 млрд €');refresh();panel(11)
+ },ok&&!claimed?'blue':'')
+ b.disabled=claimed
+ })
+ if(s.claimed.length===goals.length)box.insertAdjacentHTML('beforeend','<p>Программа завершена. Можно продолжать свободную игру.</p>')
+}
+function advance(n,stop=false){
+ if(!Number.isSafeInteger(n)||n<1||n>lastDay-s.day)return false
+ if(!ready)return toast('Дождитесь загрузки атласа')
+ let start=s.day,end=start+n,cash=s.cash,steel=s.steel,news=s.news.length
+ while(s.day<end){
+ let moving=s.forces.some(u=>u.goal),next=pending()[0]?.[1]??Infinity
+ let step=moving?1:Math.max(1,Math.min(next,end,pol.election,s.day+90-s.day%90)-s.day)
+ fiscalStep(step);s.day+=step;s.cash+=step*income();s.steel+=step*s.stock[2]
+ let fighting=s.forces.some(u=>u.goal?.attack&&km(u,u.goal)<.01)
+ simulate();society()
+ s.queue=s.queue.filter(([j,d])=>{if(d>s.day)return true;s.stock[j]++;if(j===3||j===6)deploy(j===3?'leo':'pzh');logEvent('Завершено · '+projects[j]);return false})
+ if(stop&&(s.news.length>news||fighting||s.forces.some(u=>u.goal?.attack&&km(u,u.goal)<.01)))break
+ }
+ s.cash=Math.round(s.cash*100)/100
+ let events=s.news.slice(0,s.news.length-news)
+ s.summary={start,end:s.day,requested:end,cash:Math.round((s.cash-cash)*100)/100,steel:s.steel-steel,events}
+ refresh();report()
+ return true
+}
+function report(){
+ let r=s.summary
+ panel(-1);box.innerHTML='<h2>'+btn('×','panel(-1)').replace('<button','<button id="close"')+'Итоги · '+(r.end-r.start)+' дн.</h2><small>'+dateAt(r.start)+' → '+dateAt(r.end)+'</small><output>Бюджет '+(r.cash>=0?'+':'')+r.cash.toFixed(2)+' млрд €　 Сталь +'+r.steel+' тыс. т</output>'
+ if(r.requested>s.day)actionButton(box,'Продолжить до '+dateAt(r.requested),()=>advance(r.requested-s.day,true),'blue')
+ for(let e of r.events.length?r.events:['Событий за этот период нет.']){let row=document.createElement('div');row.textContent=e;box.append(row)}
+ if(s.forces.some(u=>u.goal))actionButton(box,'В пути и в бою · '+s.forces.filter(u=>u.goal).length,()=>panel(4))
+ actionButton(box,'Пропустить время　›',()=>panel(8))
+ actionButton(box,'Цели развития　›',()=>panel(11))
+}
+onkeydown=e=>{if(dialog.open)return;if(e.key=='Escape'){building=null;panel(-1)}}
+refresh()
+</script>
+<!--ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->

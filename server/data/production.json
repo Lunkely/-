@@ -1,0 +1,132 @@
+{
+ "category_map": {
+  "Пехота": "infantry",
+  "Танки": "tank",
+  "Бронемашины": "apc",
+  "Артиллерия и ПВО": "artillery",
+  "Самолёты": "aircraft",
+  "Вертолёты": "helicopter",
+  "Ракеты": "missile",
+  "Флот": "ship"
+ },
+ "items": {
+  "infantry": {
+   "name": "Пехотная группа",
+   "cost": 0.08,
+   "steel": 0,
+   "manpower": 100,
+   "days": 120,
+   "units": 1,
+   "stock": "infantry",
+   "desc": "Может быть развёрнута как формирование."
+  },
+  "tank": {
+   "name": "Танковый взвод",
+   "cost": 0.45,
+   "steel": 2,
+   "manpower": 48,
+   "days": 300,
+   "units": 1,
+   "stock": "tank"
+  },
+  "apc": {
+   "name": "Отделение бронемашин",
+   "cost": 0.32,
+   "steel": 1,
+   "manpower": 35,
+   "days": 240,
+   "units": 1,
+   "stock": "apc"
+  },
+  "artillery": {
+   "name": "Артиллерийская батарея",
+   "cost": 0.5,
+   "steel": 2,
+   "manpower": 60,
+   "days": 300,
+   "units": 1,
+   "stock": "artillery"
+  },
+  "aircraft": {
+   "name": "Авиационное звено",
+   "cost": 1.2,
+   "steel": 1,
+   "manpower": 36,
+   "days": 560,
+   "units": 1,
+   "stock": "aircraft"
+  },
+  "helicopter": {
+   "name": "Вертолётное звено",
+   "cost": 0.7,
+   "steel": 1,
+   "manpower": 28,
+   "days": 420,
+   "units": 1,
+   "stock": "helicopter"
+  },
+  "missile": {
+   "name": "Партия ракет · 4 шт.",
+   "cost": 0.15,
+   "steel": 1,
+   "manpower": 0,
+   "days": 100,
+   "units": 4,
+   "stock": "missile"
+  },
+  "ship": {
+   "name": "Боевой корабль",
+   "cost": 2.5,
+   "steel": 6,
+   "manpower": 180,
+   "days": 1100,
+   "units": 1,
+   "stock": "ship"
+  },
+  "ammo": {
+   "name": "Боеприпасы",
+   "cost": 0.05,
+   "steel": 0.5,
+   "manpower": 0,
+   "days": 30,
+   "units": 10,
+   "stock": "ammo"
+  },
+  "electronics": {
+   "name": "Партия электроники",
+   "cost": 0.3,
+   "steel": 0.2,
+   "manpower": 10,
+   "days": 60,
+   "units": 10,
+   "stock": "electronics"
+  },
+  "machinery": {
+   "name": "Партия станков",
+   "cost": 0.4,
+   "steel": 0.8,
+   "manpower": 20,
+   "days": 90,
+   "units": 5,
+   "stock": "machinery"
+  },
+  "consumer": {
+   "name": "Потребительские товары",
+   "cost": 0.2,
+   "steel": 0.1,
+   "manpower": 15,
+   "days": 45,
+   "units": 20,
+   "stock": "consumer"
+  },
+  "medical": {
+   "name": "Медицинская продукция",
+   "cost": 0.25,
+   "steel": 0.1,
+   "manpower": 10,
+   "days": 45,
+   "units": 10,
+   "stock": "medical"
+  }
+ }
+}

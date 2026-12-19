@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "playwright-core": "^1.49.1"
+  },
+  "scripts": {
+    "test:backend": ".venv/bin/python -m pytest -q",
+    "test:ui": "bash tests/run_ui_tests.sh",
+    "test": "bash tests/run_ui_tests.sh && .venv/bin/python -m pytest -q"
+  }
+}

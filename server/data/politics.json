@@ -1,0 +1,1081 @@
+{
+ "DE": {
+  "parties": [
+   {
+    "name": "ХДС/ХСС",
+    "support": 29,
+    "color": "#3f4f5f",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "АдГ",
+    "support": 21,
+    "color": "#4f7f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "СДПГ",
+    "support": 16,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Зелёные",
+    "support": 12,
+    "color": "#5a9a6a",
+    "ideology": "зелёная политика"
+   },
+   {
+    "name": "Левые",
+    "support": 9,
+    "color": "#8b4d8b",
+    "ideology": "демократический социализм"
+   },
+   {
+    "name": "СвДП",
+    "support": 4,
+    "color": "#c9a227",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Другие",
+    "support": 9,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "FR": {
+  "parties": [
+   {
+    "name": "Национальное объединение",
+    "support": 33,
+    "color": "#3b5f7a",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Новый народный фронт",
+    "support": 27,
+    "color": "#b5453f",
+    "ideology": "левая коалиция"
+   },
+   {
+    "name": "Президентская коалиция",
+    "support": 22,
+    "color": "#c79a2e",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Республиканцы",
+    "support": 7,
+    "color": "#3f5273",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Другие",
+    "support": 11,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 5
+ },
+ "US": {
+  "parties": [
+   {
+    "name": "Республиканская партия",
+    "support": 47,
+    "color": "#b23c3c",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Демократическая партия",
+    "support": 45,
+    "color": "#3d6fa8",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Независимые",
+    "support": 8,
+    "color": "#8a8f75",
+    "ideology": "независимые"
+   }
+  ],
+  "election_interval": 4
+ },
+ "GB": {
+  "parties": [
+   {
+    "name": "Лейбористская партия",
+    "support": 34,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Консервативная партия",
+    "support": 22,
+    "color": "#3f5a8a",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Reform UK",
+    "support": 22,
+    "color": "#4f8f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Либеральные демократы",
+    "support": 12,
+    "color": "#c9962e",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Другие",
+    "support": 10,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 5
+ },
+ "RU": {
+  "parties": [
+   {
+    "name": "Единая Россия",
+    "support": 41,
+    "color": "#3f6f9f",
+    "ideology": "центризм"
+   },
+   {
+    "name": "КПРФ",
+    "support": 12,
+    "color": "#b54040",
+    "ideology": "коммунизм"
+   },
+   {
+    "name": "ЛДПР",
+    "support": 9,
+    "color": "#c9a227",
+    "ideology": "национализм"
+   },
+   {
+    "name": "Справедливая Россия",
+    "support": 7,
+    "color": "#b56a40",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Новые люди",
+    "support": 6,
+    "color": "#5a9a8a",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Другие",
+    "support": 25,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "CN": {
+  "parties": [
+   {
+    "name": "Коммунистическая партия Китая",
+    "support": 100,
+    "color": "#c23b32",
+    "ideology": "социализм с китайской спецификой"
+   }
+  ],
+  "election_interval": 4
+ },
+ "JP": {
+  "parties": [
+   {
+    "name": "Либерально-демократическая партия",
+    "support": 34,
+    "color": "#3f7f5f",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Конституционно-демократическая партия",
+    "support": 22,
+    "color": "#3d6fa8",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Партия народно-демократическая",
+    "support": 11,
+    "color": "#c9a227",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Комэйто",
+    "support": 10,
+    "color": "#b5484c",
+    "ideology": "буддийская демократия"
+   },
+   {
+    "name": "Другие",
+    "support": 23,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "IN": {
+  "parties": [
+   {
+    "name": "Бхаратия джаната парти",
+    "support": 37,
+    "color": "#c96f2e",
+    "ideology": "национал-консерватизм"
+   },
+   {
+    "name": "Индийский национальный конгресс",
+    "support": 21,
+    "color": "#3d7fb8",
+    "ideology": "центризм-лево"
+   },
+   {
+    "name": "Региональные партии",
+    "support": 32,
+    "color": "#5a9a6a",
+    "ideology": "регионализм"
+   },
+   {
+    "name": "Другие",
+    "support": 10,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 5
+ },
+ "IT": {
+  "parties": [
+   {
+    "name": "Братья Италии",
+    "support": 29,
+    "color": "#3f5f7a",
+    "ideology": "национал-консерватизм"
+   },
+   {
+    "name": "Демократическая партия",
+    "support": 23,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Движение 5 звёзд",
+    "support": 12,
+    "color": "#c9a227",
+    "ideology": "популизм"
+   },
+   {
+    "name": "Лига",
+    "support": 9,
+    "color": "#5a9a6a",
+    "ideology": "регионализм"
+   },
+   {
+    "name": "Вперёд, Италия",
+    "support": 8,
+    "color": "#3d6fa8",
+    "ideology": "либеральный консерватизм"
+   },
+   {
+    "name": "Другие",
+    "support": 19,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "ES": {
+  "parties": [
+   {
+    "name": "Народная партия",
+    "support": 33,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Испанская социалистическая рабочая партия",
+    "support": 29,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Vox",
+    "support": 14,
+    "color": "#5a9a6a",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Sumar",
+    "support": 8,
+    "color": "#a05a9a",
+    "ideology": "левая коалиция"
+   },
+   {
+    "name": "Другие",
+    "support": 16,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "PL": {
+  "parties": [
+   {
+    "name": "Гражданская коалиция",
+    "support": 32,
+    "color": "#c96f2e",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Право и справедливость",
+    "support": 30,
+    "color": "#3d6fa8",
+    "ideology": "национал-консерватизм"
+   },
+   {
+    "name": "Конфедерация",
+    "support": 12,
+    "color": "#5a9a6a",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Третий путь",
+    "support": 10,
+    "color": "#c9a227",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Левые",
+    "support": 8,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Другие",
+    "support": 8,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "UA": {
+  "parties": [
+   {
+    "name": "Слуга народа",
+    "support": 32,
+    "color": "#5a9a6a",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Европейская солидарность",
+    "support": 17,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Голос",
+    "support": 12,
+    "color": "#c9a227",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Оппозиционная платформа",
+    "support": 10,
+    "color": "#4f7f9e",
+    "ideology": "левоцентризм"
+   },
+   {
+    "name": "Другие",
+    "support": 29,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 5
+ },
+ "TR": {
+  "parties": [
+   {
+    "name": "Партия справедливости и развития",
+    "support": 36,
+    "color": "#c9962e",
+    "ideology": "консервативный популизм"
+   },
+   {
+    "name": "Народно-республиканская партия",
+    "support": 27,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Демократическая партия народов",
+    "support": 9,
+    "color": "#8b4d8b",
+    "ideology": "левая"
+   },
+   {
+    "name": "Партия националистического движения",
+    "support": 9,
+    "color": "#4f7f9e",
+    "ideology": "национализм"
+   },
+   {
+    "name": "Другие",
+    "support": 19,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 5
+ },
+ "BR": {
+  "parties": [
+   {
+    "name": "Партия трудящихся",
+    "support": 32,
+    "color": "#b5484c",
+    "ideology": "левоцентризм"
+   },
+   {
+    "name": "Либеральная партия",
+    "support": 29,
+    "color": "#3d6fa8",
+    "ideology": "правый либерализм"
+   },
+   {
+    "name": "Бразильский демократический союз",
+    "support": 10,
+    "color": "#5a9a6a",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 29,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "CA": {
+  "parties": [
+   {
+    "name": "Либеральная партия",
+    "support": 41,
+    "color": "#b5484c",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Консервативная партия",
+    "support": 39,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Новая демократическая партия",
+    "support": 8,
+    "color": "#c96f2e",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Другие",
+    "support": 12,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "AU": {
+  "parties": [
+   {
+    "name": "Лейбористская партия",
+    "support": 33,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Либерально-национальная коалиция",
+    "support": 36,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Зелёные",
+    "support": 13,
+    "color": "#5a9a6a",
+    "ideology": "зелёная политика"
+   },
+   {
+    "name": "Другие",
+    "support": 18,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "KR": {
+  "parties": [
+   {
+    "name": "Демократическая партия",
+    "support": 42,
+    "color": "#3d6fa8",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Партия силы народа",
+    "support": 36,
+    "color": "#b5484c",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Другие",
+    "support": 22,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 5
+ },
+ "NL": {
+  "parties": [
+   {
+    "name": "Партия свободы",
+    "support": 24,
+    "color": "#4f7f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Зелёные/Лейбористы",
+    "support": 21,
+    "color": "#5a9a6a",
+    "ideology": "зелёная социал-демократия"
+   },
+   {
+    "name": "Народная партия за свободу и демократию",
+    "support": 15,
+    "color": "#c9962e",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Другие",
+    "support": 40,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "SE": {
+  "parties": [
+   {
+    "name": "Социал-демократы",
+    "support": 33,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Умеренные",
+    "support": 19,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Шведские демократы",
+    "support": 20,
+    "color": "#4f7f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Другие",
+    "support": 28,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "NO": {
+  "parties": [
+   {
+    "name": "Рабочая партия",
+    "support": 28,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Партия прогресса",
+    "support": 22,
+    "color": "#4f7f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Хёйре",
+    "support": 17,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Другие",
+    "support": 33,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "CH": {
+  "parties": [
+   {
+    "name": "Швейцарская народная партия",
+    "support": 28,
+    "color": "#5a9a6a",
+    "ideology": "национал-консерватизм"
+   },
+   {
+    "name": "Социал-демократы",
+    "support": 18,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Центр",
+    "support": 15,
+    "color": "#c9962e",
+    "ideology": "центризм"
+   },
+   {
+    "name": "СвДП.Либералы",
+    "support": 14,
+    "color": "#3d6fa8",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Другие",
+    "support": 25,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "AT": {
+  "parties": [
+   {
+    "name": "Австрийская народная партия",
+    "support": 26,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Австрийская партия свободы",
+    "support": 29,
+    "color": "#4f7f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Социал-демократы",
+    "support": 21,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Другие",
+    "support": 24,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "GR": {
+  "parties": [
+   {
+    "name": "Новая демократия",
+    "support": 40,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "СИРИЗА",
+    "support": 17,
+    "color": "#b5484c",
+    "ideology": "левая"
+   },
+   {
+    "name": "ПАСОК",
+    "support": 13,
+    "color": "#5a9a6a",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Другие",
+    "support": 30,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "PT": {
+  "parties": [
+   {
+    "name": "Социалистическая партия",
+    "support": 30,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Социал-демократическая партия",
+    "support": 29,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Chega",
+    "support": 18,
+    "color": "#4f7f9e",
+    "ideology": "правый популизм"
+   },
+   {
+    "name": "Другие",
+    "support": 23,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "IE": {
+  "parties": [
+   {
+    "name": "Фианна Файл",
+    "support": 22,
+    "color": "#5a9a6a",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Фине Гэл",
+    "support": 20,
+    "color": "#3d6fa8",
+    "ideology": "либеральный консерватизм"
+   },
+   {
+    "name": "Шинн Фейн",
+    "support": 19,
+    "color": "#b5484c",
+    "ideology": "республиканизм"
+   },
+   {
+    "name": "Другие",
+    "support": 39,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "IL": {
+  "parties": [
+   {
+    "name": "Ликуд",
+    "support": 24,
+    "color": "#3d6fa8",
+    "ideology": "правый национализм"
+   },
+   {
+    "name": "Еш Атид",
+    "support": 14,
+    "color": "#c9962e",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Лагерь государственников",
+    "support": 10,
+    "color": "#5a9a6a",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 52,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "IR": {
+  "parties": [
+   {
+    "name": "Консерваторы",
+    "support": 60,
+    "color": "#3d6fa8",
+    "ideology": "клерикальный консерватизм"
+   },
+   {
+    "name": "Реформисты",
+    "support": 20,
+    "color": "#5a9a6a",
+    "ideology": "реформизм"
+   },
+   {
+    "name": "Независимые",
+    "support": 20,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "SA": {
+  "parties": [
+   {
+    "name": "Дом Саудов",
+    "support": 100,
+    "color": "#2f6f5a",
+    "ideology": "абсолютная монархия"
+   }
+  ],
+  "election_interval": 4
+ },
+ "EG": {
+  "parties": [
+   {
+    "name": "Национальная партия Египта",
+    "support": 70,
+    "color": "#c9962e",
+    "ideology": "авторитарный центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 30,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "ZA": {
+  "parties": [
+   {
+    "name": "Африканский национальный конгресс",
+    "support": 40,
+    "color": "#5a9a6a",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Демократический альянс",
+    "support": 24,
+    "color": "#3d6fa8",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Экономические борцы",
+    "support": 12,
+    "color": "#b5484c",
+    "ideology": "левый популизм"
+   },
+   {
+    "name": "Другие",
+    "support": 24,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "MX": {
+  "parties": [
+   {
+    "name": "Морена",
+    "support": 48,
+    "color": "#8b4d8b",
+    "ideology": "левоцентризм"
+   },
+   {
+    "name": "Партия национального действия",
+    "support": 20,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Институционно-революционная партия",
+    "support": 16,
+    "color": "#b5484c",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 16,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "AR": {
+  "parties": [
+   {
+    "name": "Свобода наступает",
+    "support": 35,
+    "color": "#c9962e",
+    "ideology": "либертарианство"
+   },
+   {
+    "name": "Союз за родину",
+    "support": 33,
+    "color": "#b5484c",
+    "ideology": "перонизм"
+   },
+   {
+    "name": "Другие",
+    "support": 32,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "ID": {
+  "parties": [
+   {
+    "name": "Партия борьбы Индонезии",
+    "support": 20,
+    "color": "#b5484c",
+    "ideology": "национал-популизм"
+   },
+   {
+    "name": "Голкар",
+    "support": 17,
+    "color": "#c9962e",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Движение за пробуждение нации",
+    "support": 12,
+    "color": "#5a9a6a",
+    "ideology": "исламский центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 51,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "KZ": {
+  "parties": [
+   {
+    "name": "Аманат",
+    "support": 60,
+    "color": "#3d6fa8",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 40,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "CZ": {
+  "parties": [
+   {
+    "name": "Движение ANO",
+    "support": 34,
+    "color": "#c9962e",
+    "ideology": "популизм"
+   },
+   {
+    "name": "Гражданская демократическая партия",
+    "support": 17,
+    "color": "#3d6fa8",
+    "ideology": "консерватизм"
+   },
+   {
+    "name": "Пиратская партия",
+    "support": 11,
+    "color": "#5a9a6a",
+    "ideology": "либертарианизм"
+   },
+   {
+    "name": "Другие",
+    "support": 38,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "RO": {
+  "parties": [
+   {
+    "name": "Социал-демократическая партия",
+    "support": 28,
+    "color": "#b5484c",
+    "ideology": "социал-демократия"
+   },
+   {
+    "name": "Национал-либеральная партия",
+    "support": 22,
+    "color": "#3d6fa8",
+    "ideology": "либеральный консерватизм"
+   },
+   {
+    "name": "Союз за спасение Румынии",
+    "support": 18,
+    "color": "#5a9a6a",
+    "ideology": "либерализм"
+   },
+   {
+    "name": "Другие",
+    "support": 32,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ },
+ "HU": {
+  "parties": [
+   {
+    "name": "Фидес",
+    "support": 45,
+    "color": "#c96f2e",
+    "ideology": "национал-консерватизм"
+   },
+   {
+    "name": "Партия Тиши",
+    "support": 20,
+    "color": "#3d6fa8",
+    "ideology": "центризм"
+   },
+   {
+    "name": "Другие",
+    "support": 35,
+    "color": "#7d8a90",
+    "ideology": "прочие"
+   }
+  ],
+  "election_interval": 4
+ }
+}

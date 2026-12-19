@@ -1,0 +1,116 @@
+/* Budget, politics and world market panels. */
+import { M, box, el, esc, fmt, toast, errorText, get, post } from '../api.js';
+import { ui, adoptState, countryName, currency, dateAt } from '../store.js';
+import { panelHead, line, stat, action, note, afterState, ensureState, money, partyBars, sectionTitle } from './base.js';
+
+const BUDGET_LABELS = {
+  tax: 'Налоговая нагрузка', social: 'Социальные выплаты', health: 'Здравоохранение',
+  edu: 'Образование', def: 'Оборона', infra: 'Инфраструктура', science: 'Наука',
+};
+
+export async function economyPanel() {
+  if (!ensureState()) return;
+  let e;
+  try { e = await get('/api/economy'); } catch (err) { toast(errorText(err)); return; }
+  const b = panelHead('Экономика и бюджет', `${e.name} · ${dateAt(ui.state.day)} · ${e.currency}`);
+  stat('ВВП', `${fmt(e.gdp, 1)} млрд ${e.currency} · $${fmt(e.gdp_usd, 1)} млрд`);
+  stat('Казна', money(e.cash, 1));
+  stat('Долг', `${fmt(e.debt, 1)} млрд · ${fmt(e.debt_pct, 1)}% ВВП · рейтинг ${e.credit_rating}`);
+  stat('Годовой баланс', `${e.annual.balance >= 0 ? '+' : ''}${fmt(e.annual.balance, 1)} млрд`);
+  stat('Доходы / расходы · год', `${fmt(e.annual.revenue, 1)} / ${fmt(e.annual.spending, 1)} млрд`);
+  stat('Рост / инфляция / безработица', `${fmt(e.growth, 2)}% · ${fmt(e.inflation, 1)}% · ${fmt(e.unemployment, 1)}%`);
+  stat('Жизнь / стабильность / поддержка', `${fmt(e.life, 1)} · ${fmt(e.stability, 1)}% · ${fmt(e.gov_support, 1)}%`);
+  stat('Правительство / выборы', `${e.government || '—'} · ${dateAt(e.election_day)}`);
+  stat('Торговля ресурсами', `${e.resource_trade_daily >= 0 ? '+' : ''}${fmt(e.resource_trade_daily, 3)} / день · всего ${fmt(e.resource_trade_total, 1)} млрд`);
+
+  sectionTitle('Бюджетные параметры', 'в % ВВП');
+  const controls = el('div');
+  b.append(controls);
+  const pending = { tax: Number(e.tax), ...Object.fromEntries(Object.entries(e.spending || {}).map(([k, v]) => [k, Number(v)])) };
+  for (const [key, label] of Object.entries(BUDGET_LABELS)) {
+    const lim = e.limits?.[key] || [0, 100];
+    const row = el('div', { style: { margin: '7px 0' } });
+    const head = el('div', { class: 'stat' });
+    const out = el('b', {}, fmt(pending[key] ?? 0, 2) + '%');
+    head.append(el('span', {}, label), out);
+    row.append(head);
+    const slider = el('input', { type: 'range', min: lim[0], max: lim[1], step: key === 'tax' ? 0.5 : 0.1, value: pending[key] ?? 0, style: { width: '100%', padding: 0 } });
+    slider.oninput = () => { pending[key] = Number(slider.value); out.textContent = fmt(slider.value, 2) + '%'; };
+    row.append(slider);
+    controls.append(row);
+  }
+  const applyRow = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
+  b.append(applyRow);
+  action(applyRow, 'Применить бюджет', async () => {
+    const body = { tax: pending.tax, spending: {} };
+    for (const k of Object.keys(BUDGET_LABELS)) if (k !== 'tax') body.spending[k] = pending[k];
+    const res = await post('/api/budget', body);
+    adoptState(res.state);
+    toast(res.changes?.length ? 'Бюджет изменён: ' + res.changes.join(', ') : 'Бюджет без изменений');
+    economyPanel();
+  }, 'blue');
+  action(applyRow, 'Сбросить', () => economyPanel());
+  action(applyRow, 'Выборы и партии', () => politicsPanel());
+  action(applyRow, 'Ресурсы и рынок', () => marketPanel());
+  action(applyRow, 'Строительство', () => window.MEngine?.industry());
+  note('Изменение налогов и расходов влияет на рост, стабильность, поддержку и обслуживание долга. Дефицит финансируется долгом; казна не может уйти в бесконечный минус.');
+  if ((e.history || []).length > 1) {
+    sectionTitle('Динамика', `точек: ${e.history.length}`);
+    const last = e.history.slice(-8).reverse();
+    for (const h of last) {
+      line(`${dateAt(h.day)} · ВВП ${fmt(h.gdp, 1)} · казна ${fmt(h.cash, 1)} · стабильность ${fmt(h.stability, 1)}%`, true);
+    }
+  }
+}
+
+export async function politicsPanel() {
+  if (!ensureState()) return;
+  let e;
+  try { e = await get('/api/economy'); } catch (err) { toast(errorText(err)); return; }
+  const b = panelHead('Политика и выборы', `${e.name} · правительство «${e.government || '—'}»`);
+  stat('Поддержка правительства', fmt(e.gov_support, 1) + '%');
+  stat('Стабильность', fmt(e.stability, 1) + '%');
+  stat('Доверие / жизнь', `${fmt(e.life, 1)} · инфляция ${fmt(e.inflation, 1)}%`);
+  stat('Следующие выборы', `${dateAt(e.election_day)} · через ${Math.max(0, e.election_day - ui.state.day)} дн.`);
+  sectionTitle('Рейтинги партий');
+  partyBars(e.parties, e.government);
+  note('На выборах правительство формирует лидирующая партия. Поддержка зависит от экономики, бюджета, стабильности и событий. Итоги выборов меняют правительство автоматически по ходу времени.');
+  const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
+  b.append(row);
+  action(row, '‹ Бюджет', () => economyPanel());
+  action(row, 'Строительство', () => window.MEngine?.industry());
+  action(row, 'Новости', () => window.panel(2));
+}
+
+export async function marketPanel() {
+  if (!ensureState()) return;
+  let m;
+  try { m = await get('/api/world/market'); } catch (err) { toast(errorText(err)); return; }
+  const b = panelHead('Ресурсы и мировой рынок', `${countryName(m.country)} · ${dateAt(ui.state.day)}`);
+  stat('Торговля ресурсами', `${m.resource_trade_daily >= 0 ? '+' : ''}${fmt(m.resource_trade_daily, 3)} / день · всего ${fmt(m.resource_trade_total, 1)} млрд`);
+  for (const r of m.market || []) {
+    const res = m.resources?.[r.key] || {};
+    const d = el('div', { style: { padding: '7px 0', borderBottom: '1px solid #ffffff10' } });
+    const trend = Number(r.change_pct || 0);
+    d.append(el('div', { class: 'stat' },
+      el('span', {}, r.name || r.key),
+      el('b', { style: { color: trend > 0 ? '#f0a58f' : trend < 0 ? '#9fe3c3' : '#fff' } },
+        `${fmt(r.price, 2)} ${r.unit || ''} · ${trend >= 0 ? '+' : ''}${fmt(trend, 1)}%`)));
+    d.append(el('small', {}, `Запас ${fmt(res.stock, 3)} · добыча ${fmt(res.production, 3)} · потребление ${fmt(res.consumption, 3)} · импорт ${fmt(res.import, 3)} · экспорт ${fmt(res.export, 3)}`));
+    if (Math.abs(Number(r.change_30d || 0)) > 0.05) d.append(el('small', {}, `За 30 дней: ${r.change_30d >= 0 ? '+' : ''}${fmt(r.change_30d, 1)}%`));
+    box().append(d);
+  }
+  if (m.trade_balance && Object.keys(m.trade_balance).length) {
+    sectionTitle('Торговый баланс', 'крупнейшие партнёры');
+    for (const [cc, t] of Object.entries(m.trade_balance)) {
+      const bal = Number(t?.balance || 0);
+      line(`${countryName(cc)} · экспорт ${fmt(t?.export, 2)} · импорт ${fmt(t?.import, 2)} · сальдо ${bal >= 0 ? '+' : ''}${fmt(bal, 2)}`, true);
+    }
+  }
+  note('Мировые цены меняются ежедневно. Дефицитные ресурсы закупаются на рынке и увеличивают расходы; избыток можно экспортировать. Объёмы — игровые агрегаты.');
+  const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
+  b.append(row);
+  action(row, '‹ Экономика', () => economyPanel());
+  action(row, 'Производство', () => window.MEngine?.factory());
+  action(row, 'Обновить', () => marketPanel());
+}

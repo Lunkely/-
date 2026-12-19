@@ -14,7 +14,7 @@ nav button{padding:12px;transition:transform .18s,background .18s}nav button:hov
 
 #earth,#map{position:absolute;inset:0;width:100%;height:100%;z-index:0;background:#103951}
 #map{touch-action:none;background:transparent}.street{filter:saturate(.68) sepia(.13) brightness(.95)}
-#credit{z-index:3}#find{position:relative}#find button{display:block;width:100%;margin:4px 0}
+#aiAdvisor{position:absolute;right:295px;top:18px;border-radius:50%;width:42px;height:42px;padding:0;font-size:17px;z-index:4}#credit{z-index:3}#find{position:relative}#find button{display:block;width:100%;margin:4px 0}
 .print,.print:hover{background:#e3dcc8;color:#322e29;padding:7px 7px 5px;border-radius:2px;font:13px/2 monospace}.print img{width:100%;height:158px;object-fit:cover;object-position:50% 75%;display:block;filter:grayscale(1) sepia(.3) contrast(1.13)}
 #museum{width:min(1080px,94vw);height:min(750px,91vh);padding:0;border:none;border-radius:20px;background:#101c26;color:#ecf0f2;box-shadow:0 16px 80px #09151e66}
 #museum::backdrop{backdrop-filter:blur(5px);background:#07172780}
@@ -59,7 +59,7 @@ section button{white-space:normal}#countryFilter{width:185px;margin-left:12px!im
 <header><h2>Военный фотоархив</h2><input id="countryFilter" placeholder="Страна или код" oninput="browse()"><input id="queryModel" placeholder="Поиск по всему каталогу"><button aria-label="Закрыть" onclick="dialog.close()">×</button></header>
 <div class="layout"><div id="countries"></div><div id="collection">
 <div id="grid"><h2 id="heading"></h2><small id="desc"></small><div id="tabs"></div><div id="tiles"></div></div>
-<div id="single" hidden></div></div></div></dialog><canvas id="map"></canvas><div id="credit"><a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a></div><nav></nav><button id="date" onclick="panel(8)" title="Перемотка времени"></button><button id="stats" onclick="toggle()"></button><aside></aside><section></section><footer><button onclick="panel(7)">✎　Действия</button><button class="blue" onclick="panel(8)">Пропустить время　›</button></footer>
+<div id="single" hidden></div></div></div></dialog><canvas id="map"></canvas><div id="credit"><a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a></div><nav></nav><button id="aiAdvisor" onclick="advisorPanel()" title="Советник">◆</button><button id="date" onclick="panel(8)" title="Перемотка времени"></button><button id="stats" onclick="toggle()"></button><aside></aside><section></section><footer><button id="mmBtn" onclick="openMenu('new')" title="Главное меню">☰</button><button onclick="actionsPanel()">⚡ Действия</button><button class="blue" onclick="panel(8)">Пропустить время　›</button></footer>
 <div id="loading" style="position:absolute;top:48%;width:100%;text-align:center">Меридиан · Загружаем атлас…</div><script>
 const c=map.getContext('2d'),$=s=>document.querySelector(s),box=$('section'),side=$('aside')
 let z=.49,X=2050,Y=2600,drag,active=-1
@@ -254,7 +254,7 @@ s.licenses??=[];s.lines??=[];s.depots??={};s.reserve??=65000
 const nameOf=u=>u.tag||catalog[u.k][0],enemy=u=>u.enemy?'Учебный противник':nameOf(u)
 const aircraft=k=>['Самолёты','Вертолёты'].includes(catalog[k][1])
 const canBuild=k=>catalog[k]&&catalog[k][1]!=='Пехота'
-const localKeys=()=>[...new Set([...regions.DE[1],...s.licenses])]
+const localKeys=()=>[...new Set([...(regions[s.playerCountry]?.[1]||regions.DE[1]),...s.licenses])]
 const imgCache={}
 function icon(k){
  if(!imgCache[k]){let p=new Image();p.onload=redraw;p.src='photos/'+k+'.jpg';imgCache[k]=p}
@@ -408,7 +408,7 @@ async function loadRegions(){
  if(!s.baseSites){
  s.baseSites=[]
  for(let i=0;i<zones.length;i++){
- let a=zones[i];if(a.cc!=='DE')continue
+ let a=zones[i];if(a.cc!==s.playerCountry)continue
  let x=(a.r+a.l)/2,y=(a.b+a.t)/2
  for(let j=0;j<100;j++){
  let q=a.l+(a.r-a.l)*((j*.618+.37)%1),v=a.t+(a.b-a.t)*((j*.383+.52)%1)
@@ -481,7 +481,7 @@ function regionPanel(a){
  const list=s.sites.filter(o=>o.i===a.i)
  textLine('Объектов игрока · '+list.length+'　/　Жёлтый — завод, белый — стройка.',true)
  for(let o of list)actionButton(box,fields[o.kind]+(o.end?' · '+dateAt(o.end):' · готово'),()=>{view.setView([o.y,o.x],12);if(o.kind===12&&!o.end){head(fields[12]);launchPanel(o)}})
- if(a.cc!=='DE')return textLine('Строительство доступно в Германии.')
+ if(a.cc!==s.playerCountry)return textLine('Строительство доступно только в вашей стране ('+(s.playerCountryName||s.playerCountry)+').')
  textLine('Выберите проект, затем место на карте. Цены в млрд €.',true)
  for(let k of def)actionButton(box,fields[k]+' · '+cost[k]+' · '+days[k]+' дн.',()=>{
  building=k;head('Размещение · '+fields[k]);textLine(a.name+' · '+reasons[k]);textLine('Нажмите на свободное место в выделенном регионе.');actionButton(box,'Отмена',()=>{building=null;regionPanel(a)})
@@ -745,6 +745,7 @@ function draw(){plantHits=[];hits=[];
  for(let f of layers[3])if(visible(f))rivers.addPath(path(f,lod))
  c.globalAlpha=fade(4,6)*(1-.85*fade(10,12));c.lineWidth=1.3/k+23;c.strokeStyle='#5699af';c.stroke(rivers);showCity()
  }
+ if(window.M&&typeof window.M.layerOverlay==='function'){try{window.M.layerOverlay(c,visible,k)}catch(e){console.error(e)}}
  c.restore();infrastructure(visible,k);c.restore();plantLayer(x,y,w,h)
  let used=[]
  c.textAlign='center'
@@ -885,6 +886,7 @@ function missions(){
 function advance(n,stop=false){
  if(!Number.isSafeInteger(n)||n<1||n>lastDay-s.day)return false
  if(!ready)return toast('Дождитесь загрузки атласа')
+ if(window.MWorld){ window.MWorld.ensureWorld(); window.MWorld.simulateDaily(Math.min(n,3650)) }
  let start=s.day,end=start+n,cash=s.cash,steel=s.steel,news=s.news.length
  while(s.day<end){
  let moving=s.forces.some(u=>u.goal),next=pending()[0]?.[1]??Infinity
@@ -912,7 +914,32 @@ function report(){
 }
 onkeydown=e=>{if(dialog.open)return;if(e.key=='Escape'){building=null;panel(-1)}}
 refresh()
+// --- v1.0 global bridge ---
+window.M = window.M || {};
+Object.assign(window.M, {
+  s, get dat(){return dat}, get zones(){return zones}, get places(){return places},
+  get regionChoice(){return regionChoice}, set regionChoice(v){regionChoice=v},
+  get building(){return building}, set building(v){building=v},
+  N, px, py, view, redraw, refresh, toast, panel, head, textLine, row, actionButton,
+  dossier, economy, factory, industry, jump, dateAt, logEvent, simStep:simulate,
+  teams, fields, cost, days, catalog, selectPartner,
+  get group(){return group}, set group(v){group=v},
+  get selected(){return selected},
+  get regions(){return regions},
+  geoAt(clientX, clientY){
+    const sx = cx + (clientX - innerWidth / 2) / scale();
+    const sy = cy + (clientY - innerHeight / 2) / scale();
+    return {lon: ((sx / N * 360 + 360) % 360) - 180, lat: latOf(sy)};
+  },
+  get camera(){return {cx, cy, zoom: Z}},
+  makeFreshState:()=>({day:0,cash:284,steel:120,stock:[0,0,0,0,0,0,0],queue:[],trade:[],pact:[],news:['Правительство утвердило бюджет. Выберите первый проект.'],chat:[],units:[[2080,2490],[2430,2430]],labels:true,seq:0,forces:[],contracts:[],licenses:[],lines:[],depots:{},reserve:65000,bulletins:[],sites:[],policy:{tax:45,def:1.84,social:23,health:7,edu:5,gdp:4380,life:74,stability:78,vote:34,election:365,party:'СДПГ',market:0},rooms:{},messages:[]})
+});
 </script>
+<script type="module" src="src/main.js"></script>
+<script type="module" src="src/systems/world.js"></script>
+<script type="module" src="src/ai/client.js"></script>
+<script type="module" src="src/ai/ui.js"></script>
+<script type="module" src="src/engine.js"></script>
 <!--ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors

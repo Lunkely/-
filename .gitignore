@@ -1,0 +1,17 @@
+# Runtime / локальные данные
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# SQLite-базы и служебные файлы
+*.db
+*.db-shm
+*.db-wal
+data/*.db*
+meridian.db*
+
+# Временные файлы
+*.log
+.DS_Store

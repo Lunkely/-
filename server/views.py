@@ -1,0 +1,109 @@
+"""Compact client views of the authoritative state."""
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from . import construction, diplomacy, economy, production
+from .lifecycle import date_at, date_str
+
+
+def country_summary(state: dict, cc: str) -> dict:
+    cs = state["countries"][cc]
+    player = state["player"]
+    return {
+        "cc": cc,
+        "name": cs["name"],
+        "flag": cs.get("flag", cc),
+        "color": cs.get("color", "#4f8fb0"),
+        "continent": cs.get("continent", ""),
+        "capital": cs.get("capital", ""),
+        "gdp_usd": round(cs.get("gdp_usd", 0.0), 2),
+        "gdp": round(cs.get("gdp", 0.0), 2),
+        "population": round(cs.get("population", 0.0)),
+        "currency": cs.get("currency", "USD"),
+        "symbol": cs.get("symbol", "$"),
+        "fx": cs.get("fx", 1.0),
+        "stability": round(cs.get("stability", 0.0), 1),
+        "growth": round(cs.get("growth", 0.0), 2),
+        "government": cs.get("government", ""),
+        "relation": None if cc == player else round(float(state["countries"][player].get("relations", {}).get(cc, 50.0)), 1),
+        "regions_count": len(cs.get("regions", [])),
+    }
+
+
+def player_view(state: dict) -> dict:
+    cc = state["player"]
+    cs = copy.deepcopy(state["countries"][cc])
+    cs.pop("relations", None)
+    cs["relation_count"] = len(state["countries"][cc].get("relations", {}))
+    cs["region_ids"] = list(cs.get("regions", []))
+    cs["regions"] = len(cs.get("regions", []))
+    return cs
+
+
+def client_state(state: dict, save_id: str | None = None, meta: dict | None = None,
+                 snapshots: list[dict] | None = None) -> dict:
+    cc = state["player"]
+    try:
+        from .world import world as _world
+    except Exception:
+        _world = None
+    player_regions = {}
+    for rid in state["countries"][cc].get("regions", []):
+        r = state["regions"].get(rid)
+        if r:
+            rr = dict(r)
+            rr["history"] = (rr.get("history") or [])[:8]
+            if _world is not None:
+                zi = rr.get("zone")
+                if isinstance(zi, int) and 0 <= zi < len(_world.zones):
+                    z = _world.zones[zi]
+                    c = z.get("centroid")
+                    if c:
+                        rr["centroid"] = [round(float(c[0]), 4), round(float(c[1]), 4)]
+                    rr["bbox"] = z.get("bbox")
+            player_regions[rid] = rr
+    active_mods = [m for m in state.get("modifiers", []) if m.get("cc") in (cc, "*") and m.get("expires_day", 0) > state["day"]]
+    player_units = [u for u in state.get("units", []) if u.get("country") == cc]
+    orders = [production.order_view(state, o) for o in state["production"].get("orders", []) if o.get("country") == cc]
+    agreements = sorted(state.get("agreements", []), key=lambda a: (a.get("status") != "active", -a.get("signed_day", 0)))[:120]
+    return {
+        "save_id": save_id,
+        "meta": meta,
+        "day": state["day"],
+        "date": state["date"],
+        "date_label": date_at(state, state["day"]),
+        "scenario": state.get("scenario", "world2026"),
+        "scenario_name": state.get("scenario_name") or ("Современный мир 2026" if state.get("scenario") == "world2026" else "Мир 2024"),
+        "start_date": state.get("start_date") or ("2026-01-01" if state.get("scenario") == "world2026" else "2024-06-01"),
+        "epoch_day": state.get("epoch_day", 0),
+        "difficulty": state.get("difficulty", "normal"),
+        "rules": state.get("rules", {}),
+        "player": cc,
+        "player_country": player_view(state),
+        "regions": player_regions,
+        "countries": {c: country_summary(state, c) for c in state["countries"]},
+        "buildings": construction.list_buildings(state, cc),
+        "production": {**production.catalog_view(state, cc), "orders_all": orders[-80:]},
+        "units": player_units,
+        "chats": diplomacy.list_chats(state, cc),
+        "advisor": state.get("advisor", {"messages": []}),
+        "news": state.get("news", [])[:100],
+        "journal": state.get("journal", [])[:100],
+        "agreements": agreements,
+        "events": state.get("events", [])[:60],
+        "market": state.get("market", {}),
+        "modifiers": active_mods,
+        "snapshots": snapshots or [],
+        "stats": {
+            **economy.snapshot_stats(state),
+            "history": (state.get("stats", {}).get("history") or [])[-120:],
+        },
+        "summary": state.get("summary"),
+        "action_drafts": state.get("action_drafts", [])[:40],
+        "ai_memory": state.get("ai_memory", {}),
+        "created_at": state.get("created_at"),
+        "legacy": state.get("legacy"),
+        "branch_info": state.get("branch_info"),
+    }

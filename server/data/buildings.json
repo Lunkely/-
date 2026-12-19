@@ -1,0 +1,718 @@
+{
+ "civil_factory": {
+  "name": "Гражданский завод",
+  "category": "Промышленность",
+  "cost": 1.2,
+  "days": 420,
+  "power": 10,
+  "maintenance": 0.03,
+  "jobs": 1200,
+  "effects": {
+   "industry": 6,
+   "gdp_bonus": 0.35
+  },
+  "legacy": 0,
+  "desc": "Выпуск промышленных товаров и рост регионального ВВП.",
+  "requires": []
+ },
+ "military_factory": {
+  "name": "Военный завод",
+  "category": "Промышленность",
+  "cost": 1.8,
+  "days": 540,
+  "power": 14,
+  "maintenance": 0.045,
+  "jobs": 1500,
+  "effects": {
+   "industry": 5,
+   "military_lines": 2
+  },
+  "legacy": 7,
+  "desc": "Две дополнительные производственные линии.",
+  "requires": []
+ },
+ "auto_factory": {
+  "name": "Автомобильный завод",
+  "category": "Промышленность",
+  "cost": 2.2,
+  "days": 600,
+  "power": 16,
+  "maintenance": 0.055,
+  "jobs": 2500,
+  "effects": {
+   "industry": 8,
+   "gdp_bonus": 0.7
+  },
+  "legacy": 0,
+  "desc": "Крупное машиностроительное предприятие.",
+  "requires": []
+ },
+ "electronics_factory": {
+  "name": "Электронный завод",
+  "category": "Промышленность",
+  "cost": 2.0,
+  "days": 540,
+  "power": 14,
+  "maintenance": 0.05,
+  "jobs": 1400,
+  "effects": {
+   "industry": 7,
+   "tech_bonus": 0.08,
+   "gdp_bonus": 0.4
+  },
+  "legacy": 0,
+  "desc": "Выпуск электроники и компонентов.",
+  "requires": []
+ },
+ "steel_plant": {
+  "name": "Металлургический завод",
+  "category": "Промышленность",
+  "cost": 2.5,
+  "days": 720,
+  "power": 24,
+  "maintenance": 0.062,
+  "jobs": 3000,
+  "effects": {
+   "industry": 9,
+   "resources": {
+    "steel": 0.6
+   }
+  },
+  "legacy": 2,
+  "desc": "Собственная выплавка стали.",
+  "requires": []
+ },
+ "machine_plant": {
+  "name": "Машиностроительный завод",
+  "category": "Промышленность",
+  "cost": 2.0,
+  "days": 600,
+  "power": 15,
+  "maintenance": 0.05,
+  "jobs": 1800,
+  "effects": {
+   "industry": 7,
+   "gdp_bonus": 0.5
+  },
+  "legacy": 0,
+  "desc": "Производство станков и оборудования.",
+  "requires": []
+ },
+ "chemical_plant": {
+  "name": "Химическое предприятие",
+  "category": "Промышленность",
+  "cost": 1.8,
+  "days": 540,
+  "power": 18,
+  "maintenance": 0.045,
+  "jobs": 900,
+  "effects": {
+   "industry": 6,
+   "ecology": -3,
+   "gdp_bonus": 0.4
+  },
+  "legacy": 0,
+  "desc": "Химическая продукция и удобрения.",
+  "requires": []
+ },
+ "refinery": {
+  "name": "Нефтеперерабатывающий завод",
+  "category": "Промышленность",
+  "cost": 3.0,
+  "days": 720,
+  "power": 22,
+  "maintenance": 0.075,
+  "jobs": 1000,
+  "effects": {
+   "industry": 7,
+   "resources": {
+    "oil": -0.15,
+    "gas": 0.2
+   },
+   "gdp_bonus": 0.2
+  },
+  "legacy": 0,
+  "desc": "Переработка нефти и топливо.",
+  "requires": []
+ },
+ "textile_factory": {
+  "name": "Текстильная фабрика",
+  "category": "Промышленность",
+  "cost": 0.8,
+  "days": 360,
+  "power": 6,
+  "maintenance": 0.02,
+  "jobs": 1500,
+  "effects": {
+   "industry": 4,
+   "gdp_bonus": 0.2
+  },
+  "legacy": 0,
+  "desc": "Лёгкая промышленность и рабочие места.",
+  "requires": []
+ },
+ "food_plant": {
+  "name": "Пищевое предприятие",
+  "category": "Промышленность",
+  "cost": 0.7,
+  "days": 300,
+  "power": 5,
+  "maintenance": 0.017,
+  "jobs": 700,
+  "effects": {
+   "industry": 3,
+   "resources": {
+    "food": 1.2
+   }
+  },
+  "legacy": 0,
+  "desc": "Переработка продовольствия.",
+  "requires": []
+ },
+ "shipyard": {
+  "name": "Судостроительная верфь",
+  "category": "Промышленность",
+  "cost": 2.8,
+  "days": 900,
+  "power": 18,
+  "maintenance": 0.07,
+  "jobs": 2200,
+  "effects": {
+   "industry": 6,
+   "military_lines": 1,
+   "gdp_bonus": 0.3
+  },
+  "legacy": 0,
+  "desc": "Судостроение и производство кораблей.",
+  "requires": []
+ },
+ "semiconductor_fab": {
+  "name": "Производство полупроводников",
+  "category": "Промышленность",
+  "cost": 8.0,
+  "days": 1200,
+  "power": 35,
+  "maintenance": 0.2,
+  "jobs": 2500,
+  "effects": {
+   "industry": 10,
+   "tech_bonus": 0.25,
+   "resources": {
+    "semiconductors": 0.4
+   }
+  },
+  "legacy": 0,
+  "desc": "Высокотехнологичное производство микросхем.",
+  "requires": []
+ },
+ "thermal_plant": {
+  "name": "Тепловая электростанция",
+  "category": "Энергетика",
+  "cost": 2.0,
+  "days": 600,
+  "power": 0,
+  "maintenance": 0.05,
+  "jobs": 600,
+  "effects": {
+   "power": 8,
+   "ecology": -4
+  },
+  "legacy": 10,
+  "desc": "Надёжная генерация, но загрязняет среду.",
+  "requires": []
+ },
+ "gas_plant": {
+  "name": "Газовая электростанция",
+  "category": "Энергетика",
+  "cost": 1.6,
+  "days": 480,
+  "power": 0,
+  "maintenance": 0.04,
+  "jobs": 400,
+  "effects": {
+   "power": 7,
+   "ecology": -2,
+   "resources": {
+    "gas": -0.5
+   }
+  },
+  "legacy": 10,
+  "desc": "Менее грязная генерация на газе.",
+  "requires": []
+ },
+ "hydro_plant": {
+  "name": "Гидроэлектростанция",
+  "category": "Энергетика",
+  "cost": 2.4,
+  "days": 720,
+  "power": 0,
+  "maintenance": 0.06,
+  "jobs": 250,
+  "effects": {
+   "power": 6,
+   "ecology": -1
+  },
+  "legacy": 10,
+  "desc": "Возобновляемая генерация.",
+  "requires": []
+ },
+ "nuclear_plant": {
+  "name": "Атомная электростанция",
+  "category": "Энергетика",
+  "cost": 6.0,
+  "days": 1800,
+  "power": 0,
+  "maintenance": 0.15,
+  "jobs": 800,
+  "effects": {
+   "power": 15,
+   "ecology": 1
+  },
+  "legacy": 10,
+  "desc": "Мощная базовая генерация, долгий срок строительства.",
+  "requires": []
+ },
+ "solar_plant": {
+  "name": "Солнечная электростанция",
+  "category": "Энергетика",
+  "cost": 1.2,
+  "days": 300,
+  "power": 0,
+  "maintenance": 0.03,
+  "jobs": 120,
+  "effects": {
+   "power": 3,
+   "ecology": 1
+  },
+  "legacy": 10,
+  "desc": "Быстровозводимая чистая генерация.",
+  "requires": []
+ },
+ "wind_plant": {
+  "name": "Ветряная электростанция",
+  "category": "Энергетика",
+  "cost": 1.3,
+  "days": 330,
+  "power": 0,
+  "maintenance": 0.033,
+  "jobs": 150,
+  "effects": {
+   "power": 3,
+   "ecology": 1
+  },
+  "legacy": 10,
+  "desc": "Чистая генерация без топлива.",
+  "requires": []
+ },
+ "power_grid": {
+  "name": "Электросети",
+  "category": "Энергетика",
+  "cost": 1.0,
+  "days": 420,
+  "power": 0,
+  "maintenance": 0.025,
+  "jobs": 300,
+  "effects": {
+   "infrastructure": 8,
+   "power": 3
+  },
+  "legacy": 0,
+  "desc": "Повышает надёжность энергосети.",
+  "requires": []
+ },
+ "hospital": {
+  "name": "Больница",
+  "category": "Общественные объекты",
+  "cost": 0.8,
+  "days": 540,
+  "power": 4,
+  "maintenance": 0.02,
+  "jobs": 450,
+  "effects": {
+   "healthcare": 10,
+   "life": 0.6,
+   "mood": 2
+  },
+  "legacy": 8,
+  "desc": "Больница на 300–600 коек.",
+  "requires": []
+ },
+ "clinic": {
+  "name": "Поликлиника",
+  "category": "Общественные объекты",
+  "cost": 0.25,
+  "days": 240,
+  "power": 1,
+  "maintenance": 0.006,
+  "jobs": 120,
+  "effects": {
+   "healthcare": 4,
+   "life": 0.2
+  },
+  "legacy": 8,
+  "desc": "Первичная медицинская помощь.",
+  "requires": []
+ },
+ "school": {
+  "name": "Школа",
+  "category": "Общественные объекты",
+  "cost": 0.45,
+  "days": 420,
+  "power": 1,
+  "maintenance": 0.011,
+  "jobs": 180,
+  "effects": {
+   "education": 6
+  },
+  "legacy": 13,
+  "desc": "Школа для густонаселённого района.",
+  "requires": []
+ },
+ "university": {
+  "name": "Университет",
+  "category": "Общественные объекты",
+  "cost": 1.1,
+  "days": 900,
+  "power": 5,
+  "maintenance": 0.028,
+  "jobs": 700,
+  "effects": {
+   "education": 10,
+   "science": 0.2,
+   "tech_bonus": 0.1
+  },
+  "legacy": 13,
+  "desc": "Высшее образование и научные кадры.",
+  "requires": []
+ },
+ "science_center": {
+  "name": "Научный центр",
+  "category": "Общественные объекты",
+  "cost": 1.5,
+  "days": 900,
+  "power": 6,
+  "maintenance": 0.038,
+  "jobs": 500,
+  "effects": {
+   "science": 0.4,
+   "tech_bonus": 0.15
+  },
+  "legacy": 9,
+  "desc": "Ускоряет исследования.",
+  "requires": []
+ },
+ "housing": {
+  "name": "Жилой район",
+  "category": "Общественные объекты",
+  "cost": 0.6,
+  "days": 360,
+  "power": 2,
+  "maintenance": 0.015,
+  "jobs": 400,
+  "effects": {
+   "housing": 8,
+   "mood": 2,
+   "gdp_bonus": 0.1
+  },
+  "legacy": 9,
+  "desc": "Новое жильё и снижение дефицита.",
+  "requires": []
+ },
+ "office_center": {
+  "name": "Офисный центр",
+  "category": "Общественные объекты",
+  "cost": 0.9,
+  "days": 420,
+  "power": 5,
+  "maintenance": 0.023,
+  "jobs": 800,
+  "effects": {
+   "gdp_bonus": 0.45,
+   "mood": 1
+  },
+  "legacy": 9,
+  "desc": "Рабочие места в сфере услуг.",
+  "requires": []
+ },
+ "admin_building": {
+  "name": "Административное здание",
+  "category": "Общественные объекты",
+  "cost": 0.4,
+  "days": 300,
+  "power": 1,
+  "maintenance": 0.01,
+  "jobs": 150,
+  "effects": {
+   "infrastructure": 2,
+   "stability": 1
+  },
+  "legacy": 0,
+  "desc": "Укрепляет государственное управление.",
+  "requires": []
+ },
+ "emergency": {
+  "name": "Служба экстренной помощи",
+  "category": "Общественные объекты",
+  "cost": 0.5,
+  "days": 300,
+  "power": 1,
+  "maintenance": 0.013,
+  "jobs": 200,
+  "effects": {
+   "healthcare": 3,
+   "stability": 2
+  },
+  "legacy": 8,
+  "desc": "Скорая помощь, пожарные и спасатели.",
+  "requires": []
+ },
+ "road": {
+  "name": "Автомобильная дорога",
+  "category": "Транспорт",
+  "cost": 0.35,
+  "days": 240,
+  "power": 0,
+  "maintenance": 0.009,
+  "jobs": 300,
+  "effects": {
+   "infrastructure": 5
+  },
+  "legacy": 1,
+  "desc": "Соединяет регион с дорожной сетью.",
+  "requires": []
+ },
+ "highway": {
+  "name": "Автомагистраль",
+  "category": "Транспорт",
+  "cost": 0.9,
+  "days": 480,
+  "power": 0,
+  "maintenance": 0.023,
+  "jobs": 500,
+  "effects": {
+   "infrastructure": 10,
+   "gdp_bonus": 0.25
+  },
+  "legacy": 1,
+  "desc": "Скоростная магистраль и рост грузопотока.",
+  "requires": []
+ },
+ "railway": {
+  "name": "Железная дорога",
+  "category": "Транспорт",
+  "cost": 0.8,
+  "days": 540,
+  "power": 0,
+  "maintenance": 0.02,
+  "jobs": 400,
+  "effects": {
+   "infrastructure": 9,
+   "gdp_bonus": 0.2
+  },
+  "legacy": 11,
+  "desc": "Грузовые и пассажирские перевозки.",
+  "requires": []
+ },
+ "bridge": {
+  "name": "Мост",
+  "category": "Транспорт",
+  "cost": 0.6,
+  "days": 420,
+  "power": 0,
+  "maintenance": 0.015,
+  "jobs": 250,
+  "effects": {
+   "infrastructure": 4
+  },
+  "legacy": 11,
+  "desc": "Соединяет разделённые территории.",
+  "requires": []
+ },
+ "tunnel": {
+  "name": "Тоннель",
+  "category": "Транспорт",
+  "cost": 1.2,
+  "days": 720,
+  "power": 0,
+  "maintenance": 0.03,
+  "jobs": 350,
+  "effects": {
+   "infrastructure": 5
+  },
+  "legacy": 11,
+  "desc": "Сложное транспортное сооружение.",
+  "requires": []
+ },
+ "station": {
+  "name": "Вокзал",
+  "category": "Транспорт",
+  "cost": 0.4,
+  "days": 300,
+  "power": 2,
+  "maintenance": 0.01,
+  "jobs": 150,
+  "effects": {
+   "infrastructure": 4
+  },
+  "legacy": 11,
+  "desc": "Транспортный узел региона.",
+  "requires": []
+ },
+ "airport": {
+  "name": "Аэропорт",
+  "category": "Транспорт",
+  "cost": 2.2,
+  "days": 900,
+  "power": 8,
+  "maintenance": 0.055,
+  "jobs": 1200,
+  "effects": {
+   "infrastructure": 8,
+   "trade": 2
+  },
+  "legacy": 0,
+  "desc": "Воздушное сообщение и логистика.",
+  "requires": []
+ },
+ "seaport": {
+  "name": "Морской порт",
+  "category": "Транспорт",
+  "cost": 2.0,
+  "days": 900,
+  "power": 6,
+  "maintenance": 0.05,
+  "jobs": 1000,
+  "effects": {
+   "infrastructure": 6,
+   "trade": 3
+  },
+  "legacy": 0,
+  "desc": "Морские грузопотоки и судоходство.",
+  "requires": []
+ },
+ "logistics": {
+  "name": "Логистический центр",
+  "category": "Транспорт",
+  "cost": 0.7,
+  "days": 420,
+  "power": 4,
+  "maintenance": 0.017,
+  "jobs": 500,
+  "effects": {
+   "infrastructure": 4,
+   "trade": 2
+  },
+  "legacy": 0,
+  "desc": "Складская и транспортная инфраструктура.",
+  "requires": []
+ },
+ "mine": {
+  "name": "Шахта",
+  "category": "Добыча ресурсов",
+  "cost": 0.8,
+  "days": 420,
+  "power": 8,
+  "maintenance": 0.02,
+  "jobs": 900,
+  "effects": {
+   "industry": 2,
+   "resources": {
+    "steel": 0.4,
+    "coal": 0.6
+   }
+  },
+  "legacy": 2,
+  "desc": "Добыча руды и угля.",
+  "requires": []
+ },
+ "quarry": {
+  "name": "Карьер",
+  "category": "Добыча ресурсов",
+  "cost": 0.4,
+  "days": 300,
+  "power": 4,
+  "maintenance": 0.01,
+  "jobs": 400,
+  "effects": {
+   "resources": {
+    "construction": 2.0
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Строительные материалы.",
+  "requires": []
+ },
+ "oil_well": {
+  "name": "Нефтяная скважина",
+  "category": "Добыча ресурсов",
+  "cost": 1.0,
+  "days": 480,
+  "power": 4,
+  "maintenance": 0.025,
+  "jobs": 300,
+  "effects": {
+   "resources": {
+    "oil": 0.25
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Добыча нефти.",
+  "requires": []
+ },
+ "gas_well": {
+  "name": "Газовая скважина",
+  "category": "Добыча ресурсов",
+  "cost": 1.0,
+  "days": 480,
+  "power": 4,
+  "maintenance": 0.025,
+  "jobs": 250,
+  "effects": {
+   "resources": {
+    "gas": 0.4
+   },
+   "ecology": -1
+  },
+  "legacy": 2,
+  "desc": "Добыча газа.",
+  "requires": []
+ },
+ "logging": {
+  "name": "Лесозаготовка",
+  "category": "Добыча ресурсов",
+  "cost": 0.4,
+  "days": 240,
+  "power": 1,
+  "maintenance": 0.01,
+  "jobs": 300,
+  "effects": {
+   "resources": {
+    "timber": 1.5
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Лесная промышленность.",
+  "requires": []
+ },
+ "farm": {
+  "name": "Сельскохозяйственное предприятие",
+  "category": "Добыча ресурсов",
+  "cost": 0.35,
+  "days": 300,
+  "power": 1,
+  "maintenance": 0.009,
+  "jobs": 350,
+  "effects": {
+   "resources": {
+    "food": 2.5
+   },
+   "ecology": -1
+  },
+  "legacy": 2,
+  "desc": "Производство продовольствия.",
+  "requires": []
+ }
+}

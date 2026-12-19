@@ -1,0 +1,989 @@
+{
+ "branches": [
+  {
+   "id": "energy",
+   "name": "Энергетика"
+  },
+  {
+   "id": "industry",
+   "name": "Промышленность"
+  },
+  {
+   "id": "transport",
+   "name": "Транспорт"
+  },
+  {
+   "id": "medicine",
+   "name": "Медицина"
+  },
+  {
+   "id": "it",
+   "name": "Информационные технологии"
+  },
+  {
+   "id": "robotics",
+   "name": "Робототехника"
+  },
+  {
+   "id": "agriculture",
+   "name": "Сельское хозяйство"
+  },
+  {
+   "id": "communications",
+   "name": "Связь"
+  },
+  {
+   "id": "space",
+   "name": "Космические исследования"
+  },
+  {
+   "id": "ecology",
+   "name": "Экология"
+  },
+  {
+   "id": "materials",
+   "name": "Материаловедение"
+  },
+  {
+   "id": "defense",
+   "name": "Оборонные технологии"
+  }
+ ],
+ "techs": {
+  "energy_1": {
+   "id": "energy_1",
+   "branch": "energy",
+   "branch_name": "Энергетика",
+   "tier": 1,
+   "name": "Парогазовые циклы",
+   "desc": "Повышают КПД генерации и надёжность энергосетей.",
+   "cost": 3,
+   "days": 150,
+   "specialists": 8,
+   "science_infra": 10,
+   "requires": [],
+   "effects": {
+    "production": 2,
+    "power": 2
+   }
+  },
+  "energy_2": {
+   "id": "energy_2",
+   "branch": "energy",
+   "branch_name": "Энергетика",
+   "tier": 2,
+   "name": "Умные энергосети",
+   "desc": "Балансируют нагрузку между регионами и снижают потери.",
+   "cost": 7,
+   "days": 270,
+   "specialists": 25,
+   "science_infra": 30,
+   "requires": [
+    "energy_1"
+   ],
+   "effects": {
+    "production": 3,
+    "growth": 0.15,
+    "power": 4,
+    "construction": 1
+   }
+  },
+  "energy_3": {
+   "id": "energy_3",
+   "branch": "energy",
+   "branch_name": "Энергетика",
+   "tier": 3,
+   "name": "Термоядерные исследования",
+   "desc": "Открывают компактные источники энергии для промышленности.",
+   "cost": 18,
+   "days": 480,
+   "specialists": 70,
+   "science_infra": 55,
+   "requires": [
+    "energy_2"
+   ],
+   "effects": {
+    "growth": 0.35,
+    "production": 4,
+    "power": 6,
+    "science": 5
+   }
+  },
+  "energy_4": {
+   "id": "energy_4",
+   "branch": "energy",
+   "branch_name": "Энергетика",
+   "tier": 4,
+   "name": "Термоядерная энергетика",
+   "desc": "Промышленные реакторы обеспечивают страну чистой энергией.",
+   "cost": 42,
+   "days": 780,
+   "specialists": 160,
+   "science_infra": 80,
+   "requires": [
+    "energy_3",
+    "materials_3"
+   ],
+   "effects": {
+    "growth": 0.5,
+    "production": 5,
+    "power": 8,
+    "ecology": 3
+   }
+  },
+  "industry_1": {
+   "id": "industry_1",
+   "branch": "industry",
+   "branch_name": "Промышленность",
+   "tier": 1,
+   "name": "Стандартизация производства",
+   "desc": "Единые стандарты ускоряют выпуск и снижают издержки.",
+   "cost": 2.5,
+   "days": 120,
+   "specialists": 8,
+   "science_infra": 10,
+   "requires": [],
+   "effects": {
+    "production": 3,
+    "construction": 2
+   }
+  },
+  "industry_2": {
+   "id": "industry_2",
+   "branch": "industry",
+   "branch_name": "Промышленность",
+   "tier": 2,
+   "name": "Гибкие конвейеры",
+   "desc": "Переналаживаемые линии повышают производительность.",
+   "cost": 6,
+   "days": 240,
+   "specialists": 25,
+   "science_infra": 28,
+   "requires": [
+    "industry_1"
+   ],
+   "effects": {
+    "production": 4,
+    "growth": 0.1,
+    "construction": 3
+   }
+  },
+  "industry_3": {
+   "id": "industry_3",
+   "branch": "industry",
+   "branch_name": "Промышленность",
+   "tier": 3,
+   "name": "Аддитивное производство",
+   "desc": "Печать деталей снижает стоимость строительства.",
+   "cost": 14,
+   "days": 420,
+   "specialists": 60,
+   "science_infra": 50,
+   "requires": [
+    "industry_2"
+   ],
+   "effects": {
+    "production": 5,
+    "construction": 5,
+    "growth": 0.15
+   }
+  },
+  "industry_4": {
+   "id": "industry_4",
+   "branch": "industry",
+   "branch_name": "Промышленность",
+   "tier": 4,
+   "name": "Автоматизированные заводы",
+   "desc": "Заводы-автоматы резко увеличивают выпуск.",
+   "cost": 36,
+   "days": 720,
+   "specialists": 150,
+   "science_infra": 78,
+   "requires": [
+    "industry_3"
+   ],
+   "effects": {
+    "production": 8,
+    "growth": 0.25,
+    "construction": 6
+   }
+  },
+  "transport_1": {
+   "id": "transport_1",
+   "branch": "transport",
+   "branch_name": "Транспорт",
+   "tier": 1,
+   "name": "Логистические хабы",
+   "desc": "Ускоряют перевозки и снижают транспортные издержки.",
+   "cost": 2,
+   "days": 150,
+   "specialists": 8,
+   "science_infra": 10,
+   "requires": [],
+   "effects": {
+    "infrastructure": 2,
+    "growth": 0.05,
+    "construction": 1
+   }
+  },
+  "transport_2": {
+   "id": "transport_2",
+   "branch": "transport",
+   "branch_name": "Транспорт",
+   "tier": 2,
+   "name": "Высокоскоростные магистрали",
+   "desc": "Связывают регионы быстрыми маршрутами.",
+   "cost": 5,
+   "days": 270,
+   "specialists": 22,
+   "science_infra": 26,
+   "requires": [
+    "transport_1"
+   ],
+   "effects": {
+    "infrastructure": 3,
+    "growth": 0.1,
+    "production": 1
+   }
+  },
+  "transport_3": {
+   "id": "transport_3",
+   "branch": "transport",
+   "branch_name": "Транспорт",
+   "tier": 3,
+   "name": "Электрический транспорт",
+   "desc": "Снижает выбросы и расход топлива.",
+   "cost": 12,
+   "days": 420,
+   "specialists": 55,
+   "science_infra": 48,
+   "requires": [
+    "transport_2"
+   ],
+   "effects": {
+    "infrastructure": 4,
+    "ecology": 2,
+    "growth": 0.15
+   }
+  },
+  "transport_4": {
+   "id": "transport_4",
+   "branch": "transport",
+   "branch_name": "Транспорт",
+   "tier": 4,
+   "name": "Автономные транспортные сети",
+   "desc": "Беспилотная логистика нового поколения.",
+   "cost": 30,
+   "days": 700,
+   "specialists": 130,
+   "science_infra": 75,
+   "requires": [
+    "transport_3"
+   ],
+   "effects": {
+    "infrastructure": 6,
+    "growth": 0.25,
+    "production": 2
+   }
+  },
+  "medicine_1": {
+   "id": "medicine_1",
+   "branch": "medicine",
+   "branch_name": "Медицина",
+   "tier": 1,
+   "name": "Цифровая диагностика",
+   "desc": "Раннее выявление болезней и телемедицина.",
+   "cost": 2,
+   "days": 150,
+   "specialists": 12,
+   "science_infra": 14,
+   "requires": [],
+   "effects": {
+    "life": 1,
+    "growth": 0.05,
+    "stability": 1
+   }
+  },
+  "medicine_2": {
+   "id": "medicine_2",
+   "branch": "medicine",
+   "branch_name": "Медицина",
+   "tier": 2,
+   "name": "Генная медицина",
+   "desc": "Терапия наследственных заболеваний.",
+   "cost": 6,
+   "days": 300,
+   "specialists": 35,
+   "science_infra": 35,
+   "requires": [
+    "medicine_1"
+   ],
+   "effects": {
+    "life": 2,
+    "stability": 1
+   }
+  },
+  "medicine_3": {
+   "id": "medicine_3",
+   "branch": "medicine",
+   "branch_name": "Медицина",
+   "tier": 3,
+   "name": "Регенеративная терапия",
+   "desc": "Восстановление тканей и органов.",
+   "cost": 15,
+   "days": 480,
+   "specialists": 75,
+   "science_infra": 58,
+   "requires": [
+    "medicine_2"
+   ],
+   "effects": {
+    "life": 3,
+    "stability": 2,
+    "growth": 0.1
+   }
+  },
+  "medicine_4": {
+   "id": "medicine_4",
+   "branch": "medicine",
+   "branch_name": "Медицина",
+   "tier": 4,
+   "name": "Активное долголетие",
+   "desc": "Продление здоровой жизни населения.",
+   "cost": 38,
+   "days": 760,
+   "specialists": 160,
+   "science_infra": 82,
+   "requires": [
+    "medicine_3"
+   ],
+   "effects": {
+    "life": 5,
+    "stability": 2,
+    "growth": 0.15
+   }
+  },
+  "it_1": {
+   "id": "it_1",
+   "branch": "it",
+   "branch_name": "Информационные технологии",
+   "tier": 1,
+   "name": "Вычислительные кластеры",
+   "desc": "Ускоряют научные расчёты и автоматизацию.",
+   "cost": 2,
+   "days": 120,
+   "specialists": 10,
+   "science_infra": 12,
+   "requires": [],
+   "effects": {
+    "science": 4,
+    "production": 1,
+    "growth": 0.05
+   }
+  },
+  "it_2": {
+   "id": "it_2",
+   "branch": "it",
+   "branch_name": "Информационные технологии",
+   "tier": 2,
+   "name": "Искусственный интеллект",
+   "desc": "Аналитика и управление повышают эффективность.",
+   "cost": 6,
+   "days": 240,
+   "specialists": 32,
+   "science_infra": 30,
+   "requires": [
+    "it_1"
+   ],
+   "effects": {
+    "science": 8,
+    "production": 2,
+    "growth": 0.15
+   }
+  },
+  "it_3": {
+   "id": "it_3",
+   "branch": "it",
+   "branch_name": "Информационные технологии",
+   "tier": 3,
+   "name": "Квантовые вычисления",
+   "desc": "Новые алгоритмы для науки и промышленности.",
+   "cost": 16,
+   "days": 450,
+   "specialists": 70,
+   "science_infra": 55,
+   "requires": [
+    "it_2",
+    "materials_2"
+   ],
+   "effects": {
+    "science": 12,
+    "growth": 0.2,
+    "production": 2
+   }
+  },
+  "it_4": {
+   "id": "it_4",
+   "branch": "it",
+   "branch_name": "Информационные технологии",
+   "tier": 4,
+   "name": "Нейроморфные системы",
+   "desc": "Вычисления на нейроморфных архитектурах.",
+   "cost": 40,
+   "days": 760,
+   "specialists": 160,
+   "science_infra": 80,
+   "requires": [
+    "it_3"
+   ],
+   "effects": {
+    "science": 18,
+    "production": 3,
+    "growth": 0.3
+   }
+  },
+  "robotics_1": {
+   "id": "robotics_1",
+   "branch": "robotics",
+   "branch_name": "Робототехника",
+   "tier": 1,
+   "name": "Промышленные роботы",
+   "desc": "Автоматизируют тяжёлые и точные операции.",
+   "cost": 3,
+   "days": 150,
+   "specialists": 12,
+   "science_infra": 12,
+   "requires": [],
+   "effects": {
+    "production": 3,
+    "growth": 0.05
+   }
+  },
+  "robotics_2": {
+   "id": "robotics_2",
+   "branch": "robotics",
+   "branch_name": "Робототехника",
+   "tier": 2,
+   "name": "Сервисная робототехника",
+   "desc": "Роботы в медицине, торговле и быту.",
+   "cost": 7,
+   "days": 270,
+   "specialists": 28,
+   "science_infra": 30,
+   "requires": [
+    "robotics_1"
+   ],
+   "effects": {
+    "production": 3,
+    "life": 1,
+    "growth": 0.1
+   }
+  },
+  "robotics_3": {
+   "id": "robotics_3",
+   "branch": "robotics",
+   "branch_name": "Робототехника",
+   "tier": 3,
+   "name": "Роботизированные комплексы",
+   "desc": "Модульные роботизированные производственные линии.",
+   "cost": 16,
+   "days": 450,
+   "specialists": 68,
+   "science_infra": 52,
+   "requires": [
+    "robotics_2",
+    "it_2"
+   ],
+   "effects": {
+    "production": 5,
+    "construction": 3,
+    "growth": 0.15
+   }
+  },
+  "robotics_4": {
+   "id": "robotics_4",
+   "branch": "robotics",
+   "branch_name": "Робототехника",
+   "tier": 4,
+   "name": "Автономные системы",
+   "desc": "Самообучающиеся роботизированные системы.",
+   "cost": 38,
+   "days": 760,
+   "specialists": 155,
+   "science_infra": 80,
+   "requires": [
+    "robotics_3"
+   ],
+   "effects": {
+    "production": 6,
+    "growth": 0.25
+   }
+  },
+  "agriculture_1": {
+   "id": "agriculture_1",
+   "branch": "agriculture",
+   "branch_name": "Сельское хозяйство",
+   "tier": 1,
+   "name": "Точное земледелие",
+   "desc": "Датчики и моделирование повышают урожайность.",
+   "cost": 1.5,
+   "days": 120,
+   "specialists": 6,
+   "science_infra": 8,
+   "requires": [],
+   "effects": {
+    "growth": 0.08,
+    "ecology": 1,
+    "production": 1
+   }
+  },
+  "agriculture_2": {
+   "id": "agriculture_2",
+   "branch": "agriculture",
+   "branch_name": "Сельское хозяйство",
+   "tier": 2,
+   "name": "Генетическая селекция",
+   "desc": "Устойчивые сорта и породы.",
+   "cost": 4,
+   "days": 240,
+   "specialists": 20,
+   "science_infra": 24,
+   "requires": [
+    "agriculture_1"
+   ],
+   "effects": {
+    "growth": 0.12,
+    "production": 2
+   }
+  },
+  "agriculture_3": {
+   "id": "agriculture_3",
+   "branch": "agriculture",
+   "branch_name": "Сельское хозяйство",
+   "tier": 3,
+   "name": "Вертикальные фермы",
+   "desc": "Городское производство продовольствия.",
+   "cost": 10,
+   "days": 420,
+   "specialists": 50,
+   "science_infra": 45,
+   "requires": [
+    "agriculture_2"
+   ],
+   "effects": {
+    "growth": 0.16,
+    "ecology": 2,
+    "stability": 1
+   }
+  },
+  "agriculture_4": {
+   "id": "agriculture_4",
+   "branch": "agriculture",
+   "branch_name": "Сельское хозяйство",
+   "tier": 4,
+   "name": "Климатически устойчивое хозяйство",
+   "desc": "Адаптация агросектора к меняющемуся климату.",
+   "cost": 24,
+   "days": 680,
+   "specialists": 110,
+   "science_infra": 72,
+   "requires": [
+    "agriculture_3"
+   ],
+   "effects": {
+    "growth": 0.22,
+    "ecology": 4,
+    "stability": 1
+   }
+  },
+  "communications_1": {
+   "id": "communications_1",
+   "branch": "communications",
+   "branch_name": "Связь",
+   "tier": 1,
+   "name": "Оптоволоконные сети",
+   "desc": "Широкополосная связь по всей стране.",
+   "cost": 2,
+   "days": 150,
+   "specialists": 9,
+   "science_infra": 10,
+   "requires": [],
+   "effects": {
+    "growth": 0.05,
+    "science": 3,
+    "infrastructure": 1
+   }
+  },
+  "communications_2": {
+   "id": "communications_2",
+   "branch": "communications",
+   "branch_name": "Связь",
+   "tier": 2,
+   "name": "Спутниковая связь",
+   "desc": "Покрытие отдалённых регионов.",
+   "cost": 5,
+   "days": 270,
+   "specialists": 24,
+   "science_infra": 28,
+   "requires": [
+    "communications_1"
+   ],
+   "effects": {
+    "growth": 0.1,
+    "infrastructure": 2,
+    "science": 4
+   }
+  },
+  "communications_3": {
+   "id": "communications_3",
+   "branch": "communications",
+   "branch_name": "Связь",
+   "tier": 3,
+   "name": "Квантовая криптография",
+   "desc": "Защищённые государственные и научные каналы.",
+   "cost": 12,
+   "days": 420,
+   "specialists": 55,
+   "science_infra": 48,
+   "requires": [
+    "communications_2"
+   ],
+   "effects": {
+    "science": 7,
+    "stability": 1,
+    "growth": 0.1
+   }
+  },
+  "communications_4": {
+   "id": "communications_4",
+   "branch": "communications",
+   "branch_name": "Связь",
+   "tier": 4,
+   "name": "Глобальная нейросеть связи",
+   "desc": "Единое защищённое информационное пространство.",
+   "cost": 28,
+   "days": 700,
+   "specialists": 125,
+   "science_infra": 76,
+   "requires": [
+    "communications_3"
+   ],
+   "effects": {
+    "growth": 0.2,
+    "science": 10,
+    "infrastructure": 3
+   }
+  },
+  "space_1": {
+   "id": "space_1",
+   "branch": "space",
+   "branch_name": "Космические исследования",
+   "tier": 1,
+   "name": "Ракетостроение",
+   "desc": "Собственные носители и космодромы.",
+   "cost": 4,
+   "days": 180,
+   "specialists": 18,
+   "science_infra": 20,
+   "requires": [],
+   "effects": {
+    "science": 4,
+    "production": 2,
+    "growth": 0.05
+   }
+  },
+  "space_2": {
+   "id": "space_2",
+   "branch": "space",
+   "branch_name": "Космические исследования",
+   "tier": 2,
+   "name": "Орбитальные аппараты",
+   "desc": "Наблюдение Земли и связь из космоса.",
+   "cost": 9,
+   "days": 330,
+   "specialists": 45,
+   "science_infra": 38,
+   "requires": [
+    "space_1"
+   ],
+   "effects": {
+    "science": 7,
+    "growth": 0.1,
+    "infrastructure": 1
+   }
+  },
+  "space_3": {
+   "id": "space_3",
+   "branch": "space",
+   "branch_name": "Космические исследования",
+   "tier": 3,
+   "name": "Пилотируемая космонавтика",
+   "desc": "Национальные программы освоения космоса.",
+   "cost": 20,
+   "days": 520,
+   "specialists": 90,
+   "science_infra": 62,
+   "requires": [
+    "space_2",
+    "materials_2"
+   ],
+   "effects": {
+    "science": 10,
+    "growth": 0.15,
+    "stability": 2
+   }
+  },
+  "space_4": {
+   "id": "space_4",
+   "branch": "space",
+   "branch_name": "Космические исследования",
+   "tier": 4,
+   "name": "Космическая промышленность",
+   "desc": "Орбитальные заводы и ресурсы астероидов.",
+   "cost": 46,
+   "days": 820,
+   "specialists": 180,
+   "science_infra": 86,
+   "requires": [
+    "space_3"
+   ],
+   "effects": {
+    "science": 14,
+    "growth": 0.25,
+    "production": 4
+   }
+  },
+  "ecology_1": {
+   "id": "ecology_1",
+   "branch": "ecology",
+   "branch_name": "Экология",
+   "tier": 1,
+   "name": "Мониторинг среды",
+   "desc": "Контроль качества воздуха, воды и почв.",
+   "cost": 1.5,
+   "days": 120,
+   "specialists": 7,
+   "science_infra": 8,
+   "requires": [],
+   "effects": {
+    "ecology": 2,
+    "stability": 1
+   }
+  },
+  "ecology_2": {
+   "id": "ecology_2",
+   "branch": "ecology",
+   "branch_name": "Экология",
+   "tier": 2,
+   "name": "Возобновляемая энергетика",
+   "desc": "Солнце, ветер и вода снижают нагрузку на природу.",
+   "cost": 4,
+   "days": 240,
+   "specialists": 20,
+   "science_infra": 24,
+   "requires": [
+    "ecology_1"
+   ],
+   "effects": {
+    "ecology": 4,
+    "power": 2,
+    "growth": 0.08
+   }
+  },
+  "ecology_3": {
+   "id": "ecology_3",
+   "branch": "ecology",
+   "branch_name": "Экология",
+   "tier": 3,
+   "name": "Замкнутые циклы переработки",
+   "desc": "Безотходные производства и переработка.",
+   "cost": 10,
+   "days": 400,
+   "specialists": 48,
+   "science_infra": 44,
+   "requires": [
+    "ecology_2"
+   ],
+   "effects": {
+    "ecology": 5,
+    "production": 2,
+    "construction": 2
+   }
+  },
+  "ecology_4": {
+   "id": "ecology_4",
+   "branch": "ecology",
+   "branch_name": "Экология",
+   "tier": 4,
+   "name": "Климатическая инженерия",
+   "desc": "Восстановление экосистем и управление климатом.",
+   "cost": 25,
+   "days": 680,
+   "specialists": 110,
+   "science_infra": 72,
+   "requires": [
+    "ecology_3"
+   ],
+   "effects": {
+    "ecology": 8,
+    "growth": 0.15,
+    "stability": 2
+   }
+  },
+  "materials_1": {
+   "id": "materials_1",
+   "branch": "materials",
+   "branch_name": "Материаловедение",
+   "tier": 1,
+   "name": "Композитные материалы",
+   "desc": "Лёгкие и прочные конструкции.",
+   "cost": 3,
+   "days": 150,
+   "specialists": 10,
+   "science_infra": 12,
+   "requires": [],
+   "effects": {
+    "production": 2,
+    "construction": 2
+   }
+  },
+  "materials_2": {
+   "id": "materials_2",
+   "branch": "materials",
+   "branch_name": "Материаловедение",
+   "tier": 2,
+   "name": "Нанотехнологии",
+   "desc": "Материалы с заданными свойствами.",
+   "cost": 7,
+   "days": 270,
+   "specialists": 28,
+   "science_infra": 30,
+   "requires": [
+    "materials_1"
+   ],
+   "effects": {
+    "production": 4,
+    "science": 4,
+    "growth": 0.1
+   }
+  },
+  "materials_3": {
+   "id": "materials_3",
+   "branch": "materials",
+   "branch_name": "Материаловедение",
+   "tier": 3,
+   "name": "Метаматериалы",
+   "desc": "Инновационная оптика и покрытия.",
+   "cost": 15,
+   "days": 450,
+   "specialists": 62,
+   "science_infra": 52,
+   "requires": [
+    "materials_2"
+   ],
+   "effects": {
+    "production": 4,
+    "construction": 4,
+    "growth": 0.15
+   }
+  },
+  "materials_4": {
+   "id": "materials_4",
+   "branch": "materials",
+   "branch_name": "Материаловедение",
+   "tier": 4,
+   "name": "Программируемая материя",
+   "desc": "Материалы, адаптирующиеся к нагрузкам.",
+   "cost": 38,
+   "days": 760,
+   "specialists": 150,
+   "science_infra": 80,
+   "requires": [
+    "materials_3"
+   ],
+   "effects": {
+    "production": 6,
+    "construction": 5,
+    "growth": 0.2
+   }
+  },
+  "defense_1": {
+   "id": "defense_1",
+   "branch": "defense",
+   "branch_name": "Оборонные технологии",
+   "tier": 1,
+   "name": "Современная связь войск",
+   "desc": "Единая система управления подразделениями.",
+   "cost": 2,
+   "days": 120,
+   "specialists": 8,
+   "science_infra": 10,
+   "requires": [],
+   "effects": {
+    "stability": 1,
+    "production": 1
+   }
+  },
+  "defense_2": {
+   "id": "defense_2",
+   "branch": "defense",
+   "branch_name": "Оборонные технологии",
+   "tier": 2,
+   "name": "Высокоточное оружие",
+   "desc": "Точность и дальность поражения целей.",
+   "cost": 5,
+   "days": 240,
+   "specialists": 24,
+   "science_infra": 26,
+   "requires": [
+    "defense_1"
+   ],
+   "effects": {
+    "stability": 2,
+    "production": 2
+   }
+  },
+  "defense_3": {
+   "id": "defense_3",
+   "branch": "defense",
+   "branch_name": "Оборонные технологии",
+   "tier": 3,
+   "name": "Беспилотные системы",
+   "desc": "Разведка и ударные дроны новых поколений.",
+   "cost": 12,
+   "days": 420,
+   "specialists": 55,
+   "science_infra": 48,
+   "requires": [
+    "defense_2"
+   ],
+   "effects": {
+    "stability": 2,
+    "production": 3,
+    "growth": 0.05
+   }
+  },
+  "defense_4": {
+   "id": "defense_4",
+   "branch": "defense",
+   "branch_name": "Оборонные технологии",
+   "tier": 4,
+   "name": "Интегрированная оборона",
+   "desc": "Сетецентрическая система обороны страны.",
+   "cost": 30,
+   "days": 700,
+   "specialists": 125,
+   "science_infra": 76,
+   "requires": [
+    "defense_3",
+    "it_3",
+    "robotics_3"
+   ],
+   "effects": {
+    "stability": 4,
+    "production": 4,
+    "growth": 0.1
+   }
+  }
+ }
+}

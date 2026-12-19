@@ -494,7 +494,18 @@ export async function actionsPanel() {
     style: { minHeight: '96px' },
   });
   ta.value = ui.actionText || '';
-  ta.oninput = () => { ui.actionText = ta.value; };
+  function editText(text) {
+    ta.value = text;
+    ui.actionText = text;
+    ui.pendingActions = null;
+    ui.actionRes = null;
+    ui.actionExplain = null;
+    ui.actionResults = null;
+    result.replaceChildren();
+    explainEl.replaceChildren();
+    setNotice('');
+  }
+  ta.oninput = () => editText(ta.value);
   b.append(ta);
 
   const opts = el('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '12px', margin: '6px 0' } });
@@ -647,7 +658,7 @@ export async function actionsPanel() {
         const orow = el('div', { class: 'action-clar-options', style: { display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '6px' } });
         for (const opt of optsList.slice(0, 6)) {
           action(orow, opt, async () => {
-            ta.value = opt; ui.actionText = opt; ui.editingDraftId = null;
+            editText(opt); ui.editingDraftId = null;
             await parseCurrent(opt);
           });
         }
@@ -739,6 +750,7 @@ export async function actionsPanel() {
     }
     try {
       const pv = await post('/api/actions/preview', { actions });
+      if (actions !== ui.pendingActions) return;
       const prev = ui.actionRes || {};
       ui.actionRes = {
         ...prev,
@@ -775,6 +787,7 @@ export async function actionsPanel() {
       const res = await withAiBusy(rid, () => post('/api/actions/parse', {
         text, use_ai: useAi.checked, request_id: rid,
       }, { signal: ctrl.signal }));
+      if (ta.value.trim() !== text || !ta.isConnected) return;
       ui.pendingActions = res.actions || [];
       ui.actionRes = { ...res, actions: ui.pendingActions };
       setNotice(res.notice || '');
@@ -800,6 +813,7 @@ export async function actionsPanel() {
       const res = await withAiBusy(rid, () => post('/api/actions/refine', {
         text, use_ai: useAi.checked, request_id: rid,
       }, { signal: ctrl.signal }));
+      if (ta.value.trim() !== text || !ta.isConnected) return;
       if (res.text) { ta.value = res.text; ui.actionText = res.text; }
       ui.actionResults = null;
       ui.actionExplain = null;
@@ -837,6 +851,7 @@ export async function actionsPanel() {
     if (!actions.length && !text) { toast('Опишите приказ'); return; }
     try {
       const res = await post('/api/actions/split', actions.length ? { actions } : { text });
+      if (ta.value.trim() !== text || !ta.isConnected) return;
       ui.pendingActions = res.actions || [];
       if (res.text) { ta.value = res.text; ui.actionText = res.text; }
       ui.actionResults = null;
@@ -862,7 +877,7 @@ export async function actionsPanel() {
       it.append(el('div', { style: { fontWeight: 600 } }, idea.text));
       if (idea.reason) it.append(el('small', {}, idea.reason));
       it.append(el('button', { style: { marginTop: '4px' }, onclick: () => {
-        ta.value = idea.text; ui.actionText = idea.text; ui.editingDraftId = null;
+        editText(idea.text); ui.editingDraftId = null;
         setNotice('Идея подставлена в поле приказа.');
       } }, 'Подставить'));
       ideasEl.append(it);
@@ -951,7 +966,7 @@ export async function actionsPanel() {
   b.append(el('div', { style: { marginTop: '8px', color: '#8fb4c4', fontSize: '11px' } }, 'Примеры:'));
   const examples = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
   b.append(examples);
-  for (const ex of ACTION_EXAMPLES) action(examples, ex, () => { ta.value = ex; ui.actionText = ex; ta.focus(); });
+  for (const ex of ACTION_EXAMPLES) action(examples, ex, () => { editText(ex); ta.focus(); });
   note('Модель не меняет состояние напрямую: она лишь предлагает структурированный приказ. Все цены, сроки и ограничения проверяет игровой движок.');
 
   renderIdeas();

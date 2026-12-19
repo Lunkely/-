@@ -517,6 +517,7 @@ function chromePath() {
     await page.locator('#actionText').fill('Постройте две больницы в Баварии');
     await page.locator('#actionTools button', { hasText: /^Сохранить черновик$/ }).click();
     await page.waitForFunction(() => MERIDIAN.ui.state.action_drafts?.[0]?.text === 'Постройте две больницы в Баварии', null, { timeout: 10000 });
+    assert.deepStrictEqual(await page.evaluate(() => MERIDIAN.ui.state.action_drafts[0].actions), []);
     assert.strictEqual(await page.evaluate(() => MERIDIAN.ui.state.action_drafts.length), 1);
     await page.locator('#actionTools button', { hasText: /^Очистить$/ }).click();
     await page.waitForSelector('#actionText');

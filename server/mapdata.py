@@ -1,10 +1,11 @@
-"""Map layers data (theme 42): 17 informational modes over the same world map.
+"""Map layers data (theme 42): 18 informational modes over the same world map.
 
 The payload is deliberately compact: one shared array of region metrics and a
-small country dictionary, so the browser can render any of the 17 layers
+small country dictionary, so the browser can render any of the 18 layers
 without changing the basemap style.
 """
 from __future__ import annotations
+from .basins import BASINS
 
 import math
 from typing import Any
@@ -37,8 +38,8 @@ LAYER_DEFS: list[dict[str, Any]] = [
      "desc": "Численность населения региона", "unit": "чел.", "kind": "numeric", "scale": "log"},
     {"id": "density", "name": "Плотность населения", "short": "Плотность",
      "desc": "Человек на квадратный километр", "unit": "чел./км²", "kind": "numeric", "scale": "log"},
-    {"id": "economy", "name": "Экономика", "short": "Экономика",
-     "desc": "Размер экономики страны (ВВП)", "unit": "млрд $", "kind": "numeric", "scale": "log"},
+    {"id": "economy", "name": "Экономическое развитие", "short": "Развитие",
+     "desc": "Расчётный ВРП на жителя", "unit": "$/чел.", "kind": "numeric", "scale": "log"},
     {"id": "gdp_regions", "name": "ВВП регионов", "short": "ВВП регионов",
      "desc": "Оценка ВРП в общей валюте", "unit": "млрд $", "kind": "numeric", "scale": "log"},
     {"id": "quality", "name": "Уровень жизни", "short": "Уровень жизни",
@@ -49,7 +50,7 @@ LAYER_DEFS: list[dict[str, Any]] = [
      "desc": "Индекс складских запасов и производства страны · модель", "unit": "0–100", "kind": "numeric", "scale": "log"},
     {"id": "power", "name": "Электроэнергия", "short": "Электроэнергия",
      "desc": "Энергообеспеченность региона", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "transport", "name": "Транспорт", "short": "Транспорт",
+    {"id": "transport", "name": "Инфраструктура", "short": "Инфраструктура",
      "desc": "Развитие транспортной инфраструктуры", "unit": "0–100", "kind": "numeric", "scale": "linear"},
     {"id": "trade", "name": "Торговля", "short": "Торговля",
      "desc": "Торговая активность и действующие соглашения страны", "unit": "0–100", "kind": "numeric", "scale": "linear"},
@@ -63,6 +64,9 @@ LAYER_DEFS: list[dict[str, Any]] = [
      "desc": "Объекты, которые строятся или приостановлены в регионе", "unit": "объектов", "kind": "numeric", "scale": "linear"},
     {"id": "ecology", "name": "Экология", "short": "Экология",
      "desc": "Экологическая обстановка в регионе", "unit": "0–100", "kind": "numeric", "scale": "linear"},
+    {"id": "military", "name": "Военные подразделения", "short":"Армия", "kind":"category",
+     "desc":"Собственные формирования · условное размещение", "unit":"", "scale":"linear",
+     "legend_low":"Зелёный — на месте", "legend_high":"Янтарный — в движении"},
 ]
 
 _ORG_PALETTE = [
@@ -121,7 +125,7 @@ def _country_orgs(state: dict, cc: str, cs: dict, org_meta: dict[str, dict]) -> 
 
 
 def build_map_data(state: dict, world) -> dict:
-    """Build the compact payload used by all 17 map layers."""
+    """Build the compact payload used by all 18 map layers."""
     countries_state: dict[str, dict] = state.get("countries", {})
     player = state.get("player")
     player_cs = countries_state.get(player, {})
@@ -267,7 +271,7 @@ def build_map_data(state: dict, world) -> dict:
         if layer_id == "density":
             return float(row[Z_POP]) / max(1.0, float(row[Z_AREA]))
         if layer_id == "economy":
-            return max(0.0, float(c.get("gdp_usd", 0.0)))
+            return max(0.,float(row[Z_GDP]))*1e9/max(1.,float(row[Z_POP]))
         if layer_id == "gdp_regions":
             return max(0.0, float(row[Z_GDP]))
         if layer_id == "quality":
@@ -344,6 +348,7 @@ def build_map_data(state: dict, world) -> dict:
             "sites": "Стройки", "org": "Основное объединение", "org_color": "Цвет объединения",
             "orgs": "Объединения",
         },
+        "basins": BASINS,
         "layers": layers_out,
         "countries": countries_out,
         "orgs": sorted(org_counts.values(), key=lambda o: (-o["count"], o["name"])),

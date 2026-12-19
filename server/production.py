@@ -156,6 +156,7 @@ def catalog_view(state: dict, cc: str) -> dict:
         "used": len(active_orders(state, cc)),
         "free": free_lines(state, cc),
         "orders": [order_view(state, o) for o in active_orders(state, cc)],
+        "stock_by_model": state["production"].get("stock_by_model", {}),
         "items": [dict(estimate_order(state, cc, k), variants=options(state, cc, k)) for k in items],
         "stock": state["production"].get("stock", {}),
         "manpower_available": _manpower_available(state, cs),
@@ -265,6 +266,9 @@ def production_step(state: dict) -> list[dict]:
             batch_qty = max(1, min(MAX_ORDER_QUANTITY, int(order.get("quantity", 1) or 1)))
             stock_key = items.get(recipe, {}).get("stock", recipe)
             stock = state["production"].setdefault("stock", {})
+            if order.get("photo"):
+                models = state["production"].setdefault("stock_by_model", {})
+                models[order["name"]] = models.get(order["name"], 0)+qty
             stock[stock_key] = int(stock.get(stock_key, 0)) + qty
             cs = state["countries"][cc]
             # Completed order releases the manpower reserved at start.
@@ -281,6 +285,9 @@ def production_step(state: dict) -> list[dict]:
                 mil = next((b for b in state["buildings"] if b.get("country") == cc and b.get("status") == "active" and b.get("type") == "military_factory"), None)
                 if mil:
                     lon, lat = mil["lon"], mil["lat"]
+                if recipe=="ship":
+                    from .fleet import PORTS
+                    lon, lat = PORTS.get(cc,(lon, lat))
                 spawned: list[str] = []
                 for i in range(batch_qty):
                     # Golden-angle spiral gives every batch in a large order a

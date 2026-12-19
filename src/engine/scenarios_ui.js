@@ -1,3 +1,4 @@
+import {flag,flagUrl} from "./flags.js";
 /* Scenario editor (theme 41): open documented JSON format, validation, import/export. */
 import { M, el, fmt, toast, errorText, get, post, del } from './api.js';
 import { ui, ensureOptions } from './store.js';
@@ -312,6 +313,24 @@ function buildEditor(col, ctx) {
   col.append(fileInput);
 
   buildForm(col);
+  const code=el('input',{maxlength:2,value:'RU','aria-label':'Код страны флага',style:{width:'65px'}});
+  const style=el('select',{'aria-label':'Флаг сценария'},Object.entries({'':'Современный','@empire':'Российская империя · 1858','@reich1871':'Германская империя · 1871','@nlPrince':'Нидерланды · Принсенвлаг','@crown':'Вымышленный · монархия','@union':'Вымышленный · федерация','@civic':'Вымышленный · республика'}).map(([value,n])=>el('option',{value},n)));
+  const sample=el('span',{});
+  const cc=()=>code.value.toUpperCase();
+  const showFlag=()=>sample.replaceChildren(flag(cc(),style.value));
+  code.oninput=style.onchange=showFlag;
+  showFlag();
+  const editor=el('div',{class:'mm-actions'},'Флаг',code,style,sample);
+  col.append(editor);
+  makeBtn(editor,'Задать флаг',()=>{
+    try{
+      if(!flagUrl(cc(),''))throw new Error('Нужен код страны, например RU или DE');
+      const obj=parseEditor();
+      const patch=((obj.countries??={})[cc()]??={});
+      if(style.value)patch.flag=style.value;else delete patch.flag;
+      setEditorObject(obj,'Флаг выбран для '+cc());
+    }catch(e){showResult('error',e.message)}
+  });
 
   col.append(el('label', { class: 'mm-scen-jsonlabel', for: 'scenarioJson' }, 'JSON сценария (открытый документированный формат)'));
   const json = el('textarea', {

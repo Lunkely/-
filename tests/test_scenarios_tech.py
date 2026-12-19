@@ -349,16 +349,16 @@ def test_technology_license_market_funding_and_purchase(client):
         _delete_scenario(client, "pytest-license-rich")
 
 
-def test_map_data_has_17_layers_and_legends(client):
+def test_map_data_has_18_layers_and_legends(client):
     new_game(client, "DE")
     md = client.get("/api/map/data").json()
     assert md["ok"] is True
     expected = ["political", "regions", "population", "density", "economy",
                 "gdp_regions", "quality", "industry", "resources", "power",
                 "transport", "trade", "relations", "blocs", "support",
-                "construction", "ecology"]
+                "construction", "ecology", "military"]
     assert [layer["id"] for layer in md["layers"]] == expected
-    assert len(md["layers"]) == 17
+    assert len(md["layers"]) == 18
     by_id = {layer["id"]: layer for layer in md["layers"]}
 
     for layer in md["layers"]:

@@ -179,6 +179,24 @@
    "gdp_weight": 0.45,
    "pop_weight": 0.08,
    "reserve_days": 40
+  },
+  "uranium": {
+   "name": "Уран",
+   "unit": "тыс. т/сут.",
+   "price": 150,
+   "world_production": 0.15,
+   "gdp_weight": 0.8,
+   "pop_weight": 0.2,
+   "reserve_days": 45
+  },
+  "gold": {
+   "name": "Золото",
+   "unit": "тыс. т/сут.",
+   "price": 80000,
+   "world_production": 0.009,
+   "gdp_weight": 0.8,
+   "pop_weight": 0.2,
+   "reserve_days": 45
   }
  },
  "producers": {
@@ -522,6 +540,24 @@
    "PL": 1.2,
    "GB": 1,
    "BD": 1.5
+  },
+  "gold": {
+   "CN": 1,
+   "AU": 1,
+   "RU": 1,
+   "CA": 0.6,
+   "US": 0.5,
+   "GH": 0.4,
+   "ZA": 0.3,
+   "UZ": 0.3
+  },
+  "uranium": {
+   "KZ": 4,
+   "CA": 2,
+   "NA": 1.2,
+   "AU": 0.8,
+   "UZ": 0.7,
+   "RU": 0.5
   }
  }
 }

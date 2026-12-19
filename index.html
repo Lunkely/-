@@ -1,4 +1,5 @@
 <!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><title>Меридиан · Мир</title>
+<link rel="stylesheet" href="/src/engine/panels/research.css">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#123b51;color:#f7faf9;font:14px/1.5 Arial;overflow:hidden}canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 nav,aside,footer,section,#date,#stats{position:absolute;display:flex;gap:7px}nav,section{left:18px;top:18px}button,aside,section,#date,input,textarea,select{background:#14212bf5;color:inherit;border:0;border-radius:15px;padding:11px 16px;font:inherit;box-shadow:0 4px 14px #00152520}button,select{cursor:pointer}button:hover,.blue{background:#346683}.blue:hover{background:#397c9e}nav button{padding:11px;border-radius:50%;display:grid}svg{width:20px;height:20px}#date,footer{left:50%;transform:translateX(-50%);top:18px}footer{top:auto;bottom:22px}footer button{padding:12px 24px;border-radius:30px;font-size:15px}aside,#stats{right:18px;top:18px;width:265px}aside,section{top:70px;flex-direction:column;padding:17px;max-height:calc(100vh - 155px);overflow:auto}section{width:335px}button{white-space:nowrap}aside button,section button,input,textarea,select{background:#ffffff10;border-radius:8px;text-align:left;padding:9px 12px}button b{float:right}h2{margin:0;font-size:18px}small{color:#adc3ce;font-size:12px}hr{width:100%;border:0;border-top:1px solid #ffffff22}option{color:black}textarea{min-height:90px;resize:vertical}#stats{justify-content:space-between}#flag{display:inline-block;width:33px;height:21px;vertical-align:middle;background:linear-gradient(#111 33%,#df3535 33% 66%,#ffc845 66%);margin-right:10px}section:empty{display:none}#close{float:right;padding:0 7px}label{display:block}
@@ -54,16 +55,9 @@ section .picked{box-shadow:inset 0 0 0 2px #ffd558;background:#37494d}
 section button{white-space:normal}#countryFilter{width:185px;margin-left:12px!important}
 #period{display:grid;gap:9px}#period input,#period select{color-scheme:dark;min-width:0}#period option{background:#152330;color:white}.quick,.split{display:flex;gap:6px}.quick button,.split>*{flex:1;text-align:center}output{display:block;color:#b3ede1;padding:10px;background:#29575560;border-radius:9px}#goTime{text-align:center}button:disabled{opacity:.5;cursor:default}section{scrollbar-width:thin}#goTime:not(:disabled){background:#327484}
 .stat{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid #ffffff10;padding:4px 0}.stat b{text-align:right;color:#aee0d6}progress{width:100%;accent-color:#73b6b0;height:6px}.countryList{display:grid;gap:5px}aside{gap:6px}section{overflow-anchor:none}.drill{position:absolute;top:40%;left:40%;background:#10212ce8;border-radius:14px;padding:18px;width:290px;overflow:hidden}.drill div{font-size:24px;color:#ffe380;animation:flight 2.4s both}@keyframes flight{0%{transform:translate(0,10px)}50%{transform:translate(120px,-10px)}100%{transform:translate(270px,10px);opacity:.1}}
-section:has(#techBranch){width:min(940px,94vw)!important;max-width:94vw!important}
-.researchLane{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));gap:0 22px;flex:none;overflow:auto;padding:5px;background:radial-gradient(#42616c55 1px,transparent 1px) 0 0/14px 14px}
-.researchLane button{position:relative;border-radius:9px;padding:11px;background:#20323f;border-left:3px solid #728797;white-space:normal}
-.researchLane button:not(:first-child):before{content:"→";position:absolute;left:-22px;top:35%;color:#79c7bc}
-.researchLane button[data-status=available]{border-color:#ebba67;background:#393532}
-.researchLane button:is([data-status=licensed],[data-status=researched]){background:#183d3d;border-color:#6fdbbc}
-.researchLane small{display:block;margin-top:5px}
 section input[type=range]{accent-color:#65d5ba;cursor:pointer;height:16px;border:none}
 section .budgetLine{padding:8px 11px;border-radius:10px;background:#253947}
-#countryList button:hover,section button[data-build-type]:hover,.researchLane button:hover{background:#305358}
+#countryList button:hover,section button[data-build-type]:hover{background:#305358}
 </style><div id="message" hidden></div>
 <div id="earth"></div><dialog id="museum">
 <header><h2>Военный фотоархив</h2><input id="countryFilter" placeholder="Страна или код" oninput="browse()"><input id="queryModel" placeholder="Поиск по всему каталогу"><button aria-label="Закрыть" onclick="dialog.close()">×</button></header>
@@ -726,8 +720,16 @@ function armorPhoto(u,v,Z,unit){
  c.filter='grayscale(100%) sepia(27%) contrast(1.14)'
  let sw=leopard.naturalWidth,sh=leopard.naturalHeight,cut=Math.min(sh,sw*75/144)
  c.drawImage(leopard,0,(sh-cut)*(i===0?.76:.5),sw,cut,-72,-99,144,75)
- c.filter='none';c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':unit.k==='leo'?'LEOPARD 2 A7V':nameOf(unit).toUpperCase().split(' · ')[0]),-68,-9,113)
- c.fillStyle='#25282b';c.fillRect(51,-20,19,4);c.fillStyle='#a43b31';c.fillRect(51,-16,19,4);c.fillStyle='#cfa552';c.fillRect(51,-12,19,4)
+ c.filter='none';c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':(unit.tag||nameOf(unit)).toUpperCase().split(' · ')[0]),-68,-9,113)
+ const cc=unit.country
+ if(cc){
+   const flags=armorPhoto.flags??=new Map()
+   const src=unit.flagSrc
+   if(src&&!flags.has(src)){const img=new Image();img.onload=()=>redraw();img.src=src;flags.set(src,img)}
+   const img=flags.get(src)
+   if(img?.naturalWidth)c.drawImage(img,51,-20,19,13)
+   else c.fillText(unit.flag||cc,50,-9,21)
+ }
  c.restore()
 }
 

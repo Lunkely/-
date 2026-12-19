@@ -86,12 +86,18 @@ export async function politicsPanel() {
   action(row, 'Новости', () => window.panel(2));
 }
 
+let marketKey='';
 export async function marketPanel() {
   if (!ensureState()) return;
   let m;
   try { m = await get('/api/world/market'); } catch (err) { toast(errorText(err)); return; }
   const b = panelHead('Ресурсы и мировой рынок', `${countryName(m.country)} · ${dateAt(ui.state.day)}`);
   stat('Торговля ресурсами', `${m.resource_trade_daily >= 0 ? '+' : ''}${fmt(m.resource_trade_daily, 3)} / день · всего ${fmt(m.resource_trade_total, 1)} млрд`);
+  const filter=el('select',{'aria-label':'Выбор ресурса'},el('option',{value:''},'Все ресурсы'),m.market.map(r=>el('option',{value:r.key},r.name)));
+  b.append(filter);
+  const narrow=()=>b.querySelectorAll('[data-resource]').forEach(n=>n.hidden=Boolean(filter.value && filter.value!==n.dataset.resource));
+  filter.value=marketKey;
+  filter.onchange=()=>{marketKey=filter.value;narrow()};
   for (const r of m.market || []) {
     const res = m.resources?.[r.key] || {};
     const d = el('div', { style: { padding: '7px 0', borderBottom: '1px solid #ffffff10' } });
@@ -102,8 +108,37 @@ export async function marketPanel() {
         `${fmt(r.price, 2)} ${r.unit || ''} · ${trend >= 0 ? '+' : ''}${fmt(trend, 1)}%`)));
     d.append(el('small', {}, `Запас ${fmt(res.stock, 3)} · добыча ${fmt(res.production, 3)} · потребление ${fmt(res.consumption, 3)} · импорт ${fmt(res.import, 3)} · экспорт ${fmt(res.export, 3)}`));
     if (Math.abs(Number(r.change_30d || 0)) > 0.05) d.append(el('small', {}, `За 30 дней: ${r.change_30d >= 0 ? '+' : ''}${fmt(r.change_30d, 1)}%`));
+    const modes={auto:'Автобаланс',import:'Импорт',export:'Экспорт',stop:'Остановлено'};
+    const mode=el('select',{'aria-label':'Торговля · '+r.name},Object.entries(modes).map(([value,label])=>el('option',{value},label)));
+    mode.value=res.order?.mode||'auto';
+    const qty=el('input',{type:'number',min:0,max:1000000,step:'any',value:res.order?.amount||0,'aria-label':'Объём за день · '+r.name,style:{width:'112px'}});
+    const price=el('small',{});
+    const quote=()=>{
+      qty.disabled=['stop','auto'].includes(mode.value);
+      const available=Math.max(0,res.stock+res.production-res.consumption);
+      const amount=mode.value==='export'?Math.min(+qty.value,available):-qty.value;
+      price.textContent=qty.disabled?modes[mode.value]:money(amount*r.local_price,5)+' / день · по текущей цене';
+    };
+    mode.onchange=qty.oninput=quote;
+    quote();
+    const controls=el('div',{class:'tradeOrder',style:{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'8px'}},mode,qty,price);
+    async function save(stop){
+      try{
+        await post('/api/world/trade',{key:r.key,mode:stop?'stop':mode.value,amount:stop?0:Number(qty.value)});
+        const y=box().scrollTop;
+        await marketPanel();
+        box().scrollTop=y;
+        toast('Условия изменены со следующего дня');
+      }catch(e){toast(errorText(e))}
+    }
+    action(controls,'Применить',()=>save(false),'blue');
+    action(controls,'Отменить торговлю',()=>save(true));
+    if(res.shortage) d.append(el('small',{},'Дефицит за сутки · '+fmt(res.shortage,4)));
+    d.dataset.resource=r.key;
+    d.append(controls);
     box().append(d);
   }
+  narrow();
   if (m.trade_balance && Object.keys(m.trade_balance).length) {
     sectionTitle('Торговый баланс', 'крупнейшие партнёры');
     for (const [cc, t] of Object.entries(m.trade_balance)) {
@@ -111,7 +146,7 @@ export async function marketPanel() {
       line(`${countryName(cc)} · экспорт ${fmt(t?.export, 2)} · импорт ${fmt(t?.import, 2)} · сальдо ${bal >= 0 ? '+' : ''}${fmt(bal, 2)}`, true);
     }
   }
-  note('Мировые цены меняются ежедневно. Дефицитные ресурсы закупаются на рынке и увеличивают расходы; избыток можно экспортировать. Объёмы — игровые агрегаты.');
+  note('Мировые цены меняются ежедневно. Автобаланс покрывает дефицит и продаёт избыток сверх резерва. В ручном режиме выполняется только ваш приказ. Экспорт ограничен остатком после потребления. Объёмы — игровые агрегаты.');
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
   b.append(row);
   action(row, '‹ Экономика', () => economyPanel());

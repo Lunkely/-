@@ -268,14 +268,14 @@ function chromePath() {
     await page.evaluate(() => window.panel(12));
     await page.waitForSelector('#techBranch');
     assert((await page.locator('section h2').innerText()).includes('Наука и технологии'));
-    assert.strictEqual(await page.locator('#techBranch option').count(), 13);
+    assert.strictEqual(await page.locator('.rdTabs button').count(), 13);
     assert.strictEqual(await page.locator('section button[data-tech-id]').count(), 60);
     assert((await page.locator('section button[data-tech-id][data-status="available"]').count()) >= 1);
     assert((await page.locator('section').innerText()).includes('Действующие бонусы'));
 
-    await page.locator('#techBranch').selectOption('energy');
+    await page.locator('.rdTabs button[title=Энергетика]').click();
     await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 5, null, { timeout: 10000 });
-    await page.locator('#techBranch').selectOption('all');
+    await page.locator('.rdTabs button[title=Обзор]').click();
     await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 60, null, { timeout: 10000 });
 
     const firstAvail = page.locator('section button[data-tech-id][data-status="available"]').first();
@@ -308,14 +308,36 @@ function chromePath() {
     assert.strictEqual(afterCancel, null);
   });
 
-  await step('17 слоёв карты: переключатель, легенды и клики по карте', async () => {
+  await step('армия → дерево → конкретная модель и торговые операции',async()=>{
+    await page.evaluate(()=>window.panel(4));
+    await page.locator('section button:has-text("⑂")').first().click();
+    const model=page.locator('[data-fleet-id][data-status=researched]').first();
+    if(process.env.MERIDIAN_CAPTURE) await page.screenshot({path:process.env.MERIDIAN_CAPTURE});
+    const name=await model.locator('strong').innerText();
+    await model.click();
+    await page.waitForSelector('section button:has-text("Заказать")');
+    assert.strictEqual(await page.locator('section select').first().inputValue(),name);
+    await page.evaluate(()=>window.panel(9));
+    const trade=page.locator('.tradeOrder').first();
+    await trade.locator('select').selectOption('import');
+    await trade.locator('input').fill('0.05');
+    await trade.locator('button').first().click();
+    await page.waitForFunction(()=>document.querySelector('.tradeOrder input')?.defaultValue==='0.05');
+    await trade.locator('button').last().click();
+    await page.waitForFunction(()=>document.querySelector('.tradeOrder select')?.value==='stop');
+    await trade.locator('select').selectOption('auto');
+    await trade.locator('button').first().click();
+    await page.waitForTimeout(350);
+  });
+
+  await step('18 слоёв карты: переключатель, легенды и клики по карте', async () => {
     await page.evaluate(() => window.panel(-1));
     const sel = page.locator('#mapLayerSelect');
     await sel.waitFor({ state: 'visible' });
-    assert.strictEqual(await sel.locator('option').count(), 18);
+    assert.strictEqual(await sel.locator('option').count(), 19);
     assert.strictEqual(await page.evaluate(() => typeof window.M.layerOverlay), 'function');
     const layerIds = ['political', 'regions', 'population', 'density', 'economy', 'gdp_regions', 'quality', 'industry',
-      'resources', 'power', 'transport', 'trade', 'relations', 'blocs', 'support', 'construction', 'ecology'];
+      'resources', 'power', 'transport', 'trade', 'relations', 'blocs', 'support', 'construction', 'ecology', 'military'];
     const optionValues = await sel.locator('option').evaluateAll(opts => opts.map(o => o.value));
     assert.deepStrictEqual(optionValues, ['off', ...layerIds]);
 

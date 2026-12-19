@@ -471,6 +471,7 @@ def country_dossier(state: dict, cc: str) -> dict:
 
     detail = world.country_detail(cc)
     detail.update({
+        "flag": cs.get("flag"), "regime": cs.get("regime"), "name": cs.get("name"),
         "population_year": cs.get("population_year"), "gdp_year": cs.get("gdp_year"),
         "gdp_per_capita": cs.get("gdp_per_capita"),
         "government": cs.get("government"),

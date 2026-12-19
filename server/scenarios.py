@@ -834,6 +834,12 @@ def apply_scenario(state: dict, scenario: dict, world: WorldData, player: str | 
                     "leader", "gov_leader", "government", "religions", "industries", "note", "continent"):
             if key in patch:
                 cs[key] = patch[key]
+        if "regime" in patch and "flag" not in patch:
+            regime = cs["regime"].strip().lower()
+            style = {"российская империя":"empire", "германская империя":"reich1871",
+                     "сценарная монархия":"crown","сценарная федерация":"union",
+                     "сценарная республика":"civic"}.get(regime)
+            if style: cs["flag"] = "@"+style
         if "fx" in patch:
             cs["fx"] = float(patch["fx"])
             cs["gdp_usd"] = round(float(cs.get("gdp", 0.0)) / max(0.01, cs["fx"]), 2)

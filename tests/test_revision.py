@@ -1,0 +1,82 @@
+import pytest
+from conftest import new_game
+from server import economy, construction, production, technology
+from server.ai.service import fallback_diplomat_reply
+from server.basins import yield_at
+from server.units import _speed
+
+def test_market_orders(client,game_module):
+    new_game(client,'RU','world2027')
+    st=game_module.game.require_state()
+    cs=st['countries']['RU']
+    r=cs['resources']['coal']
+    r.update(stock=2,production=0,consumption=0)
+    for mode,amount,stock,change in [('import',2,4,-2),('export',1,3,1),('stop',0,3,0),('export',10,0,3)]:
+        result=client.post('/api/world/trade',json=dict(key='coal',mode=mode,amount=amount))
+        assert result.status_code==200
+        r=cs['resources']['coal']
+        price=economy.resource_price_local(st,cs,'coal')
+        assert economy._settle_resource(st,cs,'coal',r)==pytest.approx(change*price)
+        assert r['stock']==stock
+    assert client.post('/api/world/trade',json=dict(key='coal',mode='import',amount=-1)).status_code>=400
+
+def test_local_extraction(client,game_module):
+    new_game(client,'DE')
+    st=game_module.game.require_state()
+    p=construction.preview(st,'DE','mine',7.2,51.5)
+    assert p['efficiency']==1.4 and p['district']=='Рур'
+    assert yield_at('mine',11.57,48.14)[0]==0
+    with pytest.raises(ValueError,match='сырьевой'):
+        construction.start_building(st,'DE','mine',11.57,48.14)
+    r=st['countries']['DE']['resources']['coal']
+    initial=r['production']
+    b=dict(type='mine',country='DE',region=p['region'],lon=7.2,lat=51.5)
+    construction._apply_effects(st,b)
+    assert r['production']==pytest.approx(initial+p['output'])
+    construction._revert_effects(st,b)
+    assert r['production']==pytest.approx(initial)
+
+def test_fleet_and_chat(client,game_module):
+    new_game(client,'RU','world2027',rules={'sandbox':True})
+    st=game_module.game.require_state()
+    assert 40<=len(st['units'])<=60
+    reply=fallback_diplomat_reply(st,dict(messages=[dict(role='player',text='привет')]),'BY')
+    assert 'Привет' in reply['reply']
+    assert 'fleet_RU_t80_1' in technology.tx('fleet_RU_t80_3')['requires']
+    assert technology.tx('fleet_RU_t80_2')['requires']==['defense_1']
+    for name,key in [('Т-80','t80'),('Т-90','t90')]:
+        o=production.create_order(st,'RU','tank',name)
+        o['days_left']=1
+        production.production_step(st)
+        u=st['units'][-1]
+        assert u['name']==name and u['photo']==key and u['model']==name
+        assert _speed(u,st)>0
+    for cc,variant in [('RU','empire'),('DE','union'),('CN','civic'),('US','crown')]:
+        response=client.get(f'/api/flags/{cc}/{variant}.svg')
+        assert response.status_code==200 and response.text.startswith('<svg')
+
+def test_services_and_legacy(client,game_module):
+    from server.validation import validate_state
+    new_game(client,'DE')
+    st=game_module.game.require_state()
+    town=construction.local_effects('hospital','DE',13.405,52.52)
+    far=construction.local_effects('hospital','DE',0,0)
+    assert town['healthcare']>far['healthcare']
+    del st['market']['gold']
+    del st['countries']['DE']['resources']['gold']
+    st=validate_state(st)
+    assert 'gold' in st['countries']['DE']['resources']
+    st['countries']['DE']['resources']['gold']['order']={'mode':'export','amount':-1}
+    with pytest.raises(ValueError):
+        validate_state(st)
+
+def test_cancel_during_snapshot(client,game_module,monkeypatch):
+    new_game(client,'DE')
+    gm=game_module.game
+    original=gm.storage.add_snapshot
+    def interrupt(*args,**kwargs):
+        gm.cancel_advance()
+        return original(*args,**kwargs)
+    monkeypatch.setattr(gm.storage,'add_snapshot',interrupt)
+    gm.advance(5)
+    assert gm.require_state()['day']==0

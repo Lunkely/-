@@ -219,6 +219,10 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                         if not isinstance(rval, dict):
                             errors.append(f"countries.{cc}.resources.{rkey}: ожидается объект")
                             continue
+                        order = rval.get("order", {})
+                        if (not isinstance(order,dict) or order.get("mode","auto") not in ("auto","import","export","stop")
+                                or not _finite_number(order.get("amount",0)) or not 0 <= order.get("amount",0) <= 1e6):
+                            errors.append(f"countries.{cc}.resources.{rkey}: некорректный торговый приказ")
                         for field in _RESOURCE_NUMERIC:
                             if field in rval and not _finite_number(rval[field]):
                                 errors.append(f"countries.{cc}.resources.{rkey}.{field}: должно быть конечным числом")
@@ -612,6 +616,17 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
 
     if errors:
         raise ValueError(f"Некорректное состояние ({context}): " + "; ".join(errors[:8]))
+    if repair and isinstance(st.get("market"),dict):
+        from .world import world, make_initial_resources
+        for key in ("gold","uranium"):
+            if key in st["market"]: continue
+            info = world.resource_cfg["resources"][key]
+            st["market"][key] = dict(name=info["name"],unit=info["unit"],price=info["price"],
+                                      base_price=info["price"],history=[info["price"]])
+            for cc,cs in st["countries"].items():
+                if isinstance(cs.get("resources"),dict):
+                    base = make_initial_resources(world,cc,cs.get("gdp_usd") or 0,cs.get("population") or 0)
+                    cs["resources"].setdefault(key,base[key])
     return st
 
 

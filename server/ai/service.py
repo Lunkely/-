@@ -45,7 +45,27 @@ def fallback_diplomat_reply(state: dict, chat: dict, responder: str) -> dict:
     text = (last or {}).get("text", "").lower()
     positives = sum(1 for w in POSITIVE_WORDS if w in text)
     negatives = sum(1 for w in NEGATIVE_WORDS if w in text)
-    if negatives > positives:
+    prior = [m.get("text","").lower() for m in chat.get("messages",[]) if m.get("role")=="player"][:-1]
+    topic = next((label for part in [text,*reversed(prior[-3:])]
+                  for pattern,label in [(r"нефт","нефти"),(r"газ","газа"),(r"угл","угля"),(r"стали|сталь","стали")]
+                  if re.search(pattern,part)), None)
+    if re.fullmatch(r"\s*(привет(?:ствую)?|здравствуй(?:те)?|добрый (день|вечер)|доброе утро|hello|hi)[ !?.]*",text):
+        reply = "Здравствуйте. Что вы хотите обсудить?" if rel < 60 else "Привет! Рады вас слышать. Что обсудим сегодня?"
+        if topic: reply = f"Здравствуйте! Продолжим разговор о поставках {topic}?"
+        delta, relation = 0, "приветствие"
+    elif re.search(r"перемири|прекращени.{0,3} огня|мирн.{0,3} переговор",text):
+        reply = "На какой срок предлагаете прекратить огонь и кто будет следить за соблюдением договорённости?"
+        delta, relation = 0, "переговоры о мире"
+    elif re.search(r"санкци",text):
+        reply = "Какие именно ограничения вы предлагаете пересмотреть и при каких условиях?"
+        delta, relation = 0, "санкции"
+    elif topic and (re.search(r"нефт|газ|угл|стал[ьи]|постав|цен|объ[её]м",text) or re.search(r"\d",text)):
+        reply = ("Сначала нужно обсудить гарантии исполнения. " if rel<35 else "") + f"По поставкам {topic} уточните " + ("срок поставки и валюту расчётов." if re.search(r"\d",text) else "объём и предлагаемую цену.")
+        delta, relation = 0, "поставки "+topic
+    elif re.search(r"как дела|как вы|как у вас",text):
+        reply = "Спасибо, рады продолжить разговор. Как обстоят дела у вас?" if rel>=60 else "Мы на связи. Предлагаю перейти к повестке встречи."
+        delta, relation = 0, "диалог"
+    elif negatives > positives:
         reply = (f"В {cs['name']} внимательно изучили ваше обращение, но тон и содержание вызывают вопросы. "
                  f"Мы готовы продолжать диалог только на условиях взаимного уважения и учёта наших интересов.")
         delta = -2.0
@@ -61,8 +81,7 @@ def fallback_diplomat_reply(state: dict, chat: dict, responder: str) -> dict:
         delta = 0.3
         relation = "консультации"
     else:
-        reply = (f"Сообщение {pname} принято к сведению. "
-                 f"{cs['name']} продолжает следить за развитием ситуации и оставляет за собой право на ответные шаги.")
+        reply = "Какого конкретного решения вы ждёте от нашей стороны?"
         delta = 0.0
         relation = "нейтралитет"
     memory_note = f"Контакт с {pname}: {relation} (шаблонный ответ, ИИ недоступен)"

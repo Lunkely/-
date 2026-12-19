@@ -130,6 +130,28 @@ def _get_country(state: dict, cc: str) -> dict:
     return state["countries"][cc]
 
 
+SERVICE_KM = {"hospital":45, "school":15, "university":85, "chemical_plant":30}
+
+def local_effects(kind, cc, lon, lat):
+    from .world import world
+    from .units import haversine_km
+    effects = dict(catalog()[kind].get("effects", {}))
+    radius = SERVICE_KM.get(kind)
+    if not radius:
+        return effects
+    distance = min((haversine_km(lon, lat, c[1], c[2]) for c in world.places_by_cc.get(cc, [])
+                    if abs(lat-c[2]) <= radius/110), default=radius)
+    proximity = max(0, 1-distance/radius)
+    if kind=="chemical_plant":
+        effects.update(mood=-round(1+7*proximity,2), resources={"consumer":2})
+    else:
+        # Regional baseline for small settlements absent from the city dataset.
+        for key in ("education","healthcare","life","mood"):
+            if key in effects:
+                effects[key] = round(effects[key]*(0.35+0.65*proximity),3)
+    return effects
+
+
 def preview(state: dict, cc: str, btype: str, lon: float, lat: float, region_id: str | None = None) -> dict:
     from .world import world
 
@@ -150,6 +172,17 @@ def preview(state: dict, cc: str, btype: str, lon: float, lat: float, region_id:
     if region_id and region_id != rid:
         raise ValueError("Точка не входит в выбранный регион")
     est = estimate(state, cc, btype, rid)
+    from .basins import SITES, yield_at
+    if btype in SERVICE_KM:
+        est.update(service_km=SERVICE_KM[btype], effects=local_effects(btype,cc,lon,lat))
+        if "life" in est["effects"]:
+            est["effects"]["life"] *= 0.25
+    if btype in SITES:
+        factor, district = yield_at(btype, lon, lat)
+        est["effects"] = dict(est["effects"])
+        est["effects"].pop("resources",None)
+        est.update(efficiency=factor, district=district, resource=SITES[btype],
+                   output=round(catalog()[btype]["effects"]["resources"][SITES[btype]] * factor,8))
     est.update({"region": rid, "region_name": state["regions"][rid]["name"], "lon": lon, "lat": lat})
     return est
 
@@ -159,6 +192,8 @@ def start_building(state: dict, cc: str, btype: str, lon: float, lat: float,
     if cc != state["player"] and not state.get("rules", {}).get("sandbox"):
         raise ValueError("Строительство доступно только в своей стране")
     p = preview(state, cc, btype, lon, lat, region_id)
+    if p.get("efficiency") == 0:
+        raise ValueError("Нет подходящей сырьевой зоны. Проверьте карту ресурсов.")
     cs = _get_country(state, cc)
     funding = _clean_funding(funding)
     sandbox = bool(state.get("rules", {}).get("sandbox"))
@@ -389,14 +424,8 @@ def _apply_effects(state: dict, b: dict, target_level: int | None = None) -> Non
     cs = state["countries"][b["country"]]
     region = state["regions"].get(b.get("region"))
     if region is not None:
-        if b["type"] == "chemical_plant":
-            from .units import haversine_km
-            from .world import world
-            towns = world.places_by_cc.get(b["country"], [])
-            distance = min((haversine_km(b["lon"], b["lat"], c[1], c[2]) for c in towns
-                            if abs(b["lat"]-c[2])<0.3), default=100)
-            effects["mood"] = -round(1+7*max(0,1-distance/30),2)
-            effects["resources"] = {"consumer": 2}
+        if b["type"] in SERVICE_KM:
+            effects = local_effects(b["type"], b["country"], b["lon"], b["lat"])
         for key in _REGION_EFFECT_KEYS:
             if key not in effects:
                 continue
@@ -432,13 +461,15 @@ def _apply_effects(state: dict, b: dict, target_level: int | None = None) -> Non
         if r is None:
             continue
         delta = float(val) * steps
-        actual = round(delta * float(cs.get("fx", 1.0)) * 0.35, 5)
-        r["production"] = round(float(r.get("production", 0.0)) + actual, 5)
+        from .basins import SITES, yield_at
+        factor = yield_at(b["type"], b["lon"], b["lat"])[0] if b["type"] in SITES else 0.35
+        actual = round(delta * factor, 8)
+        r["production"] = round(float(r.get("production", 0.0)) + actual, 8)
         res_applied = applied.setdefault("resources", {})
         res_applied[key] = round(float(res_applied.get(key, 0.0)) + delta, 6)
         # Remember the exact production delta in case FX changes before closure.
         actual_map = applied.setdefault("resources_actual", {})
-        actual_map[key] = round(float(actual_map.get(key, 0.0)) + actual, 5)
+        actual_map[key] = round(float(actual_map.get(key, 0.0)) + actual, 8)
     b["applied"] = applied
     b["effects_level"] = int(target_level)
 
@@ -466,7 +497,7 @@ def _revert_effects(state: dict, b: dict) -> None:
                 else:
                     # Legacy saves stored effect units only; fall back to current FX.
                     delta = float(val) * float(cs.get("fx", 1.0)) * 0.35
-                r["production"] = max(0.0, round(float(r.get("production", 0.0)) - delta, 5))
+                r["production"] = max(0.0, round(float(r.get("production", 0.0)) - delta, 8))
         if "gdp_bonus" in applied:
             cs["building_growth"] = max(0.0, float(cs.get("building_growth", 0.0)) - float(applied["gdp_bonus"]) * 0.12)
         if "tech_bonus" in applied:

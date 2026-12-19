@@ -1,4 +1,4 @@
-/* MERIDIAN 1.0 — 17 informational map layers drawn over the same basemap.
+/* MERIDIAN 1.0 — 18 informational map layers drawn over the same basemap.
  * Layer data comes from /api/map/data; the overlay keeps the atlas, labels,
  * borders and controls untouched and only adds a translucent thematic tint.
  */
@@ -29,6 +29,7 @@ const FALLBACK_LAYERS = [
   { id: 'support', name: 'Политическая поддержка', short: 'Поддержка', kind: 'numeric', unit: '0–100', scale: 'linear' },
   { id: 'construction', name: 'Строительство', short: 'Строительство', kind: 'numeric', unit: 'объектов', scale: 'linear' },
   { id: 'ecology', name: 'Экология', short: 'Экология', kind: 'numeric', unit: '0–100', scale: 'linear' },
+  {id:'military',name:'Военные подразделения',short:'Армия',kind:'category'},
 ];
 
 const state = {
@@ -82,7 +83,7 @@ function layerDefs() {
   for (const def of FALLBACK_LAYERS) byId.set(def.id, { ...def });
   for (const def of base) if (def && def.id) byId.set(def.id, { ...(byId.get(def.id) || {}), ...def });
   for (const def of fromData) if (def && def.id) byId.set(def.id, { ...(byId.get(def.id) || {}), ...def });
-  // Preserve the documented order of the 17 layers.
+  // Preserve the documented order of the 18 layers.
   return FALLBACK_LAYERS.map(f => byId.get(f.id)).filter(Boolean);
 }
 
@@ -144,7 +145,7 @@ export function zoneMetric(layerId, row, data = state.data) {
   switch (layerId) {
     case 'population': return v('population');
     case 'density': return v('population') / Math.max(1, v('area'));
-    case 'economy': return num(c.gdp_usd);
+    case 'economy': return Math.max(0,v('gdp'))*1e9/Math.max(1,v('population'));
     case 'gdp_regions': return v('gdp');
     case 'quality': return 0.55 * v('life') + 0.25 * v('education') + 0.20 * v('healthcare');
     case 'industry': return v('industry');
@@ -188,6 +189,14 @@ function drawOverlay(c, visible, k) {
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
   c.lineJoin = 'round';
+  if(id==='military'){
+    for(const unit of ui.state.units||[]){
+      c.strokeStyle=unit.goal?'#ffc653':'#42ffbd';
+      c.lineWidth=3/k;
+      c.beginPath();c.arc(M.px(unit.lon),M.py(unit.lat),12/k,0,2*Math.PI);c.stroke();
+    }
+    c.restore();return;
+  }
   for (let i = 0; i < zones.length; i++) {
     const z = zones[i];
     if (!z || !z.p) continue;
@@ -214,6 +223,22 @@ function drawOverlay(c, visible, k) {
     c.strokeStyle = 'rgba(8, 20, 27, 0.45)';
     c.lineWidth = 0.7 / Math.max(0.001, Number(k) || 1);
     c.stroke(z.p);
+  }
+  if(id==='resources'){
+    for(const [key,areas] of Object.entries(data.basins||{})){
+      if(state.deposit && key!==state.deposit) continue;
+      for(const [lon,lat,km,name] of areas){
+        const r=km*M.N/(40075*Math.cos(lat*Math.PI/180)), x=M.px(lon), y=M.py(lat);
+        c.beginPath();c.arc(x,y,Math.max(r,3/k),0,2*Math.PI);
+        c.fillStyle='#ffde793d';c.fill();c.lineWidth=1.5/k;c.strokeStyle='#ffe197';c.stroke();
+        if(r*k>22 || state.deposit){
+          c.font='bold '+(12/k)+'px Arial';c.textAlign='center';
+          c.strokeStyle='#102032';c.lineWidth=3/k;
+          const label=minerals[key]+' · '+name;
+          c.strokeText(label,x,y);c.fillStyle='#fff5d6';c.fillText(label,x,y);
+        }
+      }
+    }
   }
   c.restore();
 }
@@ -247,6 +272,7 @@ function swatchRow(swatches) {
   return wrap;
 }
 
+const minerals={coal:'Уголь',oil:'Нефть',gas:'Газ',iron_ore:'Железная руда',copper:'Медь',aluminum:'Бокситы',uranium:'Уран',gold:'Золото',timber:'Лес'};
 function updateLegend() {
   if (!state.legend) return;
   const id = state.active;
@@ -265,6 +291,12 @@ function updateLegend() {
     const msg = state.loading ? 'Загрузка данных слоя…' : (state.error ? 'Не удалось загрузить слой: ' + state.error : 'Нет данных слоя');
     state.legend.append(el('div', { class: 'ml-status' }, msg));
     return;
+  }
+  if(id==='resources'){
+    const filter=el('select',{'aria-label':'Ресурсные зоны'},Object.entries({'':'Все районы',...minerals}).map(([value,n])=>el('option',{value},n)));
+    filter.value=state.deposit||'';
+    filter.onchange=()=>{state.deposit=filter.value;M.redraw()};
+    state.legend.append(filter,el('div',{class:'ml-desc'},'Золотые круги — примерные зоны добычи. Покрытие частичное.'));
   }
   if (Array.isArray(def.swatches) && def.swatches.length) {
     state.legend.append(swatchRow(def.swatches));

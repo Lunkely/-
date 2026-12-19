@@ -607,7 +607,7 @@
   "requires": []
  },
  "mine": {
-  "name": "Шахта",
+  "name": "Угольная шахта",
   "category": "Добыча ресурсов",
   "cost": 0.8,
   "days": 420,
@@ -615,14 +615,13 @@
   "maintenance": 0.02,
   "jobs": 900,
   "effects": {
-   "industry": 2,
    "resources": {
-    "steel": 0.4,
     "coal": 0.6
-   }
+   },
+   "ecology": -2
   },
   "legacy": 2,
-  "desc": "Добыча руды и угля.",
+  "desc": "Требуется ресурсная зона на карте. Выработка зависит от расстояния до центра.",
   "requires": []
  },
  "quarry": {
@@ -713,6 +712,96 @@
   },
   "legacy": 2,
   "desc": "Производство продовольствия.",
+  "requires": []
+ },
+ "iron_ore_mine": {
+  "name": "Железорудный карьер",
+  "category": "Добыча ресурсов",
+  "cost": 0.8,
+  "days": 420,
+  "power": 8,
+  "maintenance": 0.02,
+  "jobs": 900,
+  "effects": {
+   "resources": {
+    "iron_ore": 0.4
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Требуется ресурсная зона на карте. Выработка зависит от расстояния до центра.",
+  "requires": []
+ },
+ "copper_mine": {
+  "name": "Медный рудник",
+  "category": "Добыча ресурсов",
+  "cost": 0.8,
+  "days": 420,
+  "power": 8,
+  "maintenance": 0.02,
+  "jobs": 900,
+  "effects": {
+   "resources": {
+    "copper": 0.02
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Требуется ресурсная зона на карте. Выработка зависит от расстояния до центра.",
+  "requires": []
+ },
+ "aluminum_mine": {
+  "name": "Бокситовый карьер",
+  "category": "Добыча ресурсов",
+  "cost": 0.8,
+  "days": 420,
+  "power": 8,
+  "maintenance": 0.02,
+  "jobs": 900,
+  "effects": {
+   "resources": {
+    "aluminum": 0.1
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Требуется ресурсная зона на карте. Выработка зависит от расстояния до центра.",
+  "requires": []
+ },
+ "uranium_mine": {
+  "name": "Урановый рудник",
+  "category": "Добыча ресурсов",
+  "cost": 0.8,
+  "days": 420,
+  "power": 8,
+  "maintenance": 0.02,
+  "jobs": 900,
+  "effects": {
+   "resources": {
+    "uranium": 0.0001
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Требуется ресурсная зона на карте. Выработка зависит от расстояния до центра.",
+  "requires": []
+ },
+ "gold_mine": {
+  "name": "Золотой прииск",
+  "category": "Добыча ресурсов",
+  "cost": 0.8,
+  "days": 420,
+  "power": 8,
+  "maintenance": 0.02,
+  "jobs": 900,
+  "effects": {
+   "resources": {
+    "gold": 5e-06
+   },
+   "ecology": -2
+  },
+  "legacy": 2,
+  "desc": "Требуется ресурсная зона на карте. Выработка зависит от расстояния до центра.",
   "requires": []
  }
 }

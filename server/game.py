@@ -276,10 +276,10 @@ class GameManager:
             if days <= 0 or days > MAX_ADVANCE_DAYS:
                 raise ValueError(f"days: число дней должно быть от 1 до {MAX_ADVANCE_DAYS}")
             st = self.require_state()
+            self._cancel_event.clear()  # Keep cancellation requests made during snapshot compression.
             # Checkpoint before advancing so the player can undo any jump (even within the same day).
             if self._save_id:
                 self.storage.add_snapshot(self._save_id, st, f"Перед ходом · {st['date']}")
-            self._cancel_event.clear()
             backup = copy.deepcopy(st)
             try:
                 summary = sim_advance(st, days=days, stop=stop, target_date=target_date,

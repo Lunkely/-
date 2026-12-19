@@ -205,7 +205,7 @@ def test_construction_resource_and_tech_bonus_revert(client, game_module):
         if plant["status"] == "active":
             break
     assert plant["status"] == "active"
-    expected_steel = steel0 + 0.6 * fx * 0.35
+    expected_steel = steel0 + 0.6 * 0.35  # physical output is independent of currency
     assert abs(float(cs["resources"]["steel"]["production"]) - expected_steel) < 1e-4
     # FX change after construction must not change the amount reverted on closure.
     cs["fx"] = fx * 1.8

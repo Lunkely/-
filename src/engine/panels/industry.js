@@ -46,13 +46,19 @@ export async function industryPanel() {
   b.append(cats);
   for (const cat of categories(items)) chip(cats, cat, () => { constructionCategory = cat; industryPanel(); }, constructionCategory === cat);
   const filtered = items.filter(i => constructionCategory === 'Все' || i.category === constructionCategory);
-  let group='';
+  const search=el('input',{type:'search',placeholder:'Поиск по названию и назначению'});
+  const grid=el('div',{class:'catalogGrid'});
+  b.append(search,grid);
+  search.oninput=()=>{for(const n of grid.children)n.hidden=!n.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
+
   for (const it of filtered.sort((a,b)=>a.category.localeCompare(b.category,'ru'))) {
-    if(group!==it.category){group=it.category;sectionTitle(group,'')}
-    const icon=({road:'↝',hospital:'✚',chemical_plant:'⚗',school:'✎',railway:'⇆',university:'▥'})[it.type] || ({'Промышленность':'⚙','Транспорт':'⇄','Энергетика':'ϟ','Добыча':'◆'})[group] || '▣';
+    const group=it.category;
+    const icon=({road:'↝',hospital:'✚',chemical_plant:'⚗',school:'✎',railway:'⇆',university:'▥'})[it.type] || ({'Промышленность':'⚙','Транспорт':'⇄','Энергетика':'ϟ','Добыча ресурсов':'◆'})[group] || '▣';
     const est = it.estimate || {};
     const row = rowButton(icon+'  '+it.name, (it.type==='road'?'Наземная скорость +30% в 50 км · ':it.type==='chemical_plant'?'Выпуск товаров ↑ · настроение −1…8 вблизи городов · ':'')+`${it.category || ''} · ${money(it.cost_local ?? est.cost ?? it.cost, 2)} · ${it.days_local ?? est.days ?? it.days} дн. · сталь ${fmt(est.steel_need, 1)} · ${fmt(it.jobs, 0)} мест`, () => placementSetup(it.type));
     row.dataset.buildType = it.type;
+    if(it.desc||est.description) row.append(el('small',{},it.desc||est.description));
+    grid.append(row);
   }
   note('Стоимость, сталь и сроки пересчитываются движком для вашей экономики. Размещение возможно только на территории своей страны; рядом не должно быть другого объекта.');
 }
@@ -104,8 +110,17 @@ export async function placementPanel(type, lon, lat, region) {
   stat('Сталь', `${fmt(p.steel_need, 1)} тыс. т · на складе ${fmt(p.steel_stock, 1)} · докупить ${fmt(p.steel_shortfall, 1)}`);
   stat('Мощность / рабочие места', `${fmt(p.power, 0)} · ${fmt(p.jobs, 0)}`);
   stat('Содержание', `${money(p.maintenance, 3)} / день`);
+  if(p.service_km)stat('Радиус влияния',p.service_km+' км · эффект с учётом ближайшего города');
+  if(p.efficiency!=null)stat(p.district||'Сырьевая зона отсутствует',fmt(p.efficiency*100,1)+'% · '+p.output+' / сутки');
+  if(p.efficiency===0){
+    note('Добыча здесь невозможна. Включите слой «Ресурсы» и выберите другую точку.');
+    action(b,'Выбрать другое место',()=>placementSetup(type));
+    return;
+  }
   if (p.effects && Object.keys(p.effects).length) {
-    stat('Эффекты', Object.entries(p.effects).map(([k, v]) => `${k}: ${v}`).join(' · '));
+    stat('Эффекты', Object.entries(p.effects).map(([k,v])=>(({
+      education:'Образование',mood:'Настроение',life:'Качество жизни',healthcare:'Медицина',ecology:'Экология',science:'Наука',tech_bonus:'Исследования',power:'Энергия',infrastructure:'Инфраструктура',industry:'Промышленность',military_lines:'Линии',resources:'Выпуск'
+    })[k]||k)+' '+(typeof v==='object'?Object.entries(v).map(([r,n])=>r+' '+fmt(n*0.35,3)).join(', '):fmt(v,3))).join(' · '));
   }
   if (p.restrictions?.length) note(p.restrictions.join(' · '));
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
@@ -226,8 +241,12 @@ export async function factoryPanel() {
   chip(tabs, 'Гражданская продукция', () => { factoryTab = 'civil'; factoryPanel(); }, factoryTab === 'civil');
   const items = (p.items || []).filter(i => factoryTab === 'military' ? i.military : !i.military);
   sectionTitle(factoryTab === 'military' ? 'Военная продукция' : 'Гражданская продукция', `свободных линий: ${p.free || 0}`);
+  const grid=el('div',{class:'catalogGrid'});
+  b.append(grid);
   for (const it of items) {
-    rowButton(`${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · на складе ${fmt(stock[it.stock] || 0, 0)}`, () => orderSetup(it, p)).dataset.recipe = it.recipe;
+    const btn=rowButton(`${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · на складе ${fmt(stock[it.stock] || 0, 0)}`, () => orderSetup(it, p));
+    btn.dataset.recipe=it.recipe;
+    grid.append(btn);
   }
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
   b.append(row);
@@ -237,7 +256,7 @@ export async function factoryPanel() {
   note('Заказ занимает производственную линию. Готовая техника поступает на склад и может быть развёрнута в формирования; гражданская продукция идёт в экономику.');
 }
 
-function orderSetup(it, catalog = {}) {
+export function orderSetup(it, catalog = ui.state.production, preselected=null) {
   const maxQty = Math.max(1, Math.min(50, Number(catalog.max_quantity) || 50));
   const steelHave = Math.max(0, Number(catalog.steel_available) || 0);
   const steelPrice = Math.max(0, Number(catalog.steel_price) || 0);
@@ -247,13 +266,19 @@ function orderSetup(it, catalog = {}) {
   let model=null;
   if(it.variants?.length){
     const variants=it.variants;
-    model=variants.find(v=>v.unlocked)?.name;
+    model=preselected||variants.find(v=>v.unlocked)?.name;
     const preview=el('img',{style:{width:'100%',height:'115px',objectFit:'cover',borderRadius:'10px'}});
-    const show=()=>preview.src='photos/'+variants.find(v=>v.name===model).photo+'.jpg';
+    const info=el('small',{});
+    b.append(info);
+    const show=()=>{
+      const v=variants.find(v=>v.name===model);
+      preview.src='photos/'+v.photo+'.jpg';
+      info.textContent=model+' · выпущено: '+(catalog.stock_by_model?.[model]||0)+' · темп движения: '+v.pace+' км/день';
+    };
     if(model){show();b.append(preview)}
     select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show()});
-    note('Сценарный парк · на фото представитель семейства. Стоимость по классу.');
-    if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>window.panel(12));
+    note(it.recipe==='ship'?'Схематический силуэт · игровая последовательность освоения.':'Фотография семейства · стоимость по классу.');
+    if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>import('./technology.js').then(m=>m.showFleet(it.recipe)));
   }
   stat('На складе', fmt((ui.state.production?.stock || {})[it.stock] || 0, 0));
   const row = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' } });

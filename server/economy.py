@@ -346,13 +346,21 @@ def _settle_resource(state: dict, cs: dict, key: str, r: dict, days: int = 1) ->
     base_prod = max(0.0, float(r.get("production", 0.0) or 0.0))
     cons = max(0.0, float(r.get("consumption", 0.0) or 0.0))
     eff_prod = resource_effective_production(state, cs, key, r)
-    r["production"] = round(base_prod, 5)
+    r["production"] = round(base_prod, 8)
     r["consumption"] = round(cons, 5)
     days = max(1, int(days))
     net = (eff_prod - cons) * days
     stock = max(0.0, float(r.get("stock", 0.0) or 0.0))
     target = max(eff_prod, cons) * _resource_reserve_days(key) * 0.8
-    if net >= 0.0:
+    order = r.get("order", {})
+    if order.get("mode") in ("import", "export", "stop"):
+        amount = max(0.0, min(1e6, float(order.get("amount", 0)))) * days
+        imported = amount if order["mode"] == "import" else 0.0
+        exported = min(amount, max(0, stock + net)) if order["mode"] == "export" else 0.0
+        stock += net + imported - exported
+        r["import"], r["export"] = round(imported/days, 5), round(exported/days, 5)
+        trade_value = (exported-imported)*price_local
+    elif net >= 0.0:
         room = max(0.0, target - stock)
         to_stock = min(net, room)
         exported = max(0.0, net - to_stock)
@@ -368,7 +376,8 @@ def _settle_resource(state: dict, cs: dict, key: str, r: dict, days: int = 1) ->
         r["import"] = round(imported / days, 5)
         r["export"] = 0.0
         trade_value = -imported * price_local
-    r["stock"] = round(stock, 4)
+    r["shortage"] = round(max(0, -stock)/days, 5)
+    r["stock"] = round(max(0, stock), 8)
     r["trade_value"] = round(trade_value, 6)
     return trade_value
 

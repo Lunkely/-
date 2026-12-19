@@ -22,7 +22,8 @@ def haversine_km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
 
 def _speed(unit: dict, state: dict) -> float:
     kind = unit.get("kind", "infantry")
-    base = SPEED.get(kind, 40.0)
+    from .fleet import pace
+    base = pace(kind, unit.get("model"))
     if kind not in ("ship", "aircraft", "helicopter"):
         for b in state.get("buildings", []):
             if b["type"] == "road" and b["status"] == "active" and b["country"] == unit["country"] and haversine_km(unit["lon"],unit["lat"],b["lon"],b["lat"]) <= 50:

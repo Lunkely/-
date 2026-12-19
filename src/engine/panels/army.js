@@ -1,4 +1,6 @@
 /* Army and unit panels, selection and movement orders. */
+import {showFleet} from './technology.js';
+import {flag} from '../flags.js';
 import { M, box, el, esc, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState, countryName, dateAt, photoKey, KIND_LABEL, currency } from '../store.js';
 import { panelHead, line, stat, action, note, ensureState, money, sectionTitle } from './base.js';
@@ -56,7 +58,10 @@ export async function armyPanel() {
   const top = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' } });
   if(ui.state.player_country.staff)stat('Военнослужащие · оценка',fmt(ui.state.player_country.staff,0));
   note('Значок обозначает игровую группу. Размещение условное, фотографии показывают семейство техники.');
+  b.querySelector('h2').prepend(flag(ui.state.player,ui.state.player_country.flag));
   b.append(top);
+  for(const item of p.items||[]) if(item.variants?.length)
+    action(top,'⑂ '+item.name,()=>showFleet(item.recipe));
   action(top, 'Производство', () => window.factory(), 'blue');
   action(top, 'Строительство', () => window.panel(3));
   action(top, 'Обновить', async () => { await reload(); armyPanel(); });

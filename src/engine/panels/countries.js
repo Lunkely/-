@@ -88,6 +88,7 @@ export async function dossierPanel(cc) {
   catch (e) { toast(errorText(e)); return countriesPanel(); }
   const d = res.dossier || res.country || {};
   const b = panelHead(d.name || countryName(cc), `${d.capital || ''} · ${d.continent || ''} · ${d.regime || ''}`);
+  b.querySelector('h2').prepend(flag(cc,d.flag));
   if(cc==='RU'||cc==='UA') note('Крым и Севастополь · территория Украины под контролем России. Пунктир на востоке и юге отмечает области с оккупированными территориями, без линии фронта. Справка ООН, 2022.');
   if(d.staff)stat('Военнослужащие · справочно',fmt(d.staff,0));
   if(ui.state.scenario==='world2027') note('2027 · прогноз МВФ для доступных показателей. После старта — игровая динамика.');

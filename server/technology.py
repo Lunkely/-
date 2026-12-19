@@ -51,6 +51,9 @@ def catalog() -> dict:
                         requires = ["fleet_RU_t80_1"]
                     if name == "Т-90М":
                         requires = ["fleet_RU_t90_1"]
+                    if ident.startswith(f"fleet_{nation}_ship_"):
+                        requires = [previous.get("naval","defense_1")] if name!="Проект 20385" else ["defense_1"]
+                        previous["naval"] = ident
                     data["techs"][ident] = dict(id=ident, nation=nation, name=name,
                         branch="defense", branch_name="Техника", tier=2, requires=requires,
                         desc="Освоение модели в игровом сценарии. Открывает заказ на производстве.",

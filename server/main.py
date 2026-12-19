@@ -1458,6 +1458,35 @@ def world_regions(cc: str) -> Any:
     return {"ok": True, "country": cc, "regions": rows, "count": len(rows)}
 
 
+@app.get("/api/flags/{cc}/{variant}.svg")
+def scenario_flag(cc: str, variant: str):
+    from .flags import render
+    svg = render(cc, variant)
+    if not svg:
+        raise HTTPException(status_code=404)
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control":"public, max-age=86400"})
+
+
+@app.post("/api/world/trade")
+async def set_trade(req: Request):
+    import math
+    try:
+        body = await req.json()
+        st = game.require_state()
+        resource = st["countries"][st["player"]]["resources"][body["key"]]
+        mode = body["mode"]
+        amount = float(body.get("amount", 0))
+        if mode not in ("auto","import","export","stop") or not math.isfinite(amount) or not 0 <= amount <= 1e6:
+            raise ValueError("Некорректный режим или объём торговли")
+        if mode in ("import","export") and amount < 0.00001:
+            raise ValueError("Укажите положительный объём")
+        resource["order"] = dict(mode=mode, amount=amount if mode in ("import","export") else 0)
+        game.commit()
+        return {"ok": True}
+    except Exception as e:
+        return _fail(e)
+
+
 @app.get("/api/world/market")
 def world_market() -> Any:
     st = game.state()
@@ -1477,6 +1506,7 @@ def world_market() -> Any:
         rows.append({
             "key": key, "name": m.get("name", key), "unit": m.get("unit", "ед."),
             "price": round(price, 2), "base_price": round(base, 2),
+            "local_price": economy.resource_price_local(st, st["countries"][cc], key),
             "change_pct": round((price / base - 1.0) * 100.0, 2) if base else 0.0,
             "change_30d": round(float(m.get("change_30d", 0.0) or 0.0), 2),
             "supply": m.get("supply"), "demand": m.get("demand"),

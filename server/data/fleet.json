@@ -171,6 +171,23 @@
     "ch53",
     ""
    ]
+  ],
+  "ship": [
+   [
+    "Бранденбург F123",
+    "naval0",
+    ""
+   ],
+   [
+    "Саксония F124",
+    "naval1",
+    "fleet_DE_ship_1"
+   ],
+   [
+    "Баден-Вюртемберг F125",
+    "naval2",
+    "fleet_DE_ship_2"
+   ]
   ]
  },
  "AT": {
@@ -646,6 +663,18 @@
     "apache",
     "fleet_GB_apache_2"
    ]
+  ],
+  "ship": [
+   [
+    "Type 23",
+    "naval0",
+    ""
+   ],
+   [
+    "Type 26",
+    "naval1",
+    "fleet_GB_ship_1"
+   ]
   ]
  },
  "HU": {
@@ -1017,6 +1046,18 @@
     "AW139",
     "aw",
     ""
+   ]
+  ],
+  "ship": [
+   [
+    "Maestrale",
+    "naval0",
+    ""
+   ],
+   [
+    "Bergamini",
+    "naval1",
+    "fleet_IT_ship_1"
    ]
   ]
  },
@@ -1761,6 +1802,28 @@
     "mi24",
     "fleet_RU_mi24_2"
    ]
+  ],
+  "ship": [
+   [
+    "Проект 11356Р",
+    "naval0",
+    ""
+   ],
+   [
+    "Проект 22350",
+    "naval1",
+    "fleet_RU_ship_1"
+   ],
+   [
+    "Проект 20380",
+    "naval2",
+    ""
+   ],
+   [
+    "Проект 20385",
+    "naval0",
+    "fleet_RU_ship_3"
+   ]
   ]
  },
  "RO": {
@@ -2393,6 +2456,23 @@
     "nh",
     "fleet_FR_nh_2"
    ]
+  ],
+  "ship": [
+   [
+    "La Fayette",
+    "naval0",
+    ""
+   ],
+   [
+    "Aquitaine",
+    "naval1",
+    "fleet_FR_ship_1"
+   ],
+   [
+    "Amiral Ronarc’h",
+    "naval2",
+    "fleet_FR_ship_2"
+   ]
   ]
  },
  "HR": {
@@ -2815,6 +2895,23 @@
     "black",
     "fleet_US_black_1"
    ]
+  ],
+  "ship": [
+   [
+    "Arleigh Burke Flight I",
+    "naval0",
+    ""
+   ],
+   [
+    "Arleigh Burke Flight IIA",
+    "naval1",
+    "fleet_US_ship_1"
+   ],
+   [
+    "Arleigh Burke Flight III",
+    "naval2",
+    "fleet_US_ship_2"
+   ]
   ]
  },
  "CN": {
@@ -2949,6 +3046,23 @@
     "Ми-171Ш",
     "mi8",
     "fleet_CN_mi8_4"
+   ]
+  ],
+  "ship": [
+   [
+    "Тип 052B",
+    "naval0",
+    ""
+   ],
+   [
+    "Тип 052C",
+    "naval1",
+    "fleet_CN_ship_1"
+   ],
+   [
+    "Тип 052D",
+    "naval2",
+    "fleet_CN_ship_2"
    ]
   ]
  },
@@ -3122,6 +3236,23 @@
     "mi8",
     "fleet_IN_mi8_1"
    ]
+  ],
+  "ship": [
+   [
+    "Talwar",
+    "naval0",
+    ""
+   ],
+   [
+    "Shivalik",
+    "naval1",
+    "fleet_IN_ship_1"
+   ],
+   [
+    "Nilgiri",
+    "naval2",
+    "fleet_IN_ship_2"
+   ]
   ]
  },
  "JP": {
@@ -3166,6 +3297,23 @@
     "UH-60 Black Hawk",
     "black",
     ""
+   ]
+  ],
+  "ship": [
+   [
+    "Конго",
+    "naval0",
+    ""
+   ],
+   [
+    "Атаго",
+    "naval1",
+    "fleet_JP_ship_1"
+   ],
+   [
+    "Мая",
+    "naval2",
+    "fleet_JP_ship_2"
    ]
   ]
  },
@@ -3223,6 +3371,23 @@
     "UH-60 Black Hawk",
     "black",
     ""
+   ]
+  ],
+  "ship": [
+   [
+    "KDX-I",
+    "naval0",
+    ""
+   ],
+   [
+    "KDX-II",
+    "naval1",
+    "fleet_KR_ship_1"
+   ],
+   [
+    "KDX-III",
+    "naval2",
+    "fleet_KR_ship_2"
    ]
   ]
  },

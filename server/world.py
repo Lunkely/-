@@ -497,7 +497,7 @@ def make_initial_resources(world: WorldData, cc: str, gdp_usd: float, population
         if share > 0:
             prod = info.get("world_production", 1000.0) * share
         else:
-            prod = info.get("world_production", 1000.0) * 0.0025 * (0.4 + _hash01(cc + key))
+            prod = 0 if key in ("gold","uranium") else info.get("world_production", 1000.0) * 0.0025 * (0.4 + _hash01(cc + key))
         cons = info.get("world_production", 1000.0) * (
             gdp_share * info.get("gdp_weight", 0.2) + pop_share * info.get("pop_weight", 0.05)
         )
@@ -563,7 +563,14 @@ def build_new_state(world: WorldData, player_cc: str, scenario: str = "world2026
             continue
         pair = {player_cc, cc}
         west = set("DE FR GB US CA PL IT ES NL BE DK NO SE FI CZ LT LV EE PT RO BG GR".split())
-        rel = 50
+        common = set(player.get("orgs") or []) & set(cs.get("orgs") or [])
+        common -= {"ООН", "ВТО", "UN", "WTO"}
+        rel = 50 + min(15, 5*len(common))
+        if player.get("continent") == cs.get("continent"): rel += 3
+        if player.get("regime") and player["regime"] == cs.get("regime"): rel += 2
+        if pair <= {"JP","KR","AU","US","NZ"}: rel = 75
+        if pair in ({"CN","US"},{"IL","IR"},{"CN","TW"},{"AM","AZ"}): rel = 20
+        if "RU" in pair and pair & {"JP","AU","NZ","CH"}: rel = 23
         if pair <= west: rel = 78
         if "UA" in pair and pair & west: rel = 75
         if "RU" in pair and pair & west: rel = 16

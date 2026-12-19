@@ -2,6 +2,7 @@
  * Boots the store, overrides legacy inline handlers with engine-backed panels,
  * wires the canvas map to the local FastAPI backend and renders the main menu.
  */
+import {flag} from './engine/flags.js';
 import { M, $, el, esc, fmt, toast, errorText, get, post, del } from './engine/api.js';
 import {
   ui, adoptState, refreshState, ensureOptions, ensureAi, applyUiScale, saveSettings,
@@ -228,7 +229,7 @@ export function refreshUI() {
   }
   if (side) {
     side.replaceChildren();
-    side.append(el('h2', {}, pc.name || st.player || ''));
+    side.append(el('h2', {}, flag(st.player,pc.flag),pc.name || st.player || ''));
     side.append(el('small', {}, `${pc.capital || ''} · правительство «${pc.government || '—'}»`));
     const gdpLine = el('small', {}, `ВВП ${fmt(pc.gdp, 1)} млрд ${pc.currency || ''} · $${fmt(pc.gdp_usd, 1)} млрд`);
     side.append(gdpLine);

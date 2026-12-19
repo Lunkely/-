@@ -1,4 +1,5 @@
 /* MERIDIAN 1.0 — authoritative state store and mapping into the canvas UI. */
+import {flagUrl} from './flags.js';
 import { M, get, toast } from './api.js';
 
 export const EPOCHS = {
@@ -180,7 +181,7 @@ export const KIND_LABEL = {
 };
 export const KIND_TYPE = {
   infantry: 'Пехота', tank: 'Танки', apc: 'Бронемашины', artillery: 'Артиллерия и ПВО',
-  aircraft: 'Самолёты', helicopter: 'Вертолёты', missile: 'Артиллерия и ПВО', ship: 'Бронемашины',
+  aircraft: 'Самолёты', helicopter: 'Вертолёты', missile: 'Артиллерия и ПВО', ship: 'Флот',
 };
 export function photoKey(kind) {
   const item=ui.state?.production?.items?.find(it=>it.recipe===kind);
@@ -234,8 +235,10 @@ export function syncInline(st) {
       label: b.name || b.type_name,
       building: b,
     }));
+  for(const u of st?.units||[]) if(u.photo && !M.catalog[u.photo]) Object.defineProperty(M.catalog,u.photo,{value:[u.name,KIND_TYPE[u.kind]]});
   s.forces = (st?.units || []).map(u => ({
     id: u.id,
+    country:u.country||st.player, flag:st.player_country?.flag, flagSrc:flagUrl(u.country||st.player,st.player_country?.flag),
     k: u.photo || photoKey(u.kind),
     kind: u.kind,
     x: Number(u.lon),

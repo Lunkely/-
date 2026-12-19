@@ -617,6 +617,8 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
     if errors:
         raise ValueError(f"Некорректное состояние ({context}): " + "; ".join(errors[:8]))
     if repair and isinstance(st.get("market"),dict):
+        from .starting_army import repair_start
+        repair_start(st)
         from .world import world, make_initial_resources
         for key in ("gold","uranium"):
             if key in st["market"]: continue

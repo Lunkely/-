@@ -1,3 +1,4 @@
+import {frameArmy} from '../store.js';
 /* Army and unit panels, selection and movement orders. */
 import {showFleet} from './technology.js';
 import {flag} from '../flags.js';
@@ -11,7 +12,7 @@ function normUnit(u) {
   const y = u.y != null ? Number(u.y) : Number(u.lat);
   const g = u.goal;
   return {
-    id: u.id,
+    id: u.id, quantity:u.quantity||1,
     kind,
     k: u.photo || u.k || photoKey(kind),
     name: u.name,
@@ -43,7 +44,7 @@ function unitCard(u) {
   info.append(el('div', { style: { fontWeight: 600 } }, u.tag || u.name || KIND_LABEL[u.kind] || 'Формирование'));
   const status = u.goal ? `В пути · ${u.goal.eta_days != null ? Math.round(Number(u.goal.eta_days)) + ' дн.' : 'маршрут задан'}` : (u.status === 'moving' ? 'В пути' : 'На месте');
   const sm = (text, color = '#a7bdc9') => el('div', { style: { fontSize: '11px', color, marginTop: '1px' } }, text);
-  info.append(sm(`${KIND_LABEL[u.kind] || u.kind || ''} · ${status}`));
+  info.append(sm(`${KIND_LABEL[u.kind] || u.kind || ''} · ${fmt(u.quantity,0)} ${u.kind==='infantry'?'чел.':'ед.'} · ${status}`));
   info.append(sm(`${fmt(u.x, 2)}, ${fmt(u.y, 2)}`));
   if (u.goal) info.append(sm(`Цель: ${fmt(u.goal.x, 2)}, ${fmt(u.goal.y, 2)}`, '#f0c674'));
   d.append(info);
@@ -59,7 +60,19 @@ export async function armyPanel() {
   if(ui.state.player_country.staff)stat('Военнослужащие · оценка',fmt(ui.state.player_country.staff,0));
   note('Значок обозначает игровую группу. Размещение условное, фотографии показывают семейство техники.');
   b.querySelector('h2').prepend(flag(ui.state.player,ui.state.player_country.flag));
+  const totals=new Map();
+  for(const u of units)totals.set(u.kind,(totals.get(u.kind)||0)+u.quantity);
+  const grid=el('div',{class:'armyStrength',style:{display:'flex',gap:'8px',flexWrap:'wrap'}});
+  b.append(grid);
+  for(const [kind,total] of totals){
+    const button=el('button',{dataset:{strength:kind},onclick:()=>b.querySelector('[data-kind="'+kind+'"]')?.scrollIntoView({block:'center'})},
+      (KIND_LABEL[kind]||kind)+' · '+fmt(total,0)+(kind==='infantry'?' чел.':' ед.'));
+    grid.append(button);
+  }
+  note('В строю · сценарная оценка. Цифра в синем круге — число формирований в группе.');
   b.append(top);
+  action(top,'Показать всю армию',()=>{window.panel(-1);frameArmy()});
+
   for(const item of p.items||[]) if(item.variants?.length)
     action(top,'⑂ '+item.name,()=>showFleet(item.recipe));
   action(top, 'Производство', () => window.factory(), 'blue');
@@ -74,6 +87,7 @@ export async function armyPanel() {
   for (const u of units.sort((a,b)=>a.kind.localeCompare(b.kind))) {
     if(group!==u.kind){group=u.kind;sectionTitle(KIND_LABEL[group]||group,'')}
     const card = unitCard(u);
+    card.dataset.kind=u.kind;
     card.style.cursor = 'pointer';
     card.onclick = () => {
       const sel = M.selected;

@@ -720,7 +720,7 @@ function armorPhoto(u,v,Z,unit){
  c.filter='grayscale(100%) sepia(27%) contrast(1.14)'
  let sw=leopard.naturalWidth,sh=leopard.naturalHeight,cut=Math.min(sh,sw*75/144)
  c.drawImage(leopard,0,(sh-cut)*(i===0?.76:.5),sw,cut,-72,-99,144,75)
- c.filter='none';c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':(unit.tag||nameOf(unit)).toUpperCase().split(' · ')[0]),-68,-9,113)
+ c.filter='none';c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':(unit.quantity?unit.quantity+' × ':'')+(unit.tag||nameOf(unit)).toUpperCase().split(' · ')[0]),-68,-9,113)
  const cc=unit.country
  if(cc){
    const flags=armorPhoto.flags??=new Map()

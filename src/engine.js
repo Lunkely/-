@@ -1,3 +1,4 @@
+import {frameArmy} from "./engine/store.js";
 /* MERIDIAN 1.0 — authoritative client entry point.
  * Boots the store, overrides legacy inline handlers with engine-backed panels,
  * wires the canvas map to the local FastAPI backend and renders the main menu.
@@ -617,7 +618,7 @@ async function boot() {
     if (c) {
       const cat = (await Promise.allSettled([import('./engine/store.js').then(m => m.loadCountriesCatalog())]))[0];
       const ccInfo = cat?.status === 'fulfilled' ? cat.value?.[loaded.player] : null;
-      if (ccInfo?.lat != null && ccInfo?.lon != null) {
+      if (!frameArmy() && ccInfo?.lat != null && ccInfo?.lon != null) {
         try { M.view?.setView?.([Number(ccInfo.lat), Number(ccInfo.lon)], 5.8); } catch { /* ignore */ }
       }
     }

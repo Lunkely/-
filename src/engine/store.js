@@ -240,6 +240,7 @@ export function syncInline(st) {
     id: u.id,
     country:u.country||st.player, flag:st.player_country?.flag, flagSrc:flagUrl(u.country||st.player,st.player_country?.flag),
     k: u.photo || photoKey(u.kind),
+    quantity: u.quantity || 1,
     kind: u.kind,
     x: Number(u.lon),
     y: Number(u.lat),
@@ -330,4 +331,19 @@ export function rerender() {
 
 export function activeCountryNames() {
   return (ui.state?.countries && Object.fromEntries(Object.entries(ui.state.countries).map(([cc, c]) => [cc, c.name]))) || {};
+}
+
+// Frame the deployed force using the same Mercator projection as the map.
+export function frameArmy() {
+  const units=ui.state?.units||[];
+  if(units.length<4 || !M.view)return false;
+  const ref=units[0].lon;
+  const xs=units.map(u=>ref+((u.lon-ref+540)%360)-180);
+  const ys=units.map(u=>M.py(Math.max(-84,Math.min(84,u.lat)))/M.N);
+  const left=Math.min(...xs), right=Math.max(...xs);
+  const top=Math.min(...ys), bottom=Math.max(...ys);
+  const lat=Math.atan(Math.sinh(Math.PI*(1-top-bottom)))*180/Math.PI;
+  const zoom=Math.log2(Math.min(innerWidth*.74/(256*Math.max(.001,(right-left)/360)),innerHeight*.70/(256*Math.max(.001,bottom-top))));
+  M.view.setView([lat,(left+right)/2],Math.max(1,Math.min(7,zoom)));
+  return true;
 }

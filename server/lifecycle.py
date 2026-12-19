@@ -110,23 +110,9 @@ def seed_initial_game(state: dict, world) -> None:
     player = state["player"]
     p = state["countries"][player]
 
-    from .fleet import DATA, PORTS
+    from .starting_army import deploy
     lon, lat = capital_coords(world, player)
-    roster = [(kind, name, photo) for kind, models in DATA.get(player, {}).items()
-              for name, photo, req in models if not req]
-    if not roster and player not in DATA:
-        roster = [("infantry", "Территориальная группа", None)]
-    towns = world.places_by_cc.get(player, [])
-    # Strategic counters, not the actual locations of military units.
-    count = max(len(roster), min(60, round((p.get("staff") or 0)/24000)))
-    for i in range(count if roster else 0):
-        kind, name, photo = roster[i % len(roster)]
-        x, y = towns[i % len(towns)][1:3] if towns else (lon, lat)
-        if kind == "ship":
-            x,y = PORTS[player]
-            x += (i%5)*0.03
-        state["units"].append(dict(id=next_id(state, "u"), kind=kind, name=name, photo=photo,
-            model=name, lon=x, lat=y, country=player, hp=100, status="ready", goal=None))
+    deploy(state,world)
 
     # Existing industrial sites (open list of Volkswagen Group factories for DE).
     if player == "DE":

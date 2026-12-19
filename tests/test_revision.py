@@ -80,3 +80,18 @@ def test_cancel_during_snapshot(client,game_module,monkeypatch):
     monkeypatch.setattr(gm.storage,'add_snapshot',interrupt)
     gm.advance(5)
     assert gm.require_state()['day']==0
+
+def test_old_capital_start(client,game_module):
+    from server.validation import validate_state
+    from server.lifecycle import capital_coords
+    from server.world import world
+    new_game(client,'RU')
+    st=game_module.game.require_state()
+    x,y=capital_coords(world,'RU')
+    st.pop('army_version')
+    st['units']=[dict(id=f'u-{i+1}',kind=k,lon=x+.35*i,lat=y+.18*i,country='RU',hp=100,status='ready',goal=None,name=k)
+                 for i,k in enumerate(['infantry','tank','apc'])]
+    st=validate_state(st)
+    assert len(st['units'])==47 and len({u['lon'] for u in st['units']})>=40
+    assert sum(u['quantity'] for u in st['units'] if u['kind']=='tank')==2600
+    assert validate_state(st)['units']==st['units']

@@ -218,6 +218,8 @@ export async function factoryPanel() {
   const b = panelHead('Производство', `${countryName(ui.state.player)} · линии ${p.used || 0}/${p.capacity || 0} · свободно ${p.free || 0}`);
   stat('Личный состав доступен', fmt(p.manpower_available, 0));
   const stock = p.stock || {};
+  const deployed = {};
+  for(const u of ui.state.units||[]) deployed[u.kind]=(deployed[u.kind]||0)+(u.quantity||1);
   const stockBits = Object.entries(stock).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}: ${fmt(v, 0)}`);
   if (stockBits.length) stat('Склад', stockBits.join(' · '));
   sectionTitle('Активные заказы', `${(p.orders || []).length}`);
@@ -244,7 +246,7 @@ export async function factoryPanel() {
   const grid=el('div',{class:'catalogGrid'});
   b.append(grid);
   for (const it of items) {
-    const btn=rowButton(`${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · на складе ${fmt(stock[it.stock] || 0, 0)}`, () => orderSetup(it, p));
+    const btn=rowButton(`${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · ${deployed[it.recipe]?'в строю '+fmt(deployed[it.recipe],0):'на складе '+fmt(stock[it.stock] || 0, 0)}`, () => orderSetup(it, p));
     btn.dataset.recipe=it.recipe;
     grid.append(btn);
   }
@@ -273,14 +275,15 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null) 
     const show=()=>{
       const v=variants.find(v=>v.name===model);
       preview.src='photos/'+v.photo+'.jpg';
-      info.textContent=model+' · выпущено: '+(catalog.stock_by_model?.[model]||0)+' · темп движения: '+v.pace+' км/день';
+      info.textContent=model+' · в строю: '+fmt(ui.state.units.filter(u=>u.model===model).reduce((n,u)=>n+(u.quantity||1),0),0)+' · выпущено: '+(catalog.stock_by_model?.[model]||0)+' · темп движения: '+v.pace+' км/день';
     };
     if(model){show();b.append(preview)}
     select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show()});
     note(it.recipe==='ship'?'Схематический силуэт · игровая последовательность освоения.':'Фотография семейства · стоимость по классу.');
     if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>import('./technology.js').then(m=>m.showFleet(it.recipe)));
   }
-  stat('На складе', fmt((ui.state.production?.stock || {})[it.stock] || 0, 0));
+  if(it.military && it.recipe!=='ammo')stat('В строю · вся категория',fmt(ui.state.units.filter(u=>u.kind===it.recipe).reduce((n,u)=>n+(u.quantity||1),0),0));
+  else stat('На складе', fmt((ui.state.production?.stock || {})[it.stock] || 0, 0));
   const row = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' } });
   b.append(row);
   row.append(el('span', {}, 'Количество:'));

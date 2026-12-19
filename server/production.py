@@ -301,6 +301,7 @@ def production_step(state: dict) -> list[dict]:
                         "kind": recipe,
                         "name": order["name"] if order.get("photo") else UNIT_NAMES.get(recipe, order["name"]), "photo": order.get("photo"),
                         "model": order.get("model"),
+                        "quantity": qty // batch_qty + int(i < qty % batch_qty),
                         "lon": round(lon + dlon, 4),
                         "lat": round(lat + dlat, 4),
                         "country": cc,

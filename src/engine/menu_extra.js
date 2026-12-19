@@ -1,3 +1,4 @@
+import {frameArmy} from "./store.js";
 /* Secondary main-menu views: saves, AI settings, interface, help. */
 import { M, el, fmt, toast, errorText, get, post, del } from './api.js';
 import { ui, adoptState, loadSettings, saveSettings, applyUiScale, dateAt, scenario } from './store.js';
@@ -129,7 +130,7 @@ export async function savesView(body, ctx) {
             ui.activeChatId = null;
             try { window.panel?.(-1); } catch { /* ignore */ }
             const c = ui.countries?.[ui.state.player];
-            if (c?.lat != null && c?.lon != null) { try { M.view?.setView?.([Number(c.lat), Number(c.lon)], 5.6); } catch { /* ignore */ } }
+            if (!frameArmy() && c?.lat != null && c?.lon != null) { try { M.view?.setView?.([Number(c.lat), Number(c.lon)], 5.6); } catch { /* ignore */ } }
             try { window.refresh?.(); } catch { /* ignore */ }
             toast('Загружено: ' + (s.name || ''));
             ctx.closeMenu();

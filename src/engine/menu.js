@@ -1,3 +1,4 @@
+import {frameArmy} from "./store.js";
 /* Main menu overlay, country picker and new game flow. */
 import { M, $, el, esc, fmt, toast, errorText, get, post, debounce } from './api.js';
 import { ui, adoptState, loadCountriesCatalog, loadSettings, saveSettings, applyUiScale, dateAt, scenario } from './store.js';
@@ -416,7 +417,7 @@ async function startGame() {
     root.innerHTML = '';
     try { window.panel?.(-1); } catch { /* ignore */ }
     const c = ui._menuCatalog?.[ui.menuCountry] || ui.countries?.[ui.menuCountry];
-    if (c && c.lat != null && c.lon != null) {
+    if (!frameArmy() && c && c.lat != null && c.lon != null) {
       try { M.view?.setView?.([Number(c.lat), Number(c.lon)], 5.6); } catch { /* ignore */ }
     }
     try { window.refresh?.(); } catch { /* ignore */ }

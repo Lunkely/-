@@ -145,6 +145,8 @@ def _manpower_available(state: dict, cs: dict) -> float:
     return max(0.0, base - used)
 
 
+from .fleet import options
+
 def catalog_view(state: dict, cc: str) -> dict:
     items = catalog()["items"]
     cs = state["countries"][cc]
@@ -154,7 +156,7 @@ def catalog_view(state: dict, cc: str) -> dict:
         "used": len(active_orders(state, cc)),
         "free": free_lines(state, cc),
         "orders": [order_view(state, o) for o in active_orders(state, cc)],
-        "items": [estimate_order(state, cc, k) for k in items],
+        "items": [dict(estimate_order(state, cc, k), variants=options(state, cc, k)) for k in items],
         "stock": state["production"].get("stock", {}),
         "manpower_available": _manpower_available(state, cs),
         "steel_available": round(max(0.0, float(steel_res.get("stock", 0.0) or 0.0)), 3),
@@ -174,6 +176,14 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
     cs = state["countries"].get(cc)
     if not cs:
         raise ValueError("Неизвестная страна")
+    variants = options(state, cc, recipe)
+    pick = next((v for v in variants if v["name"] == model), None)
+    if variants and model in (None, "", recipe):
+        pick = variants[0]
+    if variants and (not pick or not pick["unlocked"]):
+        raise ValueError("Модель недоступна для этой страны или требуется исследование")
+    if pick:
+        model = pick["name"]
     quote = order_quote(state, cc, recipe, quantity)
     quantity = quote["quantity"]
     if free_lines(state, cc) < 1:
@@ -201,7 +211,7 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
         "country": cc,
         "recipe": recipe,
         "model": model or recipe,
-        "name": quote["name"],
+        "name": pick["name"] if pick else quote["name"], "photo": pick["photo"] if pick else None,
         "quantity": quantity,
         "units_total": quote["units"] * quantity,
         "cost": total_cost,
@@ -282,7 +292,7 @@ def production_step(state: dict) -> list[dict]:
                     unit = {
                         "id": next_id(state, "u"),
                         "kind": recipe,
-                        "name": UNIT_NAMES.get(recipe, order["name"]),
+                        "name": order["name"] if order.get("photo") else UNIT_NAMES.get(recipe, order["name"]), "photo": order.get("photo"),
                         "model": order.get("model"),
                         "lon": round(lon + dlon, 4),
                         "lat": round(lat + dlat, 4),

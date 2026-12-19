@@ -257,9 +257,32 @@ export async function technologyPanel() {
   const techs = d.technologies || [];
   const branches = (d.branches || []).filter(br => selectedBranch === 'all' || br.id === selectedBranch);
   for (const br of branches) {
-    const list = techs.filter(t => t.branch === br.id).sort((a, c) => a.tier - c.tier || a.name.localeCompare(c.name, 'ru'));
+    const list = techs.filter(t => t.branch === br.id && !t.id.startsWith('fleet_')).sort((a, c) => a.tier - c.tier || a.name.localeCompare(c.name, 'ru'));
     const done = list.filter(t => ['researched', 'licensed'].includes(t.status)).length;
     sectionTitle(br.name, `${done}/${list.length}`);
+    if(br.id==='defense'){
+      const fleet=ui.state.production.items || [];
+      for(const it of fleet.filter(i=>i.variants?.length)){
+        const families=new Map();
+        for(const v of it.variants){
+          if(!families.has(v.photo))families.set(v.photo,[]);
+          families.get(v.photo).push(v);
+        }
+        for(const [photo,models] of families){
+          const line=el('div',{style:{display:'flex',alignItems:'center',gap:'6px',flexWrap:'wrap'}});
+          line.append(el('img',{src:'photos/'+photo+'.jpg',style:{width:'60px',height:'38px',objectFit:'cover',borderRadius:'6px'}}));
+          if(ui.state.player==='RU'&&['t80','t90'].includes(photo))line.append(el('small',{},photo==='t80'?'Т-64 →':'Т-72 →'));
+          for(const v of models){
+            const badge=el('button',{style:{color:v.unlocked?'#96e6ca':'#efbc7e'}},v.name+(v.unlocked?'':' ◇'));
+            badge.onclick=()=>{if(v.unlocked)window.factory();else{selectedTechId=v.requires;technologyPanel()}};
+            line.append(badge);
+          }
+          b.append(line);
+        }
+      }
+    }
+    const lane = el('div', {class:'researchLane'});
+    b.append(lane);
     for (const t of list) {
       const active = t.id === selectedTechId;
       const btn = el('button', {
@@ -277,7 +300,11 @@ export async function technologyPanel() {
         partnerPicks = new Set();
         technologyPanel();
       };
-      b.append(btn);
+      btn.style.gridColumn = String(t.tier);
+      btn.style.gridRow = t.id.endsWith('_alt') ? '2' : '1';
+      const req = (t.requires || []).map(id=>techs.find(z=>z.id===id)?.name).join(' + ');
+      if(req) btn.append(el('small', {style:{color:'#81c7bc'}}, '↳ '+req));
+      lane.append(btn);
     }
   }
 

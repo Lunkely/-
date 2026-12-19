@@ -19,10 +19,11 @@ async function loadWorldCountries() {
   return countryList;
 }
 
+import {flag} from '../flags.js';
 export async function countriesPanel() {
   if (!ensureState()) return;
   const b = panelHead('Страны мира', `${Object.keys(ui.state.countries || {}).length} государств · отношения и досье`);
-  const rows = await loadWorldCountries();
+  const rows = (await loadWorldCountries()).map(r=>({...r,...ui.state.countries[r.cc]}));
   const bar = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } });
   b.append(bar);
   const search = el('input', { placeholder: 'Поиск: название, столица…', value: countryQuery, style: { flex: '1 1 180px' } });
@@ -35,6 +36,8 @@ export async function countriesPanel() {
     cont.append(o);
   }
   bar.append(cont);
+  const quick=el('div',{style:{display:'flex',flexWrap:'wrap',gap:'4px'}});b.append(quick);
+  for(const area of continents){const tab=el('button',{},area||'Весь мир');tab.onclick=()=>{cont.value=area;render()};quick.append(tab)}
   const sort = el('select', {});
   for (const [v, t] of [['gdp', 'По ВВП'], ['name', 'По названию'], ['population', 'По населению'], ['relation', 'По отношениям']]) {
     const o = el('option', { value: v }, t);
@@ -60,9 +63,9 @@ export async function countriesPanel() {
     else if (countrySort === 'population') items.sort((a, c) => (c.population || 0) - (a.population || 0));
     else if (countrySort === 'relation') items.sort((a, c) => (c.relation ?? -1) - (a.relation ?? -1));
     else items.sort((a, c) => (c.gdp_usd || 0) - (a.gdp_usd || 0));
-    for (const r of items.slice(0, 160)) {
+    for (const r of items) {
       const btn = el('button', { style: { display: 'block', width: '100%', textAlign: 'left', margin: '4px 0' } });
-      btn.append(el('div', { class: 'stat' }, el('span', {}, `${r.name} · ${r.cc}`), el('b', {}, r.relation != null ? `${fmt(r.relation, 0)} · ${r.relation_label || ''}` : '')));
+      btn.append(el('div', { class: 'stat' }, el('span', {}, flag(r.cc,r.flag), ` ${r.name} · ${r.cc}`), el('b', {}, r.relation != null ? `${fmt(r.relation, 0)} · ${r.relation_label || ''}` : '')));
       btn.append(el('small', {}, `${r.capital || ''} · ${r.continent || ''} · ВВП $${fmt(r.gdp_usd, 1)} млрд · ${fmt(r.population / 1e6, 1)} млн чел.`));
       btn.onclick = () => dossierPanel(r.cc);
       list.append(btn);
@@ -85,6 +88,9 @@ export async function dossierPanel(cc) {
   catch (e) { toast(errorText(e)); return countriesPanel(); }
   const d = res.dossier || res.country || {};
   const b = panelHead(d.name || countryName(cc), `${d.capital || ''} · ${d.continent || ''} · ${d.regime || ''}`);
+  if(cc==='RU'||cc==='UA') note('Крым и Севастополь · территория Украины под контролем России. Пунктир на востоке и юге отмечает области с оккупированными территориями, без линии фронта. Справка ООН, 2022.');
+  if(d.staff)stat('Военнослужащие · справочно',fmt(d.staff,0));
+  if(ui.state.scenario==='world2027') note('2027 · прогноз МВФ для доступных показателей. После старта — игровая динамика.');
   const rel = d.relation_to_player;
   if (rel != null) {
     stat('Отношения с вами', `${fmt(rel, 0)} / 100 · ${d.relation_label || ''}`);

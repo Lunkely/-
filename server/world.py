@@ -86,6 +86,9 @@ CONTINENTS: dict[str, str] = {
 }
 
 
+CONTINENTS.update(_load_json("continents.json", {}))
+FORECAST = _load_json("forecast.json", {})
+ADMIN = _load_json("admin_weights.json", {})
 FLAG_EMOJI_BASE = 0x1F1E6
 
 
@@ -224,7 +227,7 @@ class WorldData:
             "color": ex.get("color") or country_color(cc),
             "iso": base["iso"],
             "capital": base["capital"],
-            "continent": ex.get("continent") or CONTINENTS.get(cc, "Другое"),
+            "continent": CONTINENTS.get(cc) or ex.get("continent") or "Другое",
             "population": pop,
             "population_year": base["population_year"],
             "gdp_usd": gdp,
@@ -329,13 +332,35 @@ def _make_regions(world: WorldData, cc: str, profile: dict) -> dict[str, dict]:
     for zi in zones:
         raw_pop[zi] = raw_pop[zi] * city_scale + remaining * area_weights[zi] / area_sum
 
+    observed = {i:ADMIN[str(i)][1] for i in zones if str(i) in ADMIN}
+    if country_pop and observed:
+        observed_total = sum(observed.values())
+        missing = [i for i in zones if i not in observed]
+        if not missing or observed_total < country_pop:
+            rest = sum(raw_pop[i] for i in missing) or 1
+            for i in missing:
+                raw_pop[i] *= (country_pop-observed_total)/rest
+            raw_pop.update(observed)
+        else:
+            for i in observed:
+                raw_pop[i] = observed[i]
+        norm = country_pop / (sum(raw_pop.values()) or 1)
+        for i in zones:
+            raw_pop[i] *= norm
+    for zi in zones:
+        if cc == "RU" and world.zones[zi]["name"] == "Брянская область":
+            other = sum(raw_pop.values()) - raw_pop[zi]
+            if other > 0:
+                for j in zones:
+                    raw_pop[j] = 1132795 if j == zi else raw_pop[j]*(country_pop-1132795)/other
     total_pop = sum(raw_pop.values()) or 1.0
+    weights = sum((v/total_pop)**1.12 for v in raw_pop.values()) or 1
     out: dict[str, dict] = {}
     for zi in zones:
         z = world.zones[zi]
         pop = raw_pop[zi] * (country_pop / total_pop) if country_pop else 0.0
         share = pop / country_pop if country_pop else 0.0
-        gdp_share = share ** 1.12 if share > 0 else 0.0
+        gdp_share = share ** 1.12 / weights if share > 0 else 0.0
         gdp = country_gdp_local * gdp_share
         h = _hash01(f"{cc}:{z['name']}:{zi}")
         h2 = _hash01(f"{cc}:{z['name']}:v{zi}")
@@ -368,6 +393,9 @@ def _make_regions(world: WorldData, cc: str, profile: dict) -> dict[str, dict]:
             "cities": cities,
             "history": [],
         }
+    largest = max(out.values(), key=lambda r:r["population"])
+    largest["population"] += round(country_pop)-sum(r["population"] for r in out.values())
+    largest["gdp"] = round(largest["gdp"]+country_gdp_local-sum(r["gdp"] for r in out.values()),3)
     return out
 
 
@@ -493,7 +521,7 @@ def build_new_state(world: WorldData, player_cc: str, scenario: str = "world2026
         raise KeyError(player_cc)
     from datetime import date
 
-    start = date(2026, 1, 1) if scenario == "world2026" else date(2024, 6, 1)
+    start = date(2027, 1, 1) if scenario == "world2027" else date(2026, 1, 1) if scenario == "world2026" else date(2024, 6, 1)
     day_epoch = date(2026, 1, 1)
     base_day = (start - day_epoch).days
 
@@ -506,10 +534,24 @@ def build_new_state(world: WorldData, player_cc: str, scenario: str = "world2026
             cs["population"] = round(cs["population"] * 0.985)
             cs["gdp"] = round(cs["gdp"] * 0.955, 2)
             cs["gdp_local"] = cs["gdp"]
+        if scenario == "world2027":
+            data = FORECAST.get(cc, {})
+            if data.get("LP",0)>0:
+                cs.update(population=round(data["LP"]*1e6), population_year=2027)
+            if data.get("NGDPD",0)>0:
+                cs.update(gdp_usd=data["NGDPD"], gdp_year=2027, gdp=round(data["NGDPD"]*cs["fx"],2))
+            for field, indicator in (("growth","NGDP_RPCH"),("inflation","PCPIPCH"),("debt_pct","GGXWDG_NGDP")):
+                if indicator in data:
+                    cs[field]=data[indicator]
+        if scenario=="world2024":
+            cs["gdp_usd"]=cs["gdp"]/cs["fx"]
+        cs.update(gdp_local=cs["gdp"], gdp_per_capita=cs["gdp_usd"]*1e9/max(1,cs["population"]),
+                  cash=round(cs["gdp"]*.012,2), debt=round(cs["gdp"]*cs["debt_pct"]/100,2),
+                  budget=round(cs["gdp"]*(cs["tax"]-sum(cs["spending"].values())-3.5)/36500,4))
         cs["resources"] = make_initial_resources(world, cc, cs["gdp_usd"], cs["population"])
         countries[cc] = cs
         if cc == player_cc or world.zones_by_cc.get(cc):
-            regs = _make_regions(world, cc, world.profile(cc))
+            regs = _make_regions(world, cc, dict(world.profile(cc), population=cs["population"], gdp_usd=cs["gdp"]/cs["fx"]))
             for rid, r in regs.items():
                 regions[rid] = r
             cs["regions"] = list(regs.keys())
@@ -519,14 +561,16 @@ def build_new_state(world: WorldData, player_cc: str, scenario: str = "world2026
     for cc, cs in countries.items():
         if cc == player_cc:
             continue
-        rel = 50 + (_hash01(player_cc + cc) - 0.5) * 30
-        if cc in ("FR", "PL", "NL", "BE", "AT", "DK", "CZ", "IT", "ES") and player_cc == "DE":
-            rel += 18
-        if cc in ("RU", "CN", "KP", "IR", "BY") and player_cc in ("DE", "FR", "GB", "US", "PL", "UA"):
-            rel -= 25
-        if cc in ("US", "GB", "CA", "AU") and player_cc in ("DE", "FR", "GB", "US", "CA", "AU"):
-            rel += 15
-        rel = max(5.0, min(95.0, rel))
+        pair = {player_cc, cc}
+        west = set("DE FR GB US CA PL IT ES NL BE DK NO SE FI CZ LT LV EE PT RO BG GR".split())
+        rel = 50
+        if pair <= west: rel = 78
+        if "UA" in pair and pair & west: rel = 75
+        if "RU" in pair and pair & west: rel = 16
+        if pair == {"RU", "BY"}: rel = 90
+        if pair == {"RU", "CN"}: rel = 76
+        if pair == {"RU", "UA"}: rel = 1
+        if pair in ({"IN","PK"}, {"KP","KR"}): rel = 10
         player["relations"][cc] = round(rel, 1)
         cs["relations"][player_cc] = round(rel, 1)
 
@@ -548,6 +592,8 @@ def build_new_state(world: WorldData, player_cc: str, scenario: str = "world2026
         "date": start.isoformat(),
         "day": 0,
         "epoch_day": base_day,
+        "start_date": start.isoformat(),
+        "scenario_name": {"world2027":"Мир 2027 · прогноз", "world2026":"Современный мир 2026"}.get(scenario,"Мир 2024"),
         "difficulty": difficulty,
         "rules": {
             "historical": True,

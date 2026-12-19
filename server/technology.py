@@ -36,6 +36,26 @@ def catalog() -> dict:
         if (not isinstance(data, dict) or not isinstance(data.get("techs"), dict)
                 or not isinstance(data.get("branches"), list) or not data["techs"]):
             raise ValueError("Файл каталога технологий имеет неверную структуру")
+        from .fleet import DATA
+        # Each variant is a scenario project. Prerequisites are gameplay rules.
+        for nation, kinds in DATA.items():
+            for rows in kinds.values():
+                previous = {}
+                for name, photo, ident in rows:
+                    if not ident:
+                        continue
+                    requires = [previous.get(photo, "defense_1")]
+                    if name in ("Т-80У", "Т-80БВМ", "Т-90М", "Rafale C", "Rafale M"):
+                        requires = ["defense_1"]
+                    if name == "Т-80БВМ":
+                        requires = ["fleet_RU_t80_1"]
+                    if name == "Т-90М":
+                        requires = ["fleet_RU_t90_1"]
+                    data["techs"][ident] = dict(id=ident, nation=nation, name=name,
+                        branch="defense", branch_name="Техника", tier=2, requires=requires,
+                        desc="Освоение модели в игровом сценарии. Открывает заказ на производстве.",
+                        cost=1.2, days=150, specialists=2, science_infra=12, effects={})
+                    previous[photo] = ident
         _CATALOG = data
         _CATALOG_KEY = key
     return _CATALOG
@@ -222,6 +242,8 @@ def catalog_view(state: dict, cc: str) -> dict:
                        "name": (tx(active.get("tech", "")) or {}).get("name", active.get("tech"))}
     rows = []
     for tid, t in catalog()["techs"].items():
+        if t.get("nation", cc) != cc:
+            continue
         if tid in own_res:
             status = "researched"
         elif tid in own_lic:
@@ -255,6 +277,8 @@ def catalog_view(state: dict, cc: str) -> dict:
     # License market: techs the player lacks that some country already knows.
     market = []
     for tid, t in catalog()["techs"].items():
+        if t.get("nation", cc) != cc:
+            continue
         if tid in own:
             continue
         sellers = [{"cc": o, "name": ocs.get("name", o), "gdp_usd": round(float(ocs.get("gdp_usd", 0.0)), 1)}
@@ -298,7 +322,7 @@ def start_research(state: dict, cc: str, tech_id: str, funding: float = 1.0,
     if not isinstance(tech_id, str):
         raise ValueError("tech_id: ожидается строка")
     t = tx(tech_id)
-    if not t:
+    if not t or t.get("nation", cc) != cc:
         raise ValueError("Неизвестная технология")
     if isinstance(funding, bool):
         raise ValueError("funding: ожидается число от 0.5 до 1.5")
@@ -444,7 +468,7 @@ def acquire_license(state: dict, cc: str, tech_id: str, seller: str | None = Non
     if not isinstance(tech_id, str):
         raise ValueError("tech_id: ожидается строка")
     t = tx(tech_id)
-    if not t:
+    if not t or t.get("nation", cc) != cc:
         raise ValueError("Неизвестная технология")
     tech = ensure_country(state, cc)
     if has_tech(state, cc, tech_id):
@@ -534,7 +558,7 @@ def ai_diffusion(state: dict) -> None:
         chance = 0.65 if gdp_pc > 25000 else (0.4 if gdp_pc > 8000 else 0.18)
         if rng.random() > chance:
             continue
-        avail = [tid for tid, t in cat.items() if tid not in own and all(r in own for r in t.get("requires", []))]
+        avail = [tid for tid, t in cat.items() if t.get("nation",cc)==cc and tid not in own and all(r in own for r in t.get("requires", []))]
         if not avail:
             continue
         tid = avail[rng.randrange(len(avail))]

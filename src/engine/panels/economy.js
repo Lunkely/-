@@ -36,9 +36,13 @@ export async function economyPanel() {
     row.append(head);
     const slider = el('input', { type: 'range', min: lim[0], max: lim[1], step: key === 'tax' ? 0.5 : 0.1, value: pending[key] ?? 0, style: { width: '100%', padding: 0 } });
     slider.oninput = () => { pending[key] = Number(slider.value); out.textContent = fmt(slider.value, 2) + '%'; };
+    row.className='budgetLine';
+    const render=()=>{out.textContent=fmt(slider.value,2)+'% · '+money((ui.state.player_country.gdp||0)*slider.value/100,2)};
+    slider.addEventListener('input',render);render();
     row.append(slider);
     controls.append(row);
   }
+  note('Казна и потоки ресурсов — игровые оценки. Ползунки показывают долю ВВП и сумму за год.');
   const applyRow = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
   b.append(applyRow);
   action(applyRow, 'Применить бюджет', async () => {

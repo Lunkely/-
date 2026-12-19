@@ -984,6 +984,247 @@
     "production": 4,
     "growth": 0.1
    }
+  },
+  "energy_alt": {
+   "id": "energy_alt",
+   "branch": "energy",
+   "branch_name": "Энергетика",
+   "tier": 3,
+   "name": "Долговременное хранение энергии",
+   "desc": "Прикладная специализация · Энергетика",
+   "cost": 16,
+   "days": 420,
+   "specialists": 70,
+   "science_infra": 55,
+   "requires": [
+    "energy_2"
+   ],
+   "effects": {
+    "growth": 0.23,
+    "production": 2.6,
+    "power": 3.9,
+    "science": 3.25
+   }
+  },
+  "industry_alt": {
+   "id": "industry_alt",
+   "branch": "industry",
+   "branch_name": "Промышленность",
+   "tier": 3,
+   "name": "Цифровые двойники заводов",
+   "desc": "Прикладная специализация · Промышленность",
+   "cost": 16,
+   "days": 420,
+   "specialists": 60,
+   "science_infra": 50,
+   "requires": [
+    "industry_2"
+   ],
+   "effects": {
+    "production": 3.25,
+    "construction": 3.25,
+    "growth": 0.1
+   }
+  },
+  "transport_alt": {
+   "id": "transport_alt",
+   "branch": "transport",
+   "branch_name": "Транспорт",
+   "tier": 3,
+   "name": "Автоматические грузовые терминалы",
+   "desc": "Прикладная специализация · Транспорт",
+   "cost": 16,
+   "days": 420,
+   "specialists": 55,
+   "science_infra": 48,
+   "requires": [
+    "transport_2"
+   ],
+   "effects": {
+    "infrastructure": 2.6,
+    "ecology": 1.3,
+    "growth": 0.1
+   }
+  },
+  "medicine_alt": {
+   "id": "medicine_alt",
+   "branch": "medicine",
+   "branch_name": "Медицина",
+   "tier": 3,
+   "name": "Персонализированная терапия",
+   "desc": "Прикладная специализация · Медицина",
+   "cost": 16,
+   "days": 420,
+   "specialists": 75,
+   "science_infra": 58,
+   "requires": [
+    "medicine_2"
+   ],
+   "effects": {
+    "life": 1.95,
+    "stability": 1.3,
+    "growth": 0.07
+   }
+  },
+  "it_alt": {
+   "id": "it_alt",
+   "branch": "it",
+   "branch_name": "Информационные технологии",
+   "tier": 3,
+   "name": "Распределённые вычисления",
+   "desc": "Прикладная специализация · Информационные технологии",
+   "cost": 16,
+   "days": 420,
+   "specialists": 70,
+   "science_infra": 55,
+   "requires": [
+    "it_2"
+   ],
+   "effects": {
+    "science": 7.8,
+    "growth": 0.13,
+    "production": 1.3
+   }
+  },
+  "robotics_alt": {
+   "id": "robotics_alt",
+   "branch": "robotics",
+   "branch_name": "Робототехника",
+   "tier": 3,
+   "name": "Совместная робототехника",
+   "desc": "Прикладная специализация · Робототехника",
+   "cost": 16,
+   "days": 420,
+   "specialists": 68,
+   "science_infra": 52,
+   "requires": [
+    "robotics_2"
+   ],
+   "effects": {
+    "production": 3.25,
+    "construction": 1.95,
+    "growth": 0.1
+   }
+  },
+  "agriculture_alt": {
+   "id": "agriculture_alt",
+   "branch": "agriculture",
+   "branch_name": "Сельское хозяйство",
+   "tier": 3,
+   "name": "Точное орошение",
+   "desc": "Прикладная специализация · Сельское хозяйство",
+   "cost": 16,
+   "days": 420,
+   "specialists": 50,
+   "science_infra": 45,
+   "requires": [
+    "agriculture_2"
+   ],
+   "effects": {
+    "growth": 0.1,
+    "ecology": 1.3,
+    "stability": 0.65
+   }
+  },
+  "communications_alt": {
+   "id": "communications_alt",
+   "branch": "communications",
+   "branch_name": "Связь",
+   "tier": 3,
+   "name": "Оптические магистрали",
+   "desc": "Прикладная специализация · Связь",
+   "cost": 16,
+   "days": 420,
+   "specialists": 55,
+   "science_infra": 48,
+   "requires": [
+    "communications_2"
+   ],
+   "effects": {
+    "science": 4.55,
+    "stability": 0.65,
+    "growth": 0.07
+   }
+  },
+  "space_alt": {
+   "id": "space_alt",
+   "branch": "space",
+   "branch_name": "Космические исследования",
+   "tier": 3,
+   "name": "Мониторинг Земли",
+   "desc": "Прикладная специализация · Космические исследования",
+   "cost": 16,
+   "days": 420,
+   "specialists": 90,
+   "science_infra": 62,
+   "requires": [
+    "space_2"
+   ],
+   "effects": {
+    "science": 6.5,
+    "growth": 0.1,
+    "stability": 1.3
+   }
+  },
+  "ecology_alt": {
+   "id": "ecology_alt",
+   "branch": "ecology",
+   "branch_name": "Экология",
+   "tier": 3,
+   "name": "Замкнутый цикл воды",
+   "desc": "Прикладная специализация · Экология",
+   "cost": 16,
+   "days": 420,
+   "specialists": 48,
+   "science_infra": 44,
+   "requires": [
+    "ecology_2"
+   ],
+   "effects": {
+    "ecology": 3.25,
+    "production": 1.3,
+    "construction": 1.3
+   }
+  },
+  "materials_alt": {
+   "id": "materials_alt",
+   "branch": "materials",
+   "branch_name": "Материаловедение",
+   "tier": 3,
+   "name": "Переработка композитов",
+   "desc": "Прикладная специализация · Материаловедение",
+   "cost": 16,
+   "days": 420,
+   "specialists": 62,
+   "science_infra": 52,
+   "requires": [
+    "materials_2"
+   ],
+   "effects": {
+    "production": 2.6,
+    "construction": 2.6,
+    "growth": 0.1
+   }
+  },
+  "defense_alt": {
+   "id": "defense_alt",
+   "branch": "defense",
+   "branch_name": "Оборонные технологии",
+   "tier": 3,
+   "name": "Унификация парка",
+   "desc": "Прикладная специализация · Оборонные технологии",
+   "cost": 16,
+   "days": 420,
+   "specialists": 55,
+   "science_infra": 48,
+   "requires": [
+    "defense_2"
+   ],
+   "effects": {
+    "stability": 1.3,
+    "production": 1.95,
+    "growth": 0.03
+   }
   }
  }
 }

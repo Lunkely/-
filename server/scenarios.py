@@ -21,7 +21,7 @@ from .validation import SCRIPTED_EVENT_EFFECTS as EVENT_EFFECTS
 
 FORMAT = "meridian-scenario"
 VERSION = 1
-BUILTIN_IDS = ("world2026", "world2024")
+BUILTIN_IDS = ("world2026", "world2024", "world2027")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,47}$")
 CC_RE = re.compile(r"^[A-Z]{2,6}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -62,6 +62,9 @@ def builtin_meta() -> list[dict]:
         {"id": "world2026", "name": "Современный мир 2026", "start_date": "2026-01-01",
          "description": "Базовый сценарий. Свежие доступные оценки; год источника указан в досье.",
          "base": "world2026", "custom": False},
+        {"id": "world2027", "name": "Мир 2027 · прогноз", "start_date": "2027-01-01",
+         "description": "Прогнозы МВФ, где доступны. Региональные показатели, запасы и казна моделируются.",
+         "base": "world2027", "custom": False},
         {"id": "world2024", "name": "Мир 2024 (совместимость v0.11)", "start_date": "2024-06-01",
          "description": "Классический сценарий для совместимости со старыми сохранениями.",
          "base": "world2024", "custom": False},

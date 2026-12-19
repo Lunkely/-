@@ -102,7 +102,7 @@ function chromePath() {
   await step('редактор сценариев: шаблон, проверка, правка JSON, экспорт и импорт', async () => {
     await page.locator('.mm-nav button').filter({ hasText: /^Сценарии$/ }).click();
     await page.waitForSelector('#scenarioJson');
-    assert.strictEqual(await page.locator('.mm-scen-row').count(), 2);
+    assert.strictEqual(await page.locator('.mm-scen-row').count(), 3);
     assert.strictEqual(await page.locator('.mm-scen-badge.custom').count(), 0);
 
     await page.locator('#scenTemplateBtn').click();
@@ -131,7 +131,7 @@ function chromePath() {
 
     await page.locator('#scenSaveBtn').click();
     await page.waitForFunction(() => /Сохранён|сохранён/.test(document.getElementById('scenarioResult').innerText), null, { timeout: 10000 });
-    await page.waitForFunction(() => document.querySelectorAll('.mm-scen-row').length === 3);
+    await page.waitForFunction(() => document.querySelectorAll('.mm-scen-row').length === 4);
     const savedRow = page.locator('.mm-scen-row', { hasText: 'Холодный мир 2030 (UI)' });
     assert.strictEqual(await savedRow.count(), 1);
     assert((await savedRow.innerText()).includes('мой'));
@@ -176,7 +176,7 @@ function chromePath() {
     const impRow = page.locator('.mm-scen-row', { hasText: 'Импорт UI' });
     await impRow.locator('button', { hasText: 'Удалить' }).click();
     await page.waitForFunction(() => ![...document.querySelectorAll('.mm-scen-row')].some(r => r.innerText.includes('Импорт UI')), null, { timeout: 10000 });
-    assert.strictEqual(await page.locator('.mm-scen-row').count(), 3);
+    assert.strictEqual(await page.locator('.mm-scen-row').count(), 4);
   });
 
   await step('пользовательский сценарий: новая страна, флаг, дата старта и лицензия', async () => {
@@ -269,14 +269,14 @@ function chromePath() {
     await page.waitForSelector('#techBranch');
     assert((await page.locator('section h2').innerText()).includes('Наука и технологии'));
     assert.strictEqual(await page.locator('#techBranch option').count(), 13);
-    assert.strictEqual(await page.locator('section button[data-tech-id]').count(), 48);
+    assert.strictEqual(await page.locator('section button[data-tech-id]').count(), 60);
     assert((await page.locator('section button[data-tech-id][data-status="available"]').count()) >= 1);
     assert((await page.locator('section').innerText()).includes('Действующие бонусы'));
 
     await page.locator('#techBranch').selectOption('energy');
-    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 4, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 5, null, { timeout: 10000 });
     await page.locator('#techBranch').selectOption('all');
-    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 48, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 60, null, { timeout: 10000 });
 
     const firstAvail = page.locator('section button[data-tech-id][data-status="available"]').first();
     const techId = await firstAvail.getAttribute('data-tech-id');

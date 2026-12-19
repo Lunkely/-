@@ -110,25 +110,17 @@ def seed_initial_game(state: dict, world) -> None:
     player = state["player"]
     p = state["countries"][player]
 
-    # Initial formations near the capital (scenario units).
+    from .fleet import DATA
     lon, lat = capital_coords(world, player)
-    base_units = [
-        ("infantry", "Пехотная группа"),
-        ("tank", "Танковый взвод"),
-        ("apc", "Отделение бронемашин"),
-    ]
-    for kind, name in base_units:
-        state["units"].append({
-            "id": next_id(state, "u"),
-            "kind": kind,
-            "name": name,
-            "lon": round(lon + (len(state["units"]) * 0.35), 4),
-            "lat": round(lat + (len(state["units"]) * 0.18), 4),
-            "country": player,
-            "hp": 100,
-            "status": "ready",
-            "goal": None,
-        })
+    roster = [(kind, name, photo) for kind, models in DATA.get(player, {}).items()
+              for name, photo, req in models if not req]
+    if not roster and player not in DATA:
+        roster = [("infantry", "Территориальная группа", None)]
+    towns = world.places_by_cc.get(player, [])
+    for i, (kind, name, photo) in enumerate(roster):
+        x, y = towns[i % len(towns)][1:3] if towns else (lon, lat)
+        state["units"].append(dict(id=next_id(state, "u"), kind=kind, name=name, photo=photo,
+            model=name, lon=x, lat=y, country=player, hp=100, status="ready", goal=None))
 
     # Existing industrial sites (open list of Volkswagen Group factories for DE).
     if player == "DE":
@@ -191,7 +183,7 @@ def seed_initial_game(state: dict, world) -> None:
     # Player country announced in news.
     add_news(
         state,
-        f"Сценарий «{ 'Современный мир 2026' if state['scenario'] == 'world2026' else 'Мир 2024' }»: {p['name']}",
+        f"Сценарий «{state.get('scenario_name', state['scenario'])}»: {p['name']}",
         f"Под управлением игрока — {p['name']}. Столица: {p['capital']}. Данные сценария: {p['gdp_year']}.",
         "Моя страна", 3, player, lon, lat,
     )

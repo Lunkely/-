@@ -302,12 +302,20 @@ def options() -> dict:
 
 
 @app.get("/api/countries")
-async def countries() -> dict:
+async def countries(scenario: str = "") -> dict:
+    from .world import FORECAST
     """Country catalog for the new-game screen, derived from the authoritative world data."""
     coords = _load_coords()
     out = {}
     for cc in world.countries:
         p = world.profile(cc)
+        if scenario == "world2027":
+            f = FORECAST.get(cc,{})
+            if f.get("LP",0)>0:
+                p.update(population=round(f["LP"]*1e6), population_year=2027)
+            if f.get("NGDPD",0)>0:
+                p.update(gdp_usd=f["NGDPD"], gdp_year=2027)
+            p.update(gdp_per_capita=p["gdp_usd"]*1e9/max(1,p["population"]),debt_pct=f.get("GGXWDG_NGDP", p["debt_pct"]),inflation=f.get("PCPIPCH",p["inflation"]))
         lon, lat = coords.get(cc, (None, None))
         out[cc] = {
             "cc": cc,

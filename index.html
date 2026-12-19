@@ -54,6 +54,16 @@ section .picked{box-shadow:inset 0 0 0 2px #ffd558;background:#37494d}
 section button{white-space:normal}#countryFilter{width:185px;margin-left:12px!important}
 #period{display:grid;gap:9px}#period input,#period select{color-scheme:dark;min-width:0}#period option{background:#152330;color:white}.quick,.split{display:flex;gap:6px}.quick button,.split>*{flex:1;text-align:center}output{display:block;color:#b3ede1;padding:10px;background:#29575560;border-radius:9px}#goTime{text-align:center}button:disabled{opacity:.5;cursor:default}section{scrollbar-width:thin}#goTime:not(:disabled){background:#327484}
 .stat{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid #ffffff10;padding:4px 0}.stat b{text-align:right;color:#aee0d6}progress{width:100%;accent-color:#73b6b0;height:6px}.countryList{display:grid;gap:5px}aside{gap:6px}section{overflow-anchor:none}.drill{position:absolute;top:40%;left:40%;background:#10212ce8;border-radius:14px;padding:18px;width:290px;overflow:hidden}.drill div{font-size:24px;color:#ffe380;animation:flight 2.4s both}@keyframes flight{0%{transform:translate(0,10px)}50%{transform:translate(120px,-10px)}100%{transform:translate(270px,10px);opacity:.1}}
+section:has(#techBranch){width:min(940px,94vw)!important;max-width:94vw!important}
+.researchLane{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));gap:0 22px;flex:none;overflow:auto;padding:5px;background:radial-gradient(#42616c55 1px,transparent 1px) 0 0/14px 14px}
+.researchLane button{position:relative;border-radius:9px;padding:11px;background:#20323f;border-left:3px solid #728797;white-space:normal}
+.researchLane button:not(:first-child):before{content:"→";position:absolute;left:-22px;top:35%;color:#79c7bc}
+.researchLane button[data-status=available]{border-color:#ebba67;background:#393532}
+.researchLane button:is([data-status=licensed],[data-status=researched]){background:#183d3d;border-color:#6fdbbc}
+.researchLane small{display:block;margin-top:5px}
+section input[type=range]{accent-color:#65d5ba;cursor:pointer;height:16px;border:none}
+section .budgetLine{padding:8px 11px;border-radius:10px;background:#253947}
+#countryList button:hover,section button[data-build-type]:hover,.researchLane button:hover{background:#305358}
 </style><div id="message" hidden></div>
 <div id="earth"></div><dialog id="museum">
 <header><h2>Военный фотоархив</h2><input id="countryFilter" placeholder="Страна или код" oninput="browse()"><input id="queryModel" placeholder="Поиск по всему каталогу"><button aria-label="Закрыть" onclick="dialog.close()">×</button></header>
@@ -257,7 +267,7 @@ const canBuild=k=>catalog[k]&&catalog[k][1]!=='Пехота'
 const localKeys=()=>[...new Set([...(regions[s.playerCountry]?.[1]||regions.DE[1]),...s.licenses])]
 const imgCache={}
 function icon(k){
- if(!imgCache[k]){let p=new Image();p.onload=redraw;p.src='photos/'+k+'.jpg';imgCache[k]=p}
+ if(!imgCache[k]){let p=new Image();p.onload=redraw;p.src=k.startsWith('generic_')?'src/unit.svg':'photos/'+k+'.jpg';imgCache[k]=p}
  return imgCache[k]
 }
 let selected=new Set(),hits=[],press,openIds=[],noticeTimer
@@ -334,6 +344,7 @@ map.onpointerup=e=>{
  if(e.button!==0)return
  drag=null;redraw()
  if(!press||Math.hypot(press[0]-e.clientX,press[1]-e.clientY)>5)return
+ if(window.MERIDIAN?.ui?.pickCountry || window.MERIDIAN?.ui?.buildType){locate(e);return}
  let h=hitAt(e)
  if(!h){if(!e.shiftKey){selected.clear();locate(e)}return}
  if(h.enemy){toast('Учебный противник · выберите отряд и нажмите правой кнопкой по красной точке');return}
@@ -421,15 +432,32 @@ async function loadRegions(){
 const latOf=y=>Math.atan(Math.sinh((.5-y/N)*2*Math.PI))/rad
 const testCtx=document.createElement('canvas').getContext('2d')
 function zoneAt(x,y){let a=px(x),b=py(y);return zones.find(v=>v.l<=a&&v.r>=a&&v.t<=b&&v.b>=b&&testCtx.isPointInPath(v.p,a,b))}
+let railBuckets=[];
+function indexRails(){
+ const cells=new Map();
+ for(const r of rails){
+  const key=Math.floor(r.l/N*128)+256*Math.floor(r.t/N*128);
+  if(!cells.has(key))cells.set(key,{l:r.l,r:r.r,t:r.t,b:r.b,lines:[]});
+  const g=cells.get(key);g.lines.push(r);
+  g.l=Math.min(g.l,r.l);g.r=Math.max(g.r,r.r);g.b=Math.max(g.b,r.b);g.t=Math.min(g.t,r.t);
+ }
+ railBuckets=[...cells.values()];
+}
 function infrastructure(visible,k){
  if(Z<5)return
  c.save();c.lineWidth=.85/k;c.strokeStyle='#1a2b38';c.globalAlpha=fade(5,7)*.4;c.setLineDash([4/k,4/k])
  for(let z of zones)if(visible(z))c.stroke(z.p)
  c.setLineDash([])
+ for(const z of zones)if(z.cc==='UA'&&visible(z)&&['Донецкая область','Луганская область','Херсонская область','Запорожская область'].includes(z.name)){
+  c.save();c.globalAlpha=.86;c.strokeStyle='#ffb572';c.setLineDash([3/k,4/k]);c.lineWidth=1.8/k;c.stroke(z.p);c.restore()
+ }
+ for(const z of zones)if(visible(z)&&['Автономная Республика Крым','Севастополь'].includes(z.name)){
+  c.save();c.globalAlpha=.9;c.strokeStyle='#f9e8ab';c.setLineDash([5/k,3/k]);c.lineWidth=2/k;c.stroke(z.p);c.restore()
+ }
  if(regionChoice){c.fillStyle='#ffdb71';c.globalAlpha=.22;c.fill(regionChoice.p);c.globalAlpha=.92;c.strokeStyle='#dda32b';c.lineWidth=2/k;c.stroke(regionChoice.p)}
  if(Z>6){
  c.strokeStyle='#121617';c.lineWidth=(.88+fade(9,13)*.65)/k;c.globalAlpha=.82*fade(6,8)
- for(let r of rails)if(visible(r))c.stroke(r.p)
+ if(!railBuckets.length && rails.length)indexRails();for(const group of railBuckets)if(visible(group))for(let r of group.lines)if(visible(r))c.stroke(r.p)
  }
  c.restore()
 }

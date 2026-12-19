@@ -347,8 +347,12 @@ function regionPanel(zone, lon, lat) {
   M.regionChoice = zone;
   try { M.redraw?.(); } catch { /* ignore */ }
   const b = panelHead(region?.name || zone.name || 'Регион', `${playerCountry()?.name || st.player} · ${zone.cc || ''}`);
+  if(['Донецкая область','Луганская область','Херсонская область','Запорожская область'].includes(zone.name))note('Пунктир · регион Украины с оккупированными территориями. Контур обозначает область целиком, без линии фронта.');
+  if(['Автономная Республика Крым','Севастополь'].includes(zone.name))note('Крым · международно признанная территория Украины. Фактический контроль России с 2014 г.');
   if (region) {
-    if (region.population != null) stat('Население', `${fmt(region.population / 1e6, 2)} млн чел.` + (region.capital ? ` · центр ${region.capital}` : ''));
+    if(region.name==='Брянская область')stat('Брянск · город, 2025','372 123 чел.');
+    else if(region.cities?.length)stat(region.cities[0][0]+' · город, справочно',fmt(region.cities[0][1],0));
+    if (region.population != null) stat('Регион · оценка', `${fmt(region.population / 1e6, 2)} млн чел.` + (region.capital ? ` · центр ${region.capital}` : ''));
     if (region.gdp != null) stat('ВРП', `${money(region.gdp, 1)}${region.gdp_share != null ? ' · ' + fmt(region.gdp_share * 100, 1) + '% страны' : ''}`);
     if (region.unemployment != null || region.life != null) stat('Безработица / жизнь', `${fmt(region.unemployment, 1)}% · ${fmt(region.life, 1)}`);
     if (region.mood != null || region.stability != null) stat('Настроение / образование', `${fmt(region.mood ?? region.stability, 0)}% · ${fmt(region.education, 0)}`);

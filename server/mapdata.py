@@ -40,13 +40,13 @@ LAYER_DEFS: list[dict[str, Any]] = [
     {"id": "economy", "name": "Экономика", "short": "Экономика",
      "desc": "Размер экономики страны (ВВП)", "unit": "млрд $", "kind": "numeric", "scale": "log"},
     {"id": "gdp_regions", "name": "ВВП регионов", "short": "ВВП регионов",
-     "desc": "Валовой продукт региона в национальной валюте", "unit": "млрд", "kind": "numeric", "scale": "log"},
+     "desc": "Оценка ВРП в общей валюте", "unit": "млрд $", "kind": "numeric", "scale": "log"},
     {"id": "quality", "name": "Уровень жизни", "short": "Уровень жизни",
      "desc": "Продолжительность жизни, образование и медицина", "unit": "0–100", "kind": "numeric", "scale": "linear"},
     {"id": "industry", "name": "Промышленность", "short": "Промышленность",
      "desc": "Промышленный потенциал региона", "unit": "0–100", "kind": "numeric", "scale": "linear"},
     {"id": "resources", "name": "Ресурсы", "short": "Ресурсы",
-     "desc": "Обеспеченность природными ресурсами", "unit": "0–100", "kind": "numeric", "scale": "log"},
+     "desc": "Индекс складских запасов и производства страны · модель", "unit": "0–100", "kind": "numeric", "scale": "log"},
     {"id": "power", "name": "Электроэнергия", "short": "Электроэнергия",
      "desc": "Энергообеспеченность региона", "unit": "0–100", "kind": "numeric", "scale": "linear"},
     {"id": "transport", "name": "Транспорт", "short": "Транспорт",
@@ -239,13 +239,12 @@ def build_map_data(state: dict, world) -> dict:
             base_res = 100.0 * (raw_res.get(cc, rmin) - rmin) / (rmax - rmin)
         else:
             base_res = 50.0
-        jitter = (_hash01(f"res:{zi}") - 0.5) * 18.0
-        res_score = max(0.0, min(100.0, base_res + jitter))
+        res_score = base_res
         zones_out[zi] = [
             cc,
             _r(region.get("population", 0.0), 1),
             _r(region.get("area_km2", 0.0), 1),
-            _r(region.get("gdp", 0.0), 3),
+            _r(region.get("gdp", 0.0)/(countries_state[cc].get("fx") or 1), 3),
             _r(region.get("life", 0.0), 1),
             _r(region.get("education", 0.0), 1),
             _r(region.get("healthcare", 0.0), 1),

@@ -18,7 +18,7 @@ from .validation import ensure_compatible_snapshot, validate_state
 from .world import WorldData, build_new_state
 from . import scenarios as scenario_system
 
-VALID_SCENARIOS = ("world2026", "world2024")
+VALID_SCENARIOS = ("world2026", "world2024", "world2027")
 _PLAYER_RE = re.compile(r"^[A-Z]{2,6}$")
 _MAX_NAME = 160
 _log = logging.getLogger("meridian.game")

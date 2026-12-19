@@ -2,6 +2,7 @@
 import { M, get, toast } from './api.js';
 
 export const EPOCHS = {
+  world2027: Date.UTC(2027,0,1),
   world2026: Date.UTC(2026, 0, 1),
   world2024: Date.UTC(2024, 5, 1),
 };
@@ -181,26 +182,12 @@ export const KIND_TYPE = {
   infantry: 'Пехота', tank: 'Танки', apc: 'Бронемашины', artillery: 'Артиллерия и ПВО',
   aircraft: 'Самолёты', helicopter: 'Вертолёты', missile: 'Артиллерия и ПВО', ship: 'Бронемашины',
 };
-const PHOTO_CACHE = new Map();
-
 export function photoKey(kind) {
-  if (PHOTO_CACHE.has(kind)) return PHOTO_CACHE.get(kind);
-  const type = KIND_TYPE[kind] || 'Пехота';
-  const cat = M.catalog || {};
-  const preferred = {
-    infantry: ['german', 'us', 'fr', 'ukinf'],
-    tank: ['leo', 'abr', 't72'],
-    apc: ['mard', 'brad', 'bmp'],
-    artillery: ['pz', 'm109', 'm270'],
-    aircraft: ['euro', 'f16', 'raf'],
-    helicopter: ['nh', 'apache', 'mi8'],
-    missile: ['m270', 'patriot', 'pz'],
-    ship: ['mard', 'bmp'],
-  }[kind] || [];
-  let key = preferred.find(k => cat[k] && cat[k][1] === type);
-  if (!key) key = Object.keys(cat).find(k => cat[k] && cat[k][1] === type);
-  key = key || 'german';
-  PHOTO_CACHE.set(kind, key);
+  const item=ui.state?.production?.items?.find(it=>it.recipe===kind);
+  const local=item?.variants?.[0]?.photo;
+  if(local)return local;
+  const key='generic_'+kind;
+  if(!M.catalog[key])Object.defineProperty(M.catalog,key,{value:[KIND_LABEL[kind]||kind,KIND_TYPE[kind]||'Пехота']});
   return key;
 }
 
@@ -249,7 +236,7 @@ export function syncInline(st) {
     }));
   s.forces = (st?.units || []).map(u => ({
     id: u.id,
-    k: photoKey(u.kind),
+    k: u.photo || photoKey(u.kind),
     kind: u.kind,
     x: Number(u.lon),
     y: Number(u.lat),

@@ -71,6 +71,8 @@ def relation_reasons(state: dict, a: str, b: str) -> list[str]:
     ca = state["countries"].get(a, {})
     reasons = []
     r = _rel(state, a, b)
+    if {a,b} == {"RU","UA"}:
+        reasons.append("Полномасштабное вторжение России в Украину в 2022 году · стартовые отношения 1/100")
     if r >= 60:
         reasons.append("Исторически добрососедские отношения и общие интересы")
     elif r <= 35:
@@ -469,6 +471,8 @@ def country_dossier(state: dict, cc: str) -> dict:
 
     detail = world.country_detail(cc)
     detail.update({
+        "population_year": cs.get("population_year"), "gdp_year": cs.get("gdp_year"),
+        "gdp_per_capita": cs.get("gdp_per_capita"),
         "government": cs.get("government"),
         "gov_support": round(cs.get("gov_support", 0), 1),
         "stability": round(cs.get("stability", 0), 1),

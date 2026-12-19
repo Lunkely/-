@@ -1,0 +1,3998 @@
+{
+ "DE": {
+  "infantry": [
+   [
+    "Мотопехота Бундесвера",
+    "german",
+    ""
+   ],
+   [
+    "Горные егеря",
+    "mount",
+    ""
+   ],
+   [
+    "Стройбат · Dachs",
+    "engine",
+    ""
+   ],
+   [
+    "Операторы FPV · условное фото",
+    "uav",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ],
+   [
+    "Leopard 1",
+    "l1",
+    ""
+   ],
+   [
+    "Leopard 2A4",
+    "leo",
+    "fleet_DE_leo_1"
+   ],
+   [
+    "Leopard 2A5",
+    "leo",
+    "fleet_DE_leo_2"
+   ],
+   [
+    "Leopard 2A6",
+    "leo",
+    "fleet_DE_leo_3"
+   ],
+   [
+    "Leopard 2A7V",
+    "leo",
+    "fleet_DE_leo_4"
+   ],
+   [
+    "Leopard 2A8",
+    "leo",
+    "fleet_DE_leo_5"
+   ]
+  ],
+  "apc": [
+   [
+    "Puma",
+    "puma",
+    ""
+   ],
+   [
+    "Marder",
+    "mard",
+    ""
+   ],
+   [
+    "Boxer",
+    "box",
+    ""
+   ],
+   [
+    "Eagle",
+    "eag",
+    ""
+   ],
+   [
+    "Dingo 2",
+    "dingo",
+    ""
+   ],
+   [
+    "Fuchs",
+    "fuchs",
+    ""
+   ],
+   [
+    "Fennek",
+    "fen",
+    ""
+   ],
+   [
+    "Wiesel",
+    "wiesel",
+    ""
+   ],
+   [
+    "Marder 1A3",
+    "mard",
+    "fleet_DE_mard_1"
+   ],
+   [
+    "Marder 1A5",
+    "mard",
+    "fleet_DE_mard_2"
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ],
+   [
+    "Gepard",
+    "pzh",
+    ""
+   ],
+   [
+    "M270 / MARS",
+    "m270",
+    ""
+   ],
+   [
+    "Patriot",
+    "patriot",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Eurofighter Typhoon",
+    "euro",
+    ""
+   ],
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ],
+   [
+    "Tornado",
+    "torn",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "NH90",
+    "nh",
+    ""
+   ],
+   [
+    "Tiger",
+    "tig",
+    ""
+   ],
+   [
+    "H145M",
+    "h145",
+    ""
+   ],
+   [
+    "CH-53G",
+    "ch53",
+    ""
+   ]
+  ]
+ },
+ "AT": {
+  "infantry": [
+   [
+    "Почётный караул",
+    "at",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Eagle",
+    "eag",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Eurofighter Typhoon",
+    "euro",
+    ""
+   ],
+   [
+    "Pilatus PC-7",
+    "pc",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "AL": {
+  "infantry": [
+   [
+    "Коммандос",
+    "al",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ],
+   [
+    "H145M",
+    "h145",
+    ""
+   ]
+  ]
+ },
+ "AD": {},
+ "AM": {
+  "infantry": [
+   [
+    "Пехота · Армения",
+    "am",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "AZ": {
+  "infantry": [
+   [
+    "Пехота · Азербайджан",
+    "az",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Т-90",
+    "t90",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "BY": {
+  "infantry": [
+   [
+    "Силы специальных операций",
+    "by",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "BE": {
+  "infantry": [
+   [
+    "Гренадеры",
+    "be",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Piranha",
+    "pir",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "NH90",
+    "nh",
+    ""
+   ]
+  ]
+ },
+ "BG": {
+  "infantry": [
+   [
+    "Пехота · Болгария",
+    "bg",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "BA": {
+  "infantry": [
+   [
+    "Пехота · Босния и Герцеговина",
+    "ba",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M60",
+    "m60",
+    ""
+   ],
+   [
+    "M-84",
+    "m84",
+    ""
+   ],
+   [
+    "Т-55",
+    "t55",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "VA": {
+  "infantry": [
+   [
+    "Швейцарская гвардия",
+    "guard",
+    ""
+   ]
+  ]
+ },
+ "GB": {
+  "infantry": [
+   [
+    "Парашютный полк",
+    "ukinf",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Challenger 2",
+    "ch",
+    ""
+   ],
+   [
+    "Challenger 2 TES",
+    "ch",
+    "fleet_GB_ch_1"
+   ],
+   [
+    "Challenger 2 CLIP",
+    "ch",
+    "fleet_GB_ch_2"
+   ],
+   [
+    "Challenger 2 LEP",
+    "ch",
+    "fleet_GB_ch_3"
+   ]
+  ],
+  "aircraft": [
+   [
+    "Eurofighter Typhoon",
+    "euro",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ],
+   [
+    "F-35B",
+    "f35",
+    "fleet_GB_f35_1"
+   ],
+   [
+    "Typhoon F.2",
+    "euro",
+    "fleet_GB_euro_1"
+   ],
+   [
+    "Typhoon T.1",
+    "euro",
+    "fleet_GB_euro_2"
+   ],
+   [
+    "Typhoon FGR.4",
+    "euro",
+    "fleet_GB_euro_3"
+   ],
+   [
+    "Typhoon T.3",
+    "euro",
+    "fleet_GB_euro_4"
+   ],
+   [
+    "Atlas C.1",
+    "a400",
+    "fleet_GB_a400_1"
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "Apache AH1",
+    "apache",
+    "fleet_GB_apache_1"
+   ],
+   [
+    "AH-64E",
+    "apache",
+    "fleet_GB_apache_2"
+   ]
+  ]
+ },
+ "HU": {
+  "infantry": [
+   [
+    "Пехота · Венгрия",
+    "hu",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ],
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "JAS 39 Gripen",
+    "grip",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "H145M",
+    "h145",
+    ""
+   ]
+  ]
+ },
+ "GR": {
+  "infantry": [
+   [
+    "Эвзоны",
+    "gr",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ],
+   [
+    "Leopard 1",
+    "l1",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "Mirage 2000",
+    "mir",
+    ""
+   ],
+   [
+    "Rafale",
+    "raf",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "NH90",
+    "nh",
+    ""
+   ]
+  ]
+ },
+ "GE": {
+  "infantry": [
+   [
+    "Пехота · Грузия",
+    "georgia",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ],
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "DK": {
+  "infantry": [
+   [
+    "Пехота · Дания",
+    "dk",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ],
+   [
+    "Piranha",
+    "pir",
+    ""
+   ],
+   [
+    "Eagle",
+    "eag",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ]
+ },
+ "IE": {
+  "infantry": [
+   [
+    "Пехота",
+    "ie",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Piranha",
+    "pir",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AW139",
+    "aw",
+    ""
+   ]
+  ]
+ },
+ "IS": {
+  "aircraft": [
+   [
+    "DHC-8 · Береговая охрана",
+    "isl",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AS332 Super Puma",
+    "hk",
+    ""
+   ]
+  ]
+ },
+ "ES": {
+  "infantry": [
+   [
+    "Испанский легион",
+    "es",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Eurofighter Typhoon",
+    "euro",
+    ""
+   ],
+   [
+    "F/A-18 Hornet",
+    "f18",
+    ""
+   ],
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Tiger",
+    "tig",
+    ""
+   ],
+   [
+    "NH90",
+    "nh",
+    ""
+   ]
+  ]
+ },
+ "IT": {
+  "infantry": [
+   [
+    "Альпийские стрелки",
+    "it",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "C1 Ariete",
+    "ari",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Eurofighter Typhoon",
+    "euro",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "NH90",
+    "nh",
+    ""
+   ],
+   [
+    "AW139",
+    "aw",
+    ""
+   ]
+  ]
+ },
+ "KZ": {
+  "infantry": [
+   [
+    "Аэромобильные войска",
+    "kz",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Су-27",
+    "su",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "CY": {
+  "infantry": [
+   [
+    "Национальная гвардия",
+    "cy",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-80",
+    "t80",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "H145M",
+    "h145",
+    ""
+   ],
+   [
+    "AW139",
+    "aw",
+    ""
+   ]
+  ]
+ },
+ "XK": {
+  "infantry": [
+   [
+    "Силы безопасности",
+    "kos",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ]
+ },
+ "LV": {
+  "infantry": [
+   [
+    "Пехота · Латвия",
+    "lv",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Patria AMV",
+    "pat",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "LT": {
+  "infantry": [
+   [
+    "Добровольческие силы",
+    "lt",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Boxer",
+    "box",
+    ""
+   ],
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "L-39 Albatros",
+    "l39",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "LI": {},
+ "LU": {
+  "infantry": [
+   [
+    "Пехота · Люксембург",
+    "lu",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "H145M",
+    "h145",
+    ""
+   ]
+  ]
+ },
+ "MT": {
+  "infantry": [
+   [
+    "Морское подразделение",
+    "mt",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AW139",
+    "aw",
+    ""
+   ]
+  ]
+ },
+ "MD": {
+  "infantry": [
+   [
+    "Пехота · Молдова",
+    "md",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "MC": {
+  "infantry": [
+   [
+    "Карабинеры князя",
+    "mon",
+    ""
+   ]
+  ]
+ },
+ "NL": {
+  "infantry": [
+   [
+    "Морская пехота",
+    "nl",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ],
+   [
+    "Boxer",
+    "box",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "NH90",
+    "nh",
+    ""
+   ],
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ]
+  ]
+ },
+ "NO": {
+  "infantry": [
+   [
+    "Пехота · Норвегия",
+    "no",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "K9 Thunder",
+    "k9",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Bell 412",
+    "bell",
+    ""
+   ]
+  ]
+ },
+ "PL": {
+  "infantry": [
+   [
+    "Пехота · Польша",
+    "pl",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ],
+   [
+    "M1 Abrams",
+    "abr",
+    ""
+   ],
+   [
+    "K2 Black Panther",
+    "k2",
+    ""
+   ],
+   [
+    "Leopard 2A4",
+    "leo",
+    "fleet_PL_leo_1"
+   ],
+   [
+    "Leopard 2A5",
+    "leo",
+    "fleet_PL_leo_2"
+   ],
+   [
+    "Leopard 2PL",
+    "leo",
+    "fleet_PL_leo_3"
+   ],
+   [
+    "M1A1 FEP",
+    "abr",
+    "fleet_PL_abr_1"
+   ],
+   [
+    "M1A2 SEP v3",
+    "abr",
+    "fleet_PL_abr_2"
+   ],
+   [
+    "K2GF",
+    "k2",
+    "fleet_PL_k2_1"
+   ],
+   [
+    "K2PL",
+    "k2",
+    "fleet_PL_k2_2"
+   ]
+  ],
+  "apc": [
+   [
+    "Patria AMV",
+    "pat",
+    ""
+   ],
+   [
+    "Rosomak",
+    "pat",
+    "fleet_PL_pat_1"
+   ],
+   [
+    "Rosomak M1",
+    "pat",
+    "fleet_PL_pat_2"
+   ]
+  ],
+  "artillery": [
+   [
+    "K9 Thunder",
+    "k9",
+    ""
+   ],
+   [
+    "M142 HIMARS",
+    "him",
+    ""
+   ],
+   [
+    "K9A1",
+    "k9",
+    "fleet_PL_k9_1"
+   ],
+   [
+    "K9PL",
+    "k9",
+    "fleet_PL_k9_2"
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ],
+   [
+    "F-16C Block 52+",
+    "f16",
+    "fleet_PL_f16_1"
+   ],
+   [
+    "F-16D Block 52+",
+    "f16",
+    "fleet_PL_f16_2"
+   ],
+   [
+    "C-130E",
+    "c130",
+    "fleet_PL_c130_1"
+   ],
+   [
+    "C-130H",
+    "c130",
+    "fleet_PL_c130_2"
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ],
+   [
+    "Ми-24Д",
+    "mi24",
+    "fleet_PL_mi24_1"
+   ],
+   [
+    "Ми-24В",
+    "mi24",
+    "fleet_PL_mi24_2"
+   ]
+  ]
+ },
+ "PT": {
+  "infantry": [
+   [
+    "Пехота",
+    "pt",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ]
+ },
+ "RU": {
+  "infantry": [
+   [
+    "Десантники",
+    "ru",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Т-80",
+    "t80",
+    ""
+   ],
+   [
+    "Т-90",
+    "t90",
+    ""
+   ],
+   [
+    "Т-72Б",
+    "t72",
+    "fleet_RU_t72_1"
+   ],
+   [
+    "Т-72Б3",
+    "t72",
+    "fleet_RU_t72_2"
+   ],
+   [
+    "Т-72Б3М",
+    "t72",
+    "fleet_RU_t72_3"
+   ],
+   [
+    "Т-90А",
+    "t90",
+    "fleet_RU_t90_1"
+   ],
+   [
+    "Т-90М",
+    "t90",
+    "fleet_RU_t90_2"
+   ],
+   [
+    "Т-80БВ",
+    "t80",
+    "fleet_RU_t80_1"
+   ],
+   [
+    "Т-80У",
+    "t80",
+    "fleet_RU_t80_2"
+   ],
+   [
+    "Т-80БВМ",
+    "t80",
+    "fleet_RU_t80_3"
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ],
+   [
+    "БМП-2М",
+    "bmp",
+    "fleet_RU_bmp_1"
+   ],
+   [
+    "БТР-82А",
+    "btr",
+    "fleet_RU_btr_1"
+   ]
+  ],
+  "aircraft": [
+   [
+    "Су-27",
+    "su",
+    ""
+   ],
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ],
+   [
+    "Су-35",
+    "su35",
+    ""
+   ],
+   [
+    "Су-57",
+    "su57",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ],
+   [
+    "Су-30СМ",
+    "su30",
+    "fleet_RU_su30_1"
+   ],
+   [
+    "Су-30СМ2",
+    "su30",
+    "fleet_RU_su30_2"
+   ],
+   [
+    "Су-25СМ",
+    "su25",
+    "fleet_RU_su25_1"
+   ],
+   [
+    "Су-35С",
+    "su35",
+    "fleet_RU_su35_1"
+   ],
+   [
+    "Су-27СМ",
+    "su",
+    "fleet_RU_su_1"
+   ],
+   [
+    "МиГ-29СМТ",
+    "mig",
+    "fleet_RU_mig_1"
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ],
+   [
+    "Ми-8МТ",
+    "mi8",
+    "fleet_RU_mi8_1"
+   ],
+   [
+    "Ми-8АМТШ",
+    "mi8",
+    "fleet_RU_mi8_2"
+   ],
+   [
+    "Ми-24П",
+    "mi24",
+    "fleet_RU_mi24_1"
+   ],
+   [
+    "Ми-35М",
+    "mi24",
+    "fleet_RU_mi24_2"
+   ]
+  ]
+ },
+ "RO": {
+  "infantry": [
+   [
+    "Пехота · Румыния",
+    "ro",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-55",
+    "t55",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Piranha",
+    "pir",
+    ""
+   ],
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M142 HIMARS",
+    "him",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ]
+ },
+ "SM": {
+  "infantry": [
+   [
+    "Крепостная гвардия",
+    "sm",
+    ""
+   ]
+  ]
+ },
+ "MK": {
+  "infantry": [
+   [
+    "Пехота · Северная Македония",
+    "mk",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "RS": {
+  "infantry": [
+   [
+    "Гвардия",
+    "rs",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M-84",
+    "m84",
+    ""
+   ],
+   [
+    "Т-72",
+    "t72",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ],
+   [
+    "H145M",
+    "h145",
+    ""
+   ]
+  ]
+ },
+ "SK": {
+  "infantry": [
+   [
+    "Пехота · Словакия",
+    "sk",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "L-39 Albatros",
+    "l39",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "SI": {
+  "infantry": [
+   [
+    "Пехота · Словения",
+    "si",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M-84",
+    "m84",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Patria AMV",
+    "pat",
+    ""
+   ],
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Pilatus PC-7",
+    "pc",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Bell 412",
+    "bell",
+    ""
+   ]
+  ]
+ },
+ "TR": {
+  "infantry": [
+   [
+    "Пехота · Турция",
+    "tr",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ],
+   [
+    "M60",
+    "m60",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "UA": {
+  "infantry": [
+   [
+    "Пехота · Украина",
+    "ua",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-64",
+    "t64",
+    ""
+   ],
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Т-80",
+    "t80",
+    ""
+   ],
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ],
+   [
+    "Leopard 1",
+    "l1",
+    ""
+   ],
+   [
+    "Challenger 2",
+    "ch",
+    ""
+   ],
+   [
+    "M1 Abrams",
+    "abr",
+    ""
+   ],
+   [
+    "Т-64БВ",
+    "t64",
+    "fleet_UA_t64_1"
+   ],
+   [
+    "Т-64БМ Булат",
+    "t64",
+    "fleet_UA_t64_2"
+   ],
+   [
+    "Leopard 2A4",
+    "leo",
+    "fleet_UA_leo_1"
+   ],
+   [
+    "Leopard 2A6",
+    "leo",
+    "fleet_UA_leo_2"
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "M2 Bradley",
+    "brad",
+    ""
+   ],
+   [
+    "Marder",
+    "mard",
+    ""
+   ],
+   [
+    "M113",
+    "m113",
+    ""
+   ],
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ],
+   [
+    "CAESAR",
+    "ca",
+    ""
+   ],
+   [
+    "Gepard",
+    "pzh",
+    ""
+   ],
+   [
+    "M109",
+    "m109",
+    ""
+   ],
+   [
+    "M142 HIMARS",
+    "him",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-27",
+    "su",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "FI": {
+  "infantry": [
+   [
+    "Пехота · Финляндия",
+    "fi",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ],
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "Patria AMV",
+    "pat",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "K9 Thunder",
+    "k9",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F/A-18 Hornet",
+    "f18",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "NH90",
+    "nh",
+    ""
+   ]
+  ]
+ },
+ "FR": {
+  "infantry": [
+   [
+    "Иностранный легион",
+    "fr",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leclerc",
+    "lec",
+    ""
+   ],
+   [
+    "Leclerc S2",
+    "lec",
+    "fleet_FR_lec_1"
+   ],
+   [
+    "Leclerc XXI",
+    "lec",
+    "fleet_FR_lec_2"
+   ],
+   [
+    "Leclerc XLR",
+    "lec",
+    "fleet_FR_lec_3"
+   ]
+  ],
+  "artillery": [
+   [
+    "CAESAR",
+    "ca",
+    ""
+   ],
+   [
+    "CAESAR 6×6",
+    "ca",
+    "fleet_FR_ca_1"
+   ],
+   [
+    "CAESAR Mk II",
+    "ca",
+    "fleet_FR_ca_2"
+   ]
+  ],
+  "aircraft": [
+   [
+    "Rafale",
+    "raf",
+    ""
+   ],
+   [
+    "Mirage 2000",
+    "mir",
+    ""
+   ],
+   [
+    "A400M Atlas",
+    "a400",
+    ""
+   ],
+   [
+    "Rafale B",
+    "raf",
+    "fleet_FR_raf_1"
+   ],
+   [
+    "Rafale C",
+    "raf",
+    "fleet_FR_raf_2"
+   ],
+   [
+    "Rafale M",
+    "raf",
+    "fleet_FR_raf_3"
+   ],
+   [
+    "Mirage 2000C",
+    "mir",
+    "fleet_FR_mir_1"
+   ],
+   [
+    "Mirage 2000B",
+    "mir",
+    "fleet_FR_mir_2"
+   ],
+   [
+    "Mirage 2000D",
+    "mir",
+    "fleet_FR_mir_3"
+   ],
+   [
+    "Mirage 2000-5F",
+    "mir",
+    "fleet_FR_mir_4"
+   ],
+   [
+    "Mirage 2000D RMV",
+    "mir",
+    "fleet_FR_mir_5"
+   ],
+   [
+    "Rafale F1",
+    "raf",
+    "fleet_FR_raf_4"
+   ],
+   [
+    "Rafale F2",
+    "raf",
+    "fleet_FR_raf_5"
+   ],
+   [
+    "Rafale F3",
+    "raf",
+    "fleet_FR_raf_6"
+   ],
+   [
+    "Rafale F3-R",
+    "raf",
+    "fleet_FR_raf_7"
+   ],
+   [
+    "Rafale F4",
+    "raf",
+    "fleet_FR_raf_8"
+   ]
+  ],
+  "helicopter": [
+   [
+    "Tiger",
+    "tig",
+    ""
+   ],
+   [
+    "NH90",
+    "nh",
+    ""
+   ],
+   [
+    "Tigre HAP",
+    "tig",
+    "fleet_FR_tig_1"
+   ],
+   [
+    "Tigre HAD",
+    "tig",
+    "fleet_FR_tig_2"
+   ],
+   [
+    "Caïman TTH",
+    "nh",
+    "fleet_FR_nh_1"
+   ],
+   [
+    "Caïman NFH",
+    "nh",
+    "fleet_FR_nh_2"
+   ]
+  ]
+ },
+ "HR": {
+  "infantry": [
+   [
+    "Пехота · Хорватия",
+    "hr",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M-84",
+    "m84",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Patria AMV",
+    "pat",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "PzH 2000",
+    "pz",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Rafale",
+    "raf",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "ME": {
+  "infantry": [
+   [
+    "Пехота · Черногория",
+    "me",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Bell 412",
+    "bell",
+    ""
+   ]
+  ]
+ },
+ "CZ": {
+  "infantry": [
+   [
+    "Пехота · Чехия",
+    "cz",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "JAS 39 Gripen",
+    "grip",
+    ""
+   ],
+   [
+    "L-39 Albatros",
+    "l39",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "CH": {
+  "infantry": [
+   [
+    "Пехота · Швейцария",
+    "chinf",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ],
+   [
+    "Piranha",
+    "pir",
+    ""
+   ],
+   [
+    "Eagle",
+    "eag",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F/A-18 Hornet",
+    "f18",
+    ""
+   ],
+   [
+    "Pilatus PC-7",
+    "pc",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AS332 Super Puma",
+    "hk",
+    ""
+   ]
+  ]
+ },
+ "SE": {
+  "infantry": [
+   [
+    "Пехота · Швеция",
+    "se",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ],
+   [
+    "Patria AMV",
+    "pat",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "JAS 39 Gripen",
+    "grip",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ],
+   [
+    "NH90",
+    "nh",
+    ""
+   ]
+  ]
+ },
+ "EE": {
+  "infantry": [
+   [
+    "Пехота · Эстония",
+    "ee",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "CV90",
+    "cv",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "K9 Thunder",
+    "k9",
+    ""
+   ]
+  ]
+ },
+ "US": {
+  "infantry": [
+   [
+    "Морская пехота США",
+    "us",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M1 Abrams",
+    "abr",
+    ""
+   ],
+   [
+    "M1A1",
+    "abr",
+    "fleet_US_abr_1"
+   ],
+   [
+    "M1A2",
+    "abr",
+    "fleet_US_abr_2"
+   ],
+   [
+    "M1A2 SEP v2",
+    "abr",
+    "fleet_US_abr_3"
+   ],
+   [
+    "M1A2 SEP v3",
+    "abr",
+    "fleet_US_abr_4"
+   ]
+  ],
+  "apc": [
+   [
+    "M2 Bradley",
+    "brad",
+    ""
+   ],
+   [
+    "M113",
+    "m113",
+    ""
+   ],
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ],
+   [
+    "M2A2",
+    "brad",
+    "fleet_US_brad_1"
+   ],
+   [
+    "M2A3",
+    "brad",
+    "fleet_US_brad_2"
+   ],
+   [
+    "M2A4",
+    "brad",
+    "fleet_US_brad_3"
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ],
+   [
+    "M142 HIMARS",
+    "him",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "F-15 Eagle",
+    "f15",
+    ""
+   ],
+   [
+    "F/A-18 Hornet",
+    "f18",
+    ""
+   ],
+   [
+    "F-22 Raptor",
+    "f22",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ],
+   [
+    "F-16C",
+    "f16",
+    "fleet_US_f16_1"
+   ],
+   [
+    "F-16D",
+    "f16",
+    "fleet_US_f16_2"
+   ],
+   [
+    "F-15E",
+    "f15",
+    "fleet_US_f15_1"
+   ],
+   [
+    "F-15EX",
+    "f15",
+    "fleet_US_f15_2"
+   ],
+   [
+    "F-35A",
+    "f35",
+    "fleet_US_f35_1"
+   ],
+   [
+    "F-35B",
+    "f35",
+    "fleet_US_f35_2"
+   ],
+   [
+    "F-35C",
+    "f35",
+    "fleet_US_f35_3"
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ],
+   [
+    "AH-64D",
+    "apache",
+    "fleet_US_apache_1"
+   ],
+   [
+    "AH-64E",
+    "apache",
+    "fleet_US_apache_2"
+   ],
+   [
+    "UH-60M",
+    "black",
+    "fleet_US_black_1"
+   ]
+  ]
+ },
+ "CN": {
+  "infantry": [
+   [
+    "Сухопутные войска НОАК",
+    "cn",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "ZTZ-99",
+    "type",
+    ""
+   ],
+   [
+    "ZTZ-99A",
+    "type",
+    "fleet_CN_type_1"
+   ],
+   [
+    "ZTZ-99一期",
+    "type",
+    "fleet_CN_type_2"
+   ],
+   [
+    "ZTZ-99二期",
+    "type",
+    "fleet_CN_type_3"
+   ]
+  ],
+  "aircraft": [
+   [
+    "J-10",
+    "j10",
+    ""
+   ],
+   [
+    "J-20",
+    "j20",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ],
+   [
+    "Су-35",
+    "su35",
+    ""
+   ],
+   [
+    "J-10A",
+    "j10",
+    "fleet_CN_j10_1"
+   ],
+   [
+    "J-10B",
+    "j10",
+    "fleet_CN_j10_2"
+   ],
+   [
+    "J-10C",
+    "j10",
+    "fleet_CN_j10_3"
+   ],
+   [
+    "Су-30МКК",
+    "su30",
+    "fleet_CN_su30_1"
+   ],
+   [
+    "J-10S",
+    "j10",
+    "fleet_CN_j10_4"
+   ],
+   [
+    "J-10AY",
+    "j10",
+    "fleet_CN_j10_5"
+   ],
+   [
+    "J-10SY",
+    "j10",
+    "fleet_CN_j10_6"
+   ],
+   [
+    "J-20A",
+    "j20",
+    "fleet_CN_j20_1"
+   ],
+   [
+    "J-20S",
+    "j20",
+    "fleet_CN_j20_2"
+   ],
+   [
+    "Су-30МК2",
+    "su30",
+    "fleet_CN_su30_2"
+   ],
+   [
+    "Су-35СК",
+    "su35",
+    "fleet_CN_su35_1"
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-17",
+    "mi8",
+    "fleet_CN_mi8_1"
+   ],
+   [
+    "Ми-171",
+    "mi8",
+    "fleet_CN_mi8_2"
+   ],
+   [
+    "Ми-171Е",
+    "mi8",
+    "fleet_CN_mi8_3"
+   ],
+   [
+    "Ми-171Ш",
+    "mi8",
+    "fleet_CN_mi8_4"
+   ]
+  ]
+ },
+ "IN": {
+  "infantry": [
+   [
+    "Горная пехота",
+    "in",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Arjun",
+    "arj",
+    ""
+   ],
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Т-90",
+    "t90",
+    ""
+   ],
+   [
+    "Arjun Mk 1",
+    "arj",
+    "fleet_IN_arj_1"
+   ],
+   [
+    "Arjun Mk 1A",
+    "arj",
+    "fleet_IN_arj_2"
+   ],
+   [
+    "Т-72М1 Ajeya",
+    "t72",
+    "fleet_IN_t72_1"
+   ],
+   [
+    "Ajeya Mk 2",
+    "t72",
+    "fleet_IN_t72_2"
+   ],
+   [
+    "Т-90С Bhishma",
+    "t90",
+    "fleet_IN_t90_1"
+   ],
+   [
+    "Т-90СК",
+    "t90",
+    "fleet_IN_t90_2"
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "BMP-2 Sarath",
+    "bmp",
+    "fleet_IN_bmp_1"
+   ],
+   [
+    "BMP-2K",
+    "bmp",
+    "fleet_IN_bmp_2"
+   ]
+  ],
+  "aircraft": [
+   [
+    "Rafale",
+    "raf",
+    ""
+   ],
+   [
+    "Mirage 2000",
+    "mir",
+    ""
+   ],
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ],
+   [
+    "HAL Tejas",
+    "tejas",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ],
+   [
+    "Rafale EH",
+    "raf",
+    "fleet_IN_raf_1"
+   ],
+   [
+    "Rafale DH",
+    "raf",
+    "fleet_IN_raf_2"
+   ],
+   [
+    "Mirage 2000I",
+    "mir",
+    "fleet_IN_mir_1"
+   ],
+   [
+    "Mirage 2000TI",
+    "mir",
+    "fleet_IN_mir_2"
+   ],
+   [
+    "МиГ-29UPG",
+    "mig",
+    "fleet_IN_mig_1"
+   ],
+   [
+    "МиГ-29К",
+    "mig",
+    "fleet_IN_mig_2"
+   ],
+   [
+    "Су-30МКИ",
+    "su30",
+    "fleet_IN_su30_1"
+   ],
+   [
+    "Tejas Mk 1",
+    "tejas",
+    "fleet_IN_tejas_1"
+   ],
+   [
+    "Tejas Mk 1A",
+    "tejas",
+    "fleet_IN_tejas_2"
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "AH-64E",
+    "apache",
+    "fleet_IN_apache_1"
+   ],
+   [
+    "Ми-17В-5",
+    "mi8",
+    "fleet_IN_mi8_1"
+   ]
+  ]
+ },
+ "JP": {
+  "infantry": [
+   [
+    "Силы самообороны",
+    "jpn",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Type 10",
+    "jap",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-15 Eagle",
+    "f15",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "KR": {
+  "infantry": [
+   [
+    "Пехота · Южная Корея",
+    "kr",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "K2 Black Panther",
+    "k2",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "K9 Thunder",
+    "k9",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "F-15 Eagle",
+    "f15",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "IL": {
+  "infantry": [
+   [
+    "Морские силы",
+    "il",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Merkava",
+    "mer",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ],
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-15 Eagle",
+    "f15",
+    ""
+   ],
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "CA": {
+  "infantry": [
+   [
+    "Калгарийские горцы",
+    "ca2",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F/A-18 Hornet",
+    "f18",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Bell 412",
+    "bell",
+    ""
+   ]
+  ]
+ },
+ "AU": {
+  "infantry": [
+   [
+    "Силы специального назначения",
+    "aus",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M1 Abrams",
+    "abr",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Boxer",
+    "box",
+    ""
+   ],
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F/A-18 Hornet",
+    "f18",
+    ""
+   ],
+   [
+    "F-35 Lightning II",
+    "f35",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "BR": {
+  "infantry": [
+   [
+    "Пехота · Бразилия",
+    "br",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 1",
+    "l1",
+    ""
+   ],
+   [
+    "M60",
+    "m60",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "JAS 39 Gripen",
+    "grip",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "AR": {
+  "infantry": [
+   [
+    "Пехота · Аргентина",
+    "ar",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Bell 412",
+    "bell",
+    ""
+   ]
+  ]
+ },
+ "ZA": {
+  "infantry": [
+   [
+    "Пехота · ЮАР",
+    "za",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "JAS 39 Gripen",
+    "grip",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ]
+ },
+ "EG": {
+  "infantry": [
+   [
+    "Пехота · Египет",
+    "eg",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M1 Abrams",
+    "abr",
+    ""
+   ],
+   [
+    "M60",
+    "m60",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "Rafale",
+    "raf",
+    ""
+   ],
+   [
+    "Mirage 2000",
+    "mir",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ]
+  ]
+ },
+ "SA": {
+  "infantry": [
+   [
+    "Силы безопасности",
+    "sa",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "M1 Abrams",
+    "abr",
+    ""
+   ],
+   [
+    "M60",
+    "m60",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "artillery": [
+   [
+    "M109",
+    "m109",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-15 Eagle",
+    "f15",
+    ""
+   ],
+   [
+    "Eurofighter Typhoon",
+    "euro",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "PK": {
+  "infantry": [
+   [
+    "Пехота · Пакистан",
+    "pk",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "J-10",
+    "j10",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "ID": {
+  "infantry": [
+   [
+    "Пехота · Индонезия",
+    "id",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Leopard 2",
+    "leo",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "Marder",
+    "mard",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "Су-27",
+    "su",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ]
+  ]
+ },
+ "IR": {
+  "infantry": [
+   [
+    "Пехота · Иран",
+    "ir",
+    ""
+   ]
+  ],
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "M60",
+    "m60",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ]
+ },
+ "MX": {
+  "infantry": [
+   [
+    "Пехота · Мексика",
+    "mx",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "HMMWV",
+    "hum",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ],
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "NZ": {
+  "helicopter": [
+   [
+    "NH90",
+    "nh",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ]
+ },
+ "BD": {
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "C-130 Hercules",
+    "c130",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "VN": {
+  "tank": [
+   [
+    "Т-55",
+    "t55",
+    ""
+   ],
+   [
+    "Т-90",
+    "t90",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Су-27",
+    "su",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ },
+ "TH": {
+  "tank": [
+   [
+    "M60",
+    "m60",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "M113",
+    "m113",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ],
+   [
+    "JAS 39 Gripen",
+    "grip",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "DZ": {
+  "tank": [
+   [
+    "Т-72",
+    "t72",
+    ""
+   ],
+   [
+    "Т-90",
+    "t90",
+    ""
+   ]
+  ],
+  "apc": [
+   [
+    "БМП-2",
+    "bmp",
+    ""
+   ],
+   [
+    "БТР-80",
+    "btr",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-30",
+    "su30",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ],
+   [
+    "Ми-24",
+    "mi24",
+    ""
+   ]
+  ]
+ },
+ "AE": {
+  "tank": [
+   [
+    "Leclerc",
+    "lec",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "Mirage 2000",
+    "mir",
+    ""
+   ],
+   [
+    "F-16 Fighting Falcon",
+    "f16",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "AH-64 Apache",
+    "apache",
+    ""
+   ],
+   [
+    "UH-60 Black Hawk",
+    "black",
+    ""
+   ]
+  ]
+ },
+ "KP": {
+  "tank": [
+   [
+    "Т-55",
+    "t55",
+    ""
+   ]
+  ],
+  "aircraft": [
+   [
+    "МиГ-29",
+    "mig",
+    ""
+   ],
+   [
+    "Су-25",
+    "su25",
+    ""
+   ]
+  ],
+  "helicopter": [
+   [
+    "Ми-8",
+    "mi8",
+    ""
+   ]
+  ]
+ }
+}

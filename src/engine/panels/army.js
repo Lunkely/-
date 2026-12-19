@@ -11,7 +11,7 @@ function normUnit(u) {
   return {
     id: u.id,
     kind,
-    k: u.k || photoKey(kind),
+    k: u.photo || u.k || photoKey(kind),
     name: u.name,
     tag: u.tag || u.name || KIND_LABEL[kind] || 'Формирование',
     x, y,
@@ -34,14 +34,14 @@ function selectedUnits() {
 
 function unitCard(u) {
   const d = el('div', { class: 'unit-card', style: { display: 'flex', gap: '8px', padding: '7px', margin: '6px 0', borderRadius: '12px', background: '#ffffff0a', border: '1px solid #ffffff14', alignItems: 'center' } });
-  const img = el('img', { src: `photos/${u.k}.jpg`, alt: '', style: { width: '74px', height: '52px', objectFit: 'cover', borderRadius: '9px', flex: '0 0 auto' } });
+  const img = el('img', { src: u.k.startsWith('generic_')?'src/unit.svg':`photos/${u.k}.jpg`, alt: '', style: { width: '74px', height: '52px', objectFit: 'cover', borderRadius: '9px', flex: '0 0 auto' } });
   img.onerror = () => { img.style.display = 'none'; };
   d.append(img);
   const info = el('div', { style: { flex: '1 1 auto', minWidth: 0 } });
   info.append(el('div', { style: { fontWeight: 600 } }, u.tag || u.name || KIND_LABEL[u.kind] || 'Формирование'));
   const status = u.goal ? `В пути · ${u.goal.eta_days != null ? Math.round(Number(u.goal.eta_days)) + ' дн.' : 'маршрут задан'}` : (u.status === 'moving' ? 'В пути' : 'На месте');
   const sm = (text, color = '#a7bdc9') => el('div', { style: { fontSize: '11px', color, marginTop: '1px' } }, text);
-  info.append(sm(`${KIND_LABEL[u.kind] || u.kind || ''} · HP ${fmt(u.hp, 0)}% · ${status}`));
+  info.append(sm(`${KIND_LABEL[u.kind] || u.kind || ''} · ${status}`));
   info.append(sm(`${fmt(u.x, 2)}, ${fmt(u.y, 2)}`));
   if (u.goal) info.append(sm(`Цель: ${fmt(u.goal.x, 2)}, ${fmt(u.goal.y, 2)}`, '#f0c674'));
   d.append(info);
@@ -54,8 +54,10 @@ export async function armyPanel() {
   const p = ui.state.production || {};
   const b = panelHead('Вооружённые силы', `${units.length} формирований · личный состав доступен: ${fmt(p.manpower_available, 0)}`);
   const top = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' } });
+  if(ui.state.player_country.staff)stat('Военнослужащие · оценка',fmt(ui.state.player_country.staff,0));
+  note('Значок обозначает игровую группу. Размещение условное, фотографии показывают семейство техники.');
   b.append(top);
-  action(top, 'Производство', () => factoryPanel(), 'blue');
+  action(top, 'Производство', () => window.factory(), 'blue');
   action(top, 'Строительство', () => window.panel(3));
   action(top, 'Обновить', async () => { await reload(); armyPanel(); });
   if (!units.length) {
@@ -63,7 +65,9 @@ export async function armyPanel() {
     return;
   }
   sectionTitle('Формирования', 'клик — выбрать и показать на карте');
-  for (const u of units) {
+  let group='';
+  for (const u of units.sort((a,b)=>a.kind.localeCompare(b.kind))) {
+    if(group!==u.kind){group=u.kind;sectionTitle(KIND_LABEL[group]||group,'')}
     const card = unitCard(u);
     card.style.cursor = 'pointer';
     card.onclick = () => {
@@ -97,7 +101,9 @@ export function unitPanel(ids = null) {
   setNavNone();
   b.append(el('h2', {}, el('button', { id: 'close', style: { float: 'right', padding: '0 7px' }, onclick: () => { M.selected?.clear?.(); window.panel?.(-1); M.redraw?.(); } }, '×'), `Выбрано · ${units.length}`));
   b.append(el('small', {}, 'Shift + щелчок выбирает несколько. Правая кнопка мыши на карте задаёт маршрут выбранным.'));
-  for (const u of units) {
+  let group='';
+  for (const u of units.sort((a,b)=>a.kind.localeCompare(b.kind))) {
+    if(group!==u.kind){group=u.kind;sectionTitle(KIND_LABEL[group]||group,'')}
     const card = unitCard(u);
     if (M.selected?.has(u.id)) card.style.borderColor = '#ffcf65';
     box().append(card);

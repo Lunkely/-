@@ -5,6 +5,7 @@ import { savesView, aiView, settingsView, helpView } from './menu_extra.js';
 import { scenariosView } from './scenarios_ui.js';
 
 let pickBound = false;
+import {flag} from './flags.js';
 const CONTINENTS = ['', 'Европа', 'Азия', 'Африка', 'Северная Америка', 'Южная Америка', 'Океания', 'Другое'];
 
 function menuRoot() {
@@ -207,7 +208,7 @@ async function newGameView(body) {
 
   const layout = el('div', { class: 'mm-picker' });
   body.append(layout);
-  const baseCatalog = await loadCountriesCatalog();
+  const baseCatalog = ui.menuScenario==='world2027' ? (await get('/api/countries?scenario=world2027')).countries : await loadCountriesCatalog();
   const catalog = { ...(baseCatalog || {}) };
   let scenarioDef = null;
   try {
@@ -251,6 +252,10 @@ async function newGameView(body) {
     const preferred = activeScenarioMeta?.player || scenarioDef?.player || null;
     ui.menuCountry = preferred && catalog[preferred] ? preferred : null;
   }
+  for(const [cc,c] of Object.entries(catalog)){
+    if(c.region==='Америка') c.region=['AR','BR','BO','CL','CO','EC','FK','GF','GY','PE','PY','SR','UY','VE'].includes(cc)?'Южная Америка':'Северная Америка';
+    if(!c.region)c.region='Другое';
+  }
   ui._menuCatalog = catalog;
   const listCol = el('div', { class: 'mm-country-list' });
   const detailCol = el('div', { class: 'mm-country-detail' });
@@ -270,6 +275,7 @@ async function newGameView(body) {
   const pickBtn = el('button', { class: 'mm-pick-map', title: 'Выбрать страну щелчком по карте' }, '⌖ Выбрать на карте');
   pickBtn.onclick = () => {
     ui.menuOpen = false;
+    window.panel(-1);
     ui.pickCountry = true;
     const root = menuRoot();
     root.style.display = 'none';
@@ -300,7 +306,7 @@ async function newGameView(body) {
       const row = el('button', { class: 'mm-country-row' + (ui.menuCountry === cc ? ' picked' : '') });
       const shownFlag = c.flag && c.flag !== cc ? c.flag : cc;
       const badgeStyle = c.color ? { boxShadow: `inset 0 0 0 2px ${c.color}` } : {};
-      row.append(el('span', { class: 'mm-cc', style: badgeStyle }, shownFlag));
+      row.append(el('span', { class: 'mm-cc', style: badgeStyle }, flag(cc,shownFlag)));
       const mid = el('span', { class: 'mm-cname' }, c.name_ru || cc);
       row.append(mid);
       row.append(el('span', { class: 'mm-cgdp' }, c.gdp_bln_usd != null ? `$${fmt(c.gdp_bln_usd, 1)} млрд` : ''));
@@ -327,7 +333,7 @@ async function newGameView(body) {
     }
     const head = el('div', { class: 'mm-detail-head' });
     const bigFlag = c.flag && c.flag !== cc ? c.flag : cc;
-    head.append(el('div', { class: 'mm-cc-big', style: c.color ? { background: c.color, color: '#fff' } : {} }, bigFlag));
+    head.append(el('div', { class: 'mm-cc-big', style: c.color ? { background: c.color, color: '#fff' } : {} }, flag(cc,bigFlag)));
     const htxt = el('div');
     htxt.append(el('h3', {}, c.name_ru || cc));
     htxt.append(el('small', {}, `${c.capital_ru || ''} · ${c.region || ''} · ${c.government_ru || ''}`));

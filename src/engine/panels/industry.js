@@ -46,9 +46,12 @@ export async function industryPanel() {
   b.append(cats);
   for (const cat of categories(items)) chip(cats, cat, () => { constructionCategory = cat; industryPanel(); }, constructionCategory === cat);
   const filtered = items.filter(i => constructionCategory === 'Все' || i.category === constructionCategory);
-  for (const it of filtered) {
+  let group='';
+  for (const it of filtered.sort((a,b)=>a.category.localeCompare(b.category,'ru'))) {
+    if(group!==it.category){group=it.category;sectionTitle(group,'')}
+    const icon=({road:'↝',hospital:'✚',chemical_plant:'⚗',school:'✎',railway:'⇆',university:'▥'})[it.type] || ({'Промышленность':'⚙','Транспорт':'⇄','Энергетика':'ϟ','Добыча':'◆'})[group] || '▣';
     const est = it.estimate || {};
-    const row = rowButton(it.name, `${it.category || ''} · ${money(it.cost_local ?? est.cost ?? it.cost, 2)} · ${it.days_local ?? est.days ?? it.days} дн. · сталь ${fmt(est.steel_need, 1)} · ${fmt(it.jobs, 0)} мест`, () => placementSetup(it.type));
+    const row = rowButton(icon+'  '+it.name, (it.type==='road'?'Наземная скорость +30% в 50 км · ':it.type==='chemical_plant'?'Выпуск товаров ↑ · настроение −1…8 вблизи городов · ':'')+`${it.category || ''} · ${money(it.cost_local ?? est.cost ?? it.cost, 2)} · ${it.days_local ?? est.days ?? it.days} дн. · сталь ${fmt(est.steel_need, 1)} · ${fmt(it.jobs, 0)} мест`, () => placementSetup(it.type));
     row.dataset.buildType = it.type;
   }
   note('Стоимость, сталь и сроки пересчитываются движком для вашей экономики. Размещение возможно только на территории своей страны; рядом не должно быть другого объекта.');
@@ -241,6 +244,17 @@ function orderSetup(it, catalog = {}) {
   const b = panelHead('Заказ · ' + it.name, `${money(it.cost, 2)} за единицу · ${it.days} дн. на линии`);
   stat('Ресурсы на единицу', `сталь ${fmt(it.steel, 1)} · личный состав ${fmt(it.manpower, 0)}`);
   stat('Сталь на складе', `${fmt(steelHave, 1)} · импорт ${money(steelPrice, 3)} / ед.`);
+  let model=null;
+  if(it.variants?.length){
+    const variants=it.variants;
+    model=variants.find(v=>v.unlocked)?.name;
+    const preview=el('img',{style:{width:'100%',height:'115px',objectFit:'cover',borderRadius:'10px'}});
+    const show=()=>preview.src='photos/'+variants.find(v=>v.name===model).photo+'.jpg';
+    if(model){show();b.append(preview)}
+    select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show()});
+    note('Сценарный парк · на фото представитель семейства. Стоимость по классу.');
+    if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>window.panel(12));
+  }
   stat('На складе', fmt((ui.state.production?.stock || {})[it.stock] || 0, 0));
   const row = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' } });
   b.append(row);
@@ -269,7 +283,7 @@ function orderSetup(it, catalog = {}) {
   action(actions, 'Заказать', async () => {
     const n = Math.max(1, Math.min(maxQty, Number(qty.value) || 1));
     try {
-      const out = await post('/api/production/order', { recipe: it.recipe, quantity: n });
+      const out = await post('/api/production/order', { recipe: it.recipe, model, quantity: n });
       adoptState(out.state);
       toast('Заказ принят: ' + (out.order?.name || it.name));
       factoryPanel();

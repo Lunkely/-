@@ -20,9 +20,14 @@ def haversine_km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
     return 2 * r * math.asin(min(1.0, math.sqrt(a)))
 
 
-def _speed(unit: dict) -> float:
+def _speed(unit: dict, state: dict) -> float:
     kind = unit.get("kind", "infantry")
     base = SPEED.get(kind, 40.0)
+    if kind not in ("ship", "aircraft", "helicopter"):
+        for b in state.get("buildings", []):
+            if b["type"] == "road" and b["status"] == "active" and b["country"] == unit["country"] and haversine_km(unit["lon"],unit["lat"],b["lon"],b["lat"]) <= 50:
+                base *= 1.3
+                break
     return base * max(0.35, float(unit.get("hp", 100)) / 100.0)
 
 
@@ -45,7 +50,7 @@ def order_move(state: dict, unit_ids: list[str], lon: float, lat: float, path: l
         for p in pts:
             total += haversine_km(prev[0], prev[1], p["lon"], p["lat"])
             prev = (p["lon"], p["lat"])
-        spd = _speed(u)
+        spd = _speed(u, state)
         eta = max(1, int(math.ceil(total / spd))) if total > 0.5 else 0
         u["goal"] = {
             "lon": float(lon), "lat": float(lat), "path": pts,
@@ -81,7 +86,7 @@ def simulate_units(state: dict) -> None:
         goal = u.get("goal")
         if not goal:
             continue
-        speed = _speed(u)
+        speed = _speed(u, state)
         budget = speed
         path = goal.get("path") or [{"lon": goal["lon"], "lat": goal["lat"]}]
         x, y = float(u["lon"]), float(u["lat"])

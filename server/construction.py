@@ -389,6 +389,14 @@ def _apply_effects(state: dict, b: dict, target_level: int | None = None) -> Non
     cs = state["countries"][b["country"]]
     region = state["regions"].get(b.get("region"))
     if region is not None:
+        if b["type"] == "chemical_plant":
+            from .units import haversine_km
+            from .world import world
+            towns = world.places_by_cc.get(b["country"], [])
+            distance = min((haversine_km(b["lon"], b["lat"], c[1], c[2]) for c in towns
+                            if abs(b["lat"]-c[2])<0.3), default=100)
+            effects["mood"] = -round(1+7*max(0,1-distance/30),2)
+            effects["resources"] = {"consumer": 2}
         for key in _REGION_EFFECT_KEYS:
             if key not in effects:
                 continue

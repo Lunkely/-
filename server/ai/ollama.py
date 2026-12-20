@@ -451,7 +451,8 @@ class OllamaClient:
 
     async def chat(self, messages: list[dict], model: str | None = None, priority: int = 3,
                    options: dict | None = None, think: bool | None = None, timeout: float | None = None,
-                   request_id: str | None = None, label: str = "", retries: int | None = None) -> dict:
+                   request_id: str | None = None, label: str = "", retries: int | None = None,
+                   response_schema: dict | None = None) -> dict:
         s = self.settings()
         key, cancel_ev = self._register_cancel(request_id)
         t0 = time.time()
@@ -473,6 +474,8 @@ class OllamaClient:
                 "keep_alive": KEEP_ALIVE,
                 "options": self._options(options),
             }
+            if response_schema is not None:
+                body["format"] = response_schema
             candidates = self._candidates(first)
             await self._await_or_cancel(
                 self.queue.acquire(priority, {"request_id": key, "label": label or "chat", "model": model}),

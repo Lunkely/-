@@ -34,7 +34,7 @@ _BUILDING_NUMERIC = ("lon", "lat", "start_day", "end_day", "days_left", "total_d
                      "cancelled_day", "closed_day", "materials_cost", "speed_surcharge",
                      "steel_shortfall", "total_cost")
 _RESOURCE_NUMERIC = ("production", "consumption", "stock", "price", "import", "export", "trade_value")
-_ACTION_KINDS = {"build", "budget", "produce", "diplomacy", "cancel_build", "campaign", "none"}
+_ACTION_KINDS = {"build", "budget", "produce", "diplomacy", "cancel_build", "campaign", "civic", "invite", "initiative", "none"}
 _ACTION_PRIORITIES = {"low", "normal", "high"}
 _ACTION_FIELDS = {
     "build": {"building_type", "region", "count"},
@@ -42,6 +42,9 @@ _ACTION_FIELDS = {
     "produce": {"recipe", "model", "quantity"},
     "diplomacy": {"country", "message"},
     "campaign": {"order"},
+    "civic": {"order"},
+    "invite": {"country", "topic"},
+    "initiative": {"topic", "category", "dilemma", "pilot"},
     "cancel_build": {"building_id", "query"},
     "none": {"reason"},
 }
@@ -800,7 +803,13 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                     errors.append(f"{alabel}: недопустимые поля {', '.join(extra)}")
                 if "priority" in a and a.get("priority") not in _ACTION_PRIORITIES:
                     errors.append(f"{alabel}.priority: допустимо low|normal|high")
-                if kind == "campaign":
+                if kind in ("invite", "initiative"):
+                    for field in _ACTION_FIELDS[kind]:
+                        if not isinstance(a.get(field, ""), str) or len(a.get(field, "")) > 500:
+                            errors.append(f"{alabel}.{field}: неверное значение")
+                    if not a.get("topic"):
+                        errors.append(f"{alabel}.topic: отсутствует тема")
+                elif kind in ("campaign", "civic"):
                     if not isinstance(a.get("order"), str) or not 1 <= len(a["order"]) <= 180:
                         errors.append(f"{alabel}.order: неверный приказ")
                 elif kind == "build":

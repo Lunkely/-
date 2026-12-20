@@ -463,34 +463,22 @@ function chromePath() {
     assert(st.sci > 0);
   });
 
-  await step('свободные действия: идеи, уточнения, редактор, пояснение, разделение и черновики', async () => {
+  await step('свободные действия: инициативы, приглашения, редактор, пояснение, разделение и черновики', async () => {
     await page.evaluate(() => window.panel(7));
     await page.waitForSelector('#actionText');
     const aiCb = page.locator('#actionUseAi');
     if (await aiCb.isChecked()) await aiCb.uncheck();
     assert.strictEqual(await page.locator('#actionQueue').count(), 1);
 
-    // Ideas -> substitute into the textarea.
-    await page.locator('#actionTools button', { hasText: /^Идеи$/ }).click();
-    await page.waitForSelector('#actionIdeas .action-idea', { timeout: 10000 });
-    assert((await page.locator('#actionIdeas .action-idea').count()) >= 1);
-    const ideaBlock = await page.locator('#actionIdeas .action-idea').first().innerText();
-    assert(ideaBlock.length > 10, ideaBlock);
-    await page.locator('#actionIdeas .action-idea button', { hasText: 'Подставить' }).first().click();
-    assert((await page.locator('#actionText').inputValue()).length > 5);
-    assert((await page.locator('#actionNotice').innerText()).includes('Идея'));
-
-    // Ambiguous order -> clarification with clickable options.
-    await page.locator('#actionText').fill('Сделай что-нибудь хорошее');
-    await page.locator('#actionTools button', { hasText: 'Разобрать и проверить' }).click();
-    await page.waitForSelector('#actionClarification', { timeout: 10000 });
-    assert((await page.locator('#actionClarification').innerText()).includes('Уточнение'));
-    await page.waitForFunction(() => document.querySelectorAll('.action-clar-options button').length >= 2, null, { timeout: 5000 });
-    const optionText = await page.locator('.action-clar-options button').first().innerText();
-    await page.locator('.action-clar-options button').first().click();
-    await page.waitForFunction((opt) => document.getElementById('actionText')?.value === opt, optionText, { timeout: 10000 });
-    await page.waitForFunction(() => !MERIDIAN.ui.actionBusy, null, { timeout: 10000 });
-    await page.waitForFunction(() => !document.getElementById('actionClarification'), null, { timeout: 10000 });
+    assert.strictEqual(await page.locator('#actionIdeas').count(), 0);
+    await page.locator('#actionText').fill('Устроить фестиваль света');
+    await page.locator('#actionTools button', {hasText:'Разобрать и проверить'}).click();
+    await page.waitForSelector('#actResult .action-card[data-status=ok]');
+    assert((await page.locator('#actResult').innerText()).includes('Инициатива'));
+    await page.locator('#actionText').fill('Пригласить президента другой страны на чай');
+    await page.locator('#actionTools button', {hasText:'Разобрать и проверить'}).click();
+    await page.locator('#actResult select[data-action-field=country]').selectOption('FR');
+    await page.waitForSelector('#actResult .action-card[data-status=ok]');
 
     // Editor: priority change, numeric edit, explain, remove.
     await page.locator('#actionTools button', { hasText: /^Очистить$/ }).click();
@@ -688,13 +676,8 @@ function chromePath() {
   await step('дипломатия: чат, ответ в fallback-режиме', async () => {
     await page.evaluate(() => window.panel(0));
     await page.waitForTimeout(350);
-    await page.locator('section button', { hasText: '+ Новый чат' }).click();
-    await page.waitForTimeout(250);
-    await page.locator('section input[placeholder="Поиск страны…"]').fill('Польша');
-    await page.waitForTimeout(300);
-    await page.locator('section .countryList button').first().click();
-    await page.waitForTimeout(150);
-    await page.locator('section button', { hasText: /^Создать чат/ }).click();
+    await page.locator('.diplomacyTools input[type=search]').fill('Польша');
+    await page.locator('.diplomacyCountries button[data-country=PL]').click();
     await page.waitForSelector('#chatMsg', { timeout: 10000 });
     await page.locator('#chatMsg').fill('Предлагаю сотрудничество и торговое соглашение.');
     await page.locator('#compose button.blue').click();

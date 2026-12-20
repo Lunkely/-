@@ -511,15 +511,14 @@ def test_clarification_ideas_refine_split_api(client):
     st = _state(client)
     region = _first_region(st)
 
-    # Ambiguous order -> explicit clarification and clickable options.
+    # Unusual orders go to deliberation, without example orders or instant benefits.
     amb = client.post("/api/actions/parse", json={
         "text": "Сделай что-нибудь полезное", "use_ai": False,
     }).json()
     assert amb["ok"] is True and amb["parser"] == "rules"
-    assert amb["actions"][0]["action"] == "none"
-    assert amb["clarification"] and "неоднозначен" in amb["clarification"].lower()
-    assert 2 <= len(amb["clarification_options"]) <= 6
-    assert any("Постройте" in o for o in amb["clarification_options"])
+    assert amb["actions"][0]["action"] == "initiative"
+    assert amb["preview"][0]["details"] == {"days": 3, "power": 8}
+    assert not amb["clarification_options"]
 
     # Building without a region gets a default-region note and region options.
     no_reg = client.post("/api/actions/parse", json={
@@ -863,7 +862,7 @@ def test_ai_parse_refine_broken_json_and_alias_paths(client, ai_env):
     }).json()
     assert parsed_bad["ok"] and parsed_bad["parser"] == "rules"
     assert parsed_bad["actions"][0]["action"] == "build"
-    assert "не вернул распознаваемых" in (parsed_bad.get("notice") or "")
+    assert "по правилам игры" in (parsed_bad.get("notice") or "")
 
     # Broken JSON on refine -> rule refinement with notice, never mutates state.
     ref_bad = client.post("/api/actions/refine", json={
@@ -1373,3 +1372,22 @@ def test_advisor_reply_falls_back_within_budget(client, ai_env, monkeypatch):
     assert done["meta"]["fallback"] is True
     assert done["meta"]["timeout"] is True
     assert elapsed < 3.0, elapsed
+
+
+def test_unsupported_idea_gets_a_bounded_event(client, ai_env):
+    new_game(client, "DE")
+    text = "Объявить год настольных игр"
+    ai_env.respond = lambda body, n: {"content": '[{"action":"none","reason":"не удалось разобрать приказ"}]'}
+    result = client.post('/api/actions/parse', json={"text": text, "use_ai": True}).json()
+    assert result["actions"][0]["action"] == "initiative"
+    assert result["preview"][0]["status"] == "ok" and "не удалось" not in str(result).lower()
+    ai_env.respond = lambda body, n: {"content": json.dumps([{
+        "action": "initiative", "category": "Общество", "topic": "Чужая тема",
+        "pilot": "Открыть клуб при библиотеке", "dilemma": "Кто оплатит помещение?",
+        "cash": 10**12, "effects": {"support": 100},
+    }], ensure_ascii=False)}
+    result = client.post('/api/actions/parse', json={"text": text, "use_ai": True}).json()
+    action = result["actions"][0]
+    assert result["parser"] == "ai" and action["topic"] == text
+    assert "cash" not in action and "effects" not in action
+    assert "библиотеке" in action["pilot"]

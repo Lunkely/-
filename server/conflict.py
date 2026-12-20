@@ -5,7 +5,7 @@ from .lifecycle import add_news, add_journal
 GROUND = {"infantry", "tank", "apc", "artillery"}
 
 
-def command(state, zone, action, model="", world=None, *, count=1):
+def command(state, zone, action, model="", world=None, *, count=1, scheduled=False):
     player = state["player"]
     region = next((r for r in state["regions"].values() if r.get("zone") == zone), None)
     if not region or region["country"] == player:
@@ -51,7 +51,7 @@ def command(state, zone, action, model="", world=None, *, count=1):
     elif action in ("drone", "missile"):
         if battle["controlled"] or battle.get("support_day") == state["day"]:
             raise ValueError("Поддержка сейчас недоступна")
-        if world and not any(
+        if world and not scheduled and not any(
             u["country"] == player and u["kind"] in GROUND and not u.get("goal")
             and u.get("hp", 100) > 10 and world.zone_at(u["lon"], u["lat"]) == zone
             for u in state["units"]
@@ -124,6 +124,10 @@ def step(state, world):
         troops = forces.get(key, [])
         held = battle["controlled"]
         if not troops:
+            if battle.get("support_day") in (state["day"], state["day"] - 1):
+                battle.pop("support_day")
+                battle["pressure_until"] = state["day"] + min(7, 1 + battle.get("support_count", 1))
+                add_journal(state, f"{region['name']} · сопротивление снижено на 1 до дня {battle['pressure_until']}")
             battle["progress"] = max(0, battle["progress"] - 5)
         elif not held:
             support = battle.get("support_day") in (state["day"], state["day"] - 1)
@@ -132,6 +136,8 @@ def step(state, world):
             bonus = min(12, 5 + battle.get("support_count", 1)) if support else 0
             gain = min(12, sum(u.get("hp", 100) / 25 for u in troops)) + bonus + int("ЧВК" in active)
             resistance = battle.get("resistance", 1) - 0.5 * ("Кибербатальон" in active)
+            if battle.get("pressure_until", -1) >= state["day"]:
+                resistance = max(0, resistance - 1)
             battle["progress"] = min(100, round(battle["progress"] + max(0.5, gain - resistance), 1))
             for unit in troops:
                 unit["hp"] = max(10, unit.get("hp", 100) - 2)

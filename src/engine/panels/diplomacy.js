@@ -467,16 +467,6 @@ export async function advisorPanel() {
 /* ------------------------------------------------------------------------- */
 /* Free actions                                                               */
 /* ------------------------------------------------------------------------- */
-const ACTION_EXAMPLES = [
-  'Постройте больницу в Баварии',
-  'Постройте три школы в Саксонии',
-  'Увеличьте расходы на образование на 1%',
-  'Снизьте налоги на 2%',
-  'Закажите 2 танка',
-  'Произведите 3 партии медикаментов',
-  'Напишите Франции: предлагаю торговое соглашение',
-  'Отмените последнюю стройку',
-];
 const PRIORITY_LABELS = { high: 'высокий', normal: 'обычный', low: 'низкий' };
 const BUDGET_OPTIONS = [
   ['tax', 'Налоги'], ['social', 'Социальная сфера'], ['health', 'Здравоохранение'],
@@ -506,7 +496,6 @@ export async function actionsPanel() {
     ui.pendingActions = null;
     ui.actionRes = null;
     ui.actionExplain = null;
-    ui.actionIdeas = null;
     ui.actionNotice = '';
     ui.editingDraftId = null;
     ui.actionResults = null;
@@ -515,19 +504,11 @@ export async function actionsPanel() {
     try { ui.actionCapabilities = await get('/api/actions/capabilities'); } catch { ui.actionCapabilities = null; }
   }
   if (!ensureState()) return;
-  const b = panelHead('Свободные действия', 'Приказ разбирается локальной моделью или правилами, затем движок проверяет каждое действие. Изменения применяются только после подтверждения.');
+  const b = panelHead('Свободные действия', 'Проверьте последствия перед подтверждением. Нестандартные идеи можно вынести на рассмотрение.');
   const ta = el('textarea', {
-    id: 'actionText', placeholder: 'Например: Постройте больницу в Баварии и увеличьте расходы на образование на 1',
+    id: 'actionText', placeholder: 'Что вы хотите сделать?',
     style: { minHeight: '96px' },
   });
-  const help = el('details', {style:{marginBottom:'8px'}});
-  help.append(el('summary',{},'Приказы штаба · примеры'));
-  for (const text of ['Создай ЧВК Патриоты', 'Создай кибербатальон Связь', 'Назначь офис Связь',
-                      'Объяви войну [страна]', 'Заключи мир с [страна]', 'Восстанови жильё в [страна]']) {
-    help.append(el('div',{},text));
-  }
-  help.append(el('small',{},'Каждой группе нужен свободный офис. ЧВК даёт +1 к прогрессу, кибербатальон снижает сопротивление на 0,5. Бонусы одного типа не суммируются.'));
-  b.append(help);
   ta.value = ui.actionText || '';
   function editText(text) {
     ta.value = text;
@@ -567,8 +548,7 @@ export async function actionsPanel() {
   b.append(result);
   const explainEl = el('div', { id: 'actionExplain', style: { marginTop: '8px' } });
   b.append(explainEl);
-  const ideasEl = el('div', { id: 'actionIdeas', style: { marginTop: '8px' } });
-  b.append(ideasEl);
+
   const draftsEl = el('div', { id: 'actionDrafts', style: { marginTop: '8px' } });
   b.append(draftsEl);
 
@@ -642,7 +622,12 @@ export async function actionsPanel() {
       return inp;
     };
     mkSelect('priority', [['high', 'приоритет: высокий'], ['normal', 'приоритет: обычный'], ['low', 'приоритет: низкий']], a.priority || 'normal');
-    if (a.action === 'campaign') {
+    if (a.action === 'invite') {
+      const choices = Object.entries(ui.state.countries || {}).filter(([cc]) => cc !== player())
+        .map(([cc,c]) => [cc,c.name || cc]).sort((x,y) => x[1].localeCompare(y[1],'ru'));
+      mkSelect('country', [['','Выберите страну'], ...choices], a.country || '');
+      mkInput('topic', {type:'text',maxLength:500,style:{flex:'1'}});
+    } else if (a.action === 'campaign' || a.action === 'civic') {
       mkInput('order', {type:'text',maxLength:180,style:{flex:'1'}});
     } else if (a.action === 'build') {
       const cat = ui.actionCapabilities?.buildings || [];
@@ -703,18 +688,20 @@ export async function actionsPanel() {
       }
     }
     const preview = res.preview || [];
-    if (!preview.length) { parent.append(el('small', {}, 'Действия не распознаны.')); return; }
+    if (!preview.length) return;
     const ordered = [...preview].sort((a, b2) => Number(a.order ?? 0) - Number(b2.order ?? 0));
     for (const p of ordered) {
       const card = el('div', {
         class: 'action-card', dataset: { actionIndex: String(p.index), status: p.status || '' },
-        style: { padding: '8px', margin: '5px 0', borderRadius: '9px', background: p.status === 'ok' ? '#ffffff0d' : '#7a303026', border: '1px solid #ffffff12' },
+        style: { padding: '8px', margin: '5px 0', borderRadius: '9px', background: p.status === 'ok' ? '#ffffff0d' : '#bf92221a', border: '1px solid #ffffff12' },
       });
       const head = el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' } });
-      head.append(el('div', { style: { fontWeight: 600, flex: '1 1 auto' } }, `${p.status === 'ok' ? '✓' : '✕'} ${actionLabel(p)}`));
+      head.append(el('div', { style: { fontWeight: 600, flex: '1 1 auto' } }, `${p.status === 'ok' ? '✓' : '◇'} ${actionLabel(p)}`));
       head.append(el('span', { class: 'pill action-priority' }, 'приоритет: ' + (PRIORITY_LABELS[p.priority] || p.priority || 'обычный')));
       card.append(head);
-      card.append(el('small', {}, p.message || ''));
+      card.append(el('small', {style:{color:p.status === 'ok' ? '#aae2d6' : '#f4d49a'}}, p.message || ''));
+      if (p.raw?.dilemma) card.append(el('div', {}, p.raw.dilemma));
+      if (p.raw?.pilot) card.append(el('small', {}, 'Первый шаг · ' + p.raw.pilot));
       if (p.details && Object.keys(p.details).length) {
         const bits = formatDetailsBits(p.details);
         if (bits.length) card.append(el('small', { style: { color: '#8fb4c4', display: 'block' } }, bits.join(' · ')));
@@ -724,16 +711,17 @@ export async function actionsPanel() {
       parent.append(card);
     }
     const ok = preview.filter(p => p.status === 'ok').length;
+    const power = preview.reduce((sum,p) => sum + Number(p.details?.power || 0), 0);
     const totalCost = preview.filter(p => p.status === 'ok').reduce((sum, p) => sum + Number(p.details?.cost || 0), 0);
     const maxDays = preview.filter(p => p.status === 'ok').reduce((m, p) => Math.max(m, Number(p.details?.days || 0)), 0);
     parent.append(el('div', { id: 'actionSummary', style: { color: '#ade3da', fontSize: '12px', marginTop: '6px' } },
-      `Готово ${ok} из ${preview.length} · общая стоимость ${money(totalCost, 2)} · максимальный срок ${maxDays} дн.`));
+      `Готово ${ok} из ${preview.length}${power ? ' · политическая власть −'+power : ''}${totalCost ? ' · '+money(totalCost,2) : ''}${maxDays ? ' · до '+maxDays+' дн.' : ''}`));
     const row2 = el('div', { style: { display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' } });
     parent.append(row2);
-    action(row2, `Выполнить (${ok})`, async () => {
-      if (!ok) return toast('Нет действий, готовых к выполнению');
+    if (ok) action(row2, `Выполнить (${ok})`, async () => {
+      if (getActions() !== res.actions) return;
       const res2 = await post('/api/actions/execute', {
-        actions: getActions(),
+        actions: getActions().filter((_,i) => preview.some(p => p.index === i && p.status === 'ok')),
         day: ui.state.day,
         request_id: uid('action'),
       });
@@ -744,7 +732,7 @@ export async function actionsPanel() {
       ui.actionExplain = null;
       ui.editingDraftId = null;
       setNotice('');
-      toast('Приказ выполнен');
+      toast(ui.actionResults.every(r => r.status === 'ok') ? 'Приказ выполнен' : 'Проверьте результат приказа');
       window.panel(7);
     }, 'blue');
     action(row2, 'Отмена', () => {
@@ -757,7 +745,7 @@ export async function actionsPanel() {
   function renderExecutionResults(parent, results) {
     parent.replaceChildren(el('div', { style: { color: '#9fe3c3', marginBottom: '4px' } }, 'Результат выполнения:'));
     for (const r of results) {
-      const d = el('div', { class: 'action-result', style: { fontSize: '12px', padding: '3px 0' } }, `${r.status === 'ok' ? '✓' : '✕'} ${r.message || r.action}`);
+      const d = el('div', { class: 'action-result', style: { fontSize: '12px', padding: '3px 0' } }, `${r.status === 'ok' ? '✓' : '◇'} ${r.message || r.action}`);
       if (r.alternative) d.append(el('small', { style: { display: 'block', color: '#f0c674' } }, 'Вариант: ' + r.alternative));
       parent.append(d);
     }
@@ -770,7 +758,7 @@ export async function actionsPanel() {
     explainEl.append(el('div', { class: 'action-explain-head', style: { margin: '8px 0 4px', color: '#8fb4c4', fontSize: '12px' } }, 'Последствия и оценка: ' + (ex.summary || '')));
     for (const item of ex.items || []) {
       const d = el('div', { class: 'action-explain-item', style: { padding: '6px 8px', margin: '4px 0', borderRadius: '8px', background: '#ffffff0a', border: '1px solid #ffffff12' } });
-      d.append(el('div', { style: { fontWeight: 600 } }, `${item.status === 'ok' ? '✓' : '✕'} ${actionLabel({ action: item.action, raw: getActions()[item.index] || {} })} · ${money(item.cost || 0, 2)} · ${item.days || 0} дн.`));
+      d.append(el('div', { style: { fontWeight: 600 } }, `${item.status === 'ok' ? '✓' : '◇'} ${actionLabel({ action: item.action, raw: getActions()[item.index] || {} })} · ${money(item.cost || 0, 2)} · ${item.days || 0} дн.`));
       d.append(el('small', {}, item.consequence || item.message || ''));
       if (item.alternative) d.append(el('div', { style: { color: '#f0c674', fontSize: '12px' } }, 'Вариант: ' + item.alternative));
       explainEl.append(d);
@@ -781,7 +769,7 @@ export async function actionsPanel() {
     const actions = getActions();
     if (!actions.length) {
       ui.actionRes = null;
-      if (!meta.keepEmpty) result.replaceChildren(el('small', {}, meta.emptyText || 'Действия не распознаны.'));
+      if (!meta.keepEmpty) result.replaceChildren(el('small', {}, meta.emptyText || 'Опишите цель.'));
       renderExplain();
       return;
     }
@@ -827,7 +815,7 @@ export async function actionsPanel() {
       if (ta.value.trim() !== text || !ta.isConnected) return;
       ui.pendingActions = res.actions || [];
       ui.actionRes = { ...res, actions: ui.pendingActions };
-      setNotice(res.notice || '');
+      setNotice('');
       renderPreview(result, ui.actionRes);
     } catch (e) {
       const msg = e && e.name === 'AbortError' ? 'Разбор отменён.' : 'Ошибка разбора: ' + errorText(e);
@@ -863,7 +851,7 @@ export async function actionsPanel() {
         ui.pendingActions = null;
         ui.actionRes = null;
         setNotice(res.notice || (res.changed ? 'Формулировка улучшена.' : 'Формулировка уже ясна.'));
-        result.replaceChildren(el('small', {}, res.notice || 'Действия не распознаны — проверьте формулировку.'));
+        result.replaceChildren(el('small', {}, res.notice || 'Нажмите «Разобрать и проверить», чтобы рассмотреть идею.'));
       }
     } catch (e) {
       const msg = e && e.name === 'AbortError' ? 'Улучшение отменено.' : 'Ошибка улучшения: ' + errorText(e);
@@ -901,31 +889,6 @@ export async function actionsPanel() {
       setNotice(notice);
       renderPreview(result, ui.actionRes);
       renderExplain();
-    } catch (e) { toast(errorText(e)); }
-  }
-
-  function renderIdeas() {
-    ideasEl.replaceChildren();
-    const ideas = ui.actionIdeas || [];
-    if (!ideas.length) return;
-    ideasEl.append(el('div', { style: { color: '#8fb4c4', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' } }, 'Идеи действий'));
-    for (const idea of ideas) {
-      const it = el('div', { class: 'action-idea', style: { padding: '6px 8px', margin: '4px 0', borderRadius: '8px', background: '#ffffff0a', border: '1px solid #ffffff12' } });
-      it.append(el('div', { style: { fontWeight: 600 } }, idea.text));
-      if (idea.reason) it.append(el('small', {}, idea.reason));
-      it.append(el('button', { style: { marginTop: '4px' }, onclick: () => {
-        editText(idea.text); ui.editingDraftId = null;
-        setNotice('Идея подставлена в поле приказа.');
-      } }, 'Подставить'));
-      ideasEl.append(it);
-    }
-  }
-
-  async function loadIdeas() {
-    try {
-      const res = await post('/api/actions/ideas', { limit: 6 });
-      ui.actionIdeas = res.ideas || [];
-      renderIdeas();
     } catch (e) { toast(errorText(e)); }
   }
 
@@ -988,25 +951,29 @@ export async function actionsPanel() {
   }
 
   action(row, 'Разобрать и проверить', () => parseCurrent(), 'blue');
-  action(row, 'Идеи', () => loadIdeas());
   action(row, 'Улучшить формулировку', () => refineCurrent());
   action(row, 'Объяснить последствия', () => explainCurrent());
   action(row, 'Разделить', () => splitCurrent());
   action(row, 'Сохранить черновик', () => saveCurrentDraft());
   action(row, 'Очистить', () => {
     ui.actionText = ''; ui.pendingActions = null; ui.actionRes = null; ui.actionExplain = null;
-    ui.actionIdeas = null; ui.actionResults = null; ui.actionNotice = ''; ui.editingDraftId = null;
+    ui.actionResults = null; ui.actionNotice = ''; ui.editingDraftId = null;
     window.panel(7);
   });
   action(row, 'Проекты строительства', () => { ui.panel = 3; window.panel(3); });
   action(row, 'Журнал', () => window.MEngine?.journal());
-  b.append(el('div', { style: { marginTop: '8px', color: '#8fb4c4', fontSize: '11px' } }, 'Примеры:'));
-  const examples = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
-  b.append(examples);
-  for (const ex of ACTION_EXAMPLES) action(examples, ex, () => { editText(ex); ta.focus(); });
-  note('Модель не меняет состояние напрямую: она лишь предлагает структурированный приказ. Все цены, сроки и ограничения проверяет игровой движок.');
-
-  renderIdeas();
+  const queue = ui.state.player_country?.initiatives || [];
+  if (queue.length) {
+    const list = el('div', {id:'initiativeQueue', style:{marginTop:'12px',padding:'10px',background:'#132734',borderRadius:'8px'}});
+    list.append(el('strong',{},'На рассмотрении'));
+    for (const q of queue) {
+      const item = el('div',{style:{padding:'7px 0',borderTop:'1px solid #ffffff19',overflowWrap:'anywhere'}});
+      item.append(el('small',{style:{color:'#8adac7'}},dateAt(q.due)+' · '+(q.action === 'invite' ? countryName(q.country) : q.category)),
+                  el('div',{},q.topic));
+      list.append(item);
+    }
+    b.append(list);
+  }
   renderDrafts();
   if (ui.actionResults?.length) {
     renderExecutionResults(result, ui.actionResults);
@@ -1023,12 +990,15 @@ export async function actionsPanel() {
 
 function actionLabel(p) {
   const a = p.raw || {};
+  if (p.action === 'initiative') return 'Инициатива · ' + a.topic;
+  if (p.action === 'invite') return 'Приглашение · ' + (a.country ? countryName(a.country) : 'Выберите страну');
+  if (p.action === 'civic') return 'Управление · ' + a.order;
   if (p.action === 'campaign') return 'Штаб · ' + a.order;
   if (p.action === 'build') return `Строительство: ${a.building_type || 'объект'}`;
   if (p.action === 'produce') return `Производство: ${a.recipe || 'заказ'}`;
   if (p.action === 'budget') return `Бюджет: ${a.field || ''}`;
   if (p.action === 'diplomacy') return `Дипломатия: ${countryName(a.country)}`;
   if (p.action === 'cancel_build') return 'Отмена строительства';
-  if (p.action === 'none') return 'Приказ не распознан';
+  if (p.action === 'none') return 'Нужно уточнение';
   return p.action || 'Действие';
 }

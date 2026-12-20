@@ -4,12 +4,50 @@ from datetime import timedelta
 from . import conflict, production
 from .lifecycle import add_journal, day_to_date, capital_coords
 
-PREFIX = re.compile(r'^(?:напади|напасть|объяви войну|начни войну|заключи мир|создай (?:чвк|кибер\s*батальон)|назначь офис|пусти|запусти|восстанови жиль[её])\b', re.I)
+PREFIX = re.compile(
+    r'^(?:напади|напасть|объяви войну|начни войну|заключи мир|создай (?:чвк|кибер\s*батальон)|'
+    r'назначь офис|(?:за)?пусти(?:ть|те)?(?=\s+(?:\d+\s+)?(?:дрон|бпла|ракет|беспилотник))|'
+    r'восстанови жиль[её])\b', re.I)
+ALIASES = {
+    'объявить войну': 'объяви войну', 'начать войну': 'начни войну',
+    'заключить мир': 'заключи мир', 'создать': 'создай', 'назначить': 'назначь',
+    'восстановить': 'восстанови', 'атаковать': 'напади', 'атакуй': 'напади',
+}
+
+
+def normalize(text):
+    text = re.sub(r'\s+', ' ', text.strip(' .!'))
+    text = re.sub(r'^(?:пожалуйста,? |я хочу |хочу |давай |приказываю )+', '', text, flags=re.I)
+    for alias, verb in ALIASES.items():
+        if text.lower().startswith(alias + ' '):
+            text = verb + text[len(alias):]
+            break
+    return re.sub(r'^(?:отправить|отправь|направь|направить|запускай)\b', 'запусти', text, flags=re.I)
+
+
+def _region(state, place):
+    def key(name):
+        return name.casefold().replace('ё', 'е').strip(' «»"')
+    name = key(place)
+    matches = [r for r in state['regions'].values()
+               if name == key(r['name']) or any(name == key(c[0]) for c in r.get('cities', []))]
+    if not matches:
+        raise ValueError('На карте нет совпадения для «' + place + '». Укажите название региона.')
+    # The atlas contains separate polygons with the same administrative name.
+    if len({(r['country'], key(r['name'])) for r in matches}) == 1:
+        matches = [max(matches, key=lambda r: (sum(pop for city, pop in r.get('cities', []) if key(city) == name),
+                                               r.get('population', 0)))]
+    if len(matches) > 1:
+        raise ValueError('Уточните регион · ' + ', '.join(r['name'] for r in matches[:5]))
+    region = matches[0]
+    if region['country'] == state['player']:
+        raise ValueError('Это ваш регион. Поддержка доступна только за рубежом.')
+    return region
 
 
 def resolve(state, text, world):
     from .ai.actions import find_country
-    text = text.strip(' .!')
+    text = normalize(text)
     match = PREFIX.match(text)
     if not match:
         raise ValueError('Уточните приказ')
@@ -39,14 +77,15 @@ def resolve(state, text, world):
         groups.append(dict(name=name, kind=kind))
         return f'{kind} «{name}» · для активации назначьте офис'
     battles = state.get('conflicts', {})
-    if verb in ('пусти', 'запусти'):
-        m = re.fullmatch(r'(\d{1,3})?\s*(дрон\w*|бпла|ракет\w*)\s+(?:на|в)\s+(.+?)( ночью| днём| днем)?(?: через (\d{1,3}) д\w*)?', target.lower())
+    if verb.startswith(('пусти', 'запусти')):
+        m = re.fullmatch(r'(\d{1,3})?\s*(дрон\w*|бпла|ракет\w*|беспилотник\w*)\s+(?:на|в)\s+(.+?)( ночью| днём| днем)?(?: через (\d{1,3}) д\w*)?', target.lower())
         if not m or not 1 <= int(m[1] or 1) <= 100:
             raise ValueError('Укажите количество (1–100), тип и регион конфликта')
-        matches = [b for b in battles.values() if m[3] in [n.lower() for n in [b['name'], *b.get('cities', [])]]]
-        if len(matches) != 1 or matches[0]['controlled']:
-            raise ValueError('Нужен один активный спорный регион или город из его списка')
-        battle = matches[0]
+        region = _region(state, m[3])
+        zone = region['zone']
+        battle = battles.get(str(zone), {})
+        if battle.get('controlled'):
+            raise ValueError('Регион уже под вашим контролем')
         kind = 'missile' if m[2].startswith('ракет') else 'drone'
         count = int(m[1] or 1)
         delay = int(m[5] or 1)
@@ -55,13 +94,24 @@ def resolve(state, text, world):
         stock = production._inventory(state, player)
         resource = production.catalog()['items'][kind]['stock']
         available = sum(v for k,v in stock['stock_by_model'].items() if k.startswith(kind+'|'))
-        if min(available, stock['stock'].get(resource, 0)) < count:
-            raise ValueError('Недостаточно техники на складе')
+        reserved = sum(b['pending']['count'] for b in battles.values()
+                       if b.get('pending', {}).get('kind') == kind)
+        free = max(0, min(available, stock['stock'].get(resource, 0)) - reserved)
+        if free < count:
+            raise ValueError(f'На складе свободно {free} из необходимых {count}. В очереди уже {reserved}.')
+        warning = ''
+        if not battle:
+            if state.get('rules', {}).get('peaceful'):
+                raise ValueError('В этом сценарии включён мирный режим')
+            conflict.command(state, zone, 'begin', world=world)
+            battle = state['conflicts'][str(zone)]
+            country = state['countries'][region['country']]['name']
+            warning = f'Начнётся конфликт · {country} · отношения −50. '
         phase = 'Ночь' if m[4] == ' ночью' else 'День'
         date = (day_to_date(state) + timedelta(days=delay)).strftime('%d.%m.%Y')
         label = f"{phase} · {date} · {battle['name']} · {count} шт. ({'ракеты' if kind == 'missile' else 'БПЛА'})"
         battle['pending'] = dict(day=state['day']+delay, night=phase == 'Ночь', count=count, kind=kind, label=label)
-        return label + ' · проверка склада и присутствия войск при выполнении'
+        return warning + label + ' · без наземных частей контроль не меняется'
     cc = find_country(target, state)
     if not cc or cc == player or cc not in state['countries']:
         raise ValueError('Укажите иностранное государство')
@@ -94,7 +144,7 @@ def dispatch(state, battle, world):
         return
     del battle['pending']
     try:
-        conflict.command(state, battle['zone'], pending['kind'], world=world, count=pending['count'])
+        conflict.command(state, battle['zone'], pending['kind'], world=world, count=pending['count'], scheduled=True)
         status = 'Выполнено'
     except ValueError as exc:
         status = 'Отменено · ' + str(exc)

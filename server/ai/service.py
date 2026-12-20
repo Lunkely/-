@@ -11,7 +11,7 @@ import random
 import re
 from typing import Any, AsyncIterator
 
-from .actions import (clarify_actions, preview_actions, refine_order_rules, rule_parse,
+from .actions import (ACTION_FIELDS, ALLOWED_ACTION_KEYS, clarify_actions, preview_actions, refine_order_rules, rule_parse,
                       sanitize_actions, find_region, find_building_type, find_country)
 from .ollama import OllamaClient, OllamaCancelled, OllamaError
 from ..construction import catalog as building_catalog
@@ -470,10 +470,10 @@ def advisor_fallback(state: dict, question: str) -> str:
     return "\n".join(lines)
 
 
-ALLOWED_ACTION_KEYS = {"build", "budget", "produce", "diplomacy", "cancel_build", "none"}
 
 
-def normalize_ai_actions(parsed: Any, state: dict | None = None) -> list[dict]:
+
+def normalize_ai_actions(parsed: Any, state: dict | None = None, *, original: str = "") -> list[dict]:
     """Validate and clean the model's action array against the engine allowlist.
 
     Aliases (``type``/``region_name``/``category``) are mapped first, then every
@@ -497,7 +497,11 @@ def normalize_ai_actions(parsed: Any, state: dict | None = None) -> list[dict]:
         if kind not in ALLOWED_ACTION_KEYS:
             continue
         item: dict[str, Any] = {"action": kind, "priority": raw.get("priority")}
-        if kind == "build":
+        if kind in ("initiative", "invite", "campaign", "civic"):
+            item.update({field: raw.get(field) for field in ACTION_FIELDS[kind]})
+            if original and len(parsed) == 1 and kind == "initiative":
+                item["topic"] = original
+        elif kind == "build":
             item["building_type"] = raw.get("building_type") or raw.get("type") or ""
             item["region"] = raw.get("region") or raw.get("region_name") or ""
             item["count"] = raw.get("count") or 1
@@ -516,7 +520,7 @@ def normalize_ai_actions(parsed: Any, state: dict | None = None) -> list[dict]:
             item["building_id"] = raw.get("building_id") or ""
             item["query"] = raw.get("query") or ""
         elif kind == "none":
-            item["reason"] = raw.get("reason") or "Действие не распознано"
+            item["reason"] = raw.get("reason") or "Уточните цель"
         mapped.append(item)
     if not mapped:
         return []
@@ -533,6 +537,22 @@ def normalize_ai_actions(parsed: Any, state: dict | None = None) -> list[dict]:
         out.append(a)
     return out
 
+
+def _order_schema() -> dict:
+    variants = []
+    for kind, fields in ACTION_FIELDS.items():
+        if kind == "none":
+            continue
+        properties = {"action": {"type": "string", "enum": [kind]}}
+        for key in sorted(fields):
+            properties[key] = {"type": "number" if key in ("count", "quantity", "value") else "string"}
+        if kind == "initiative":
+            properties["category"]["enum"] = ["Общество", "Политика", "Транспорт", "Экономика", "Технологии", "Экология", "Мир"]
+        variants.append({"type": "object", "properties": properties, "additionalProperties": False,
+                         "required": ["action", *sorted(fields - {"building_id", "model"})]})
+    return {"type": "array", "minItems": 1, "maxItems": 10, "items": {"anyOf": variants}}
+
+
 async def parse_order(ai: OllamaClient, state: dict, text: str, use_ai: bool = True,
                       request_id: str | None = None) -> dict:
     """Interpret a free-form order. Returns {'actions', 'preview', 'parser', 'notice'}."""
@@ -546,20 +566,28 @@ async def parse_order(ai: OllamaClient, state: dict, text: str, use_ai: bool = T
     notice = None
     cancelled = False
     rules = rule_parse(state, text)
-    rules_meaningful = [a for a in rules if a.get("action") != "none"]
     settings = ai.settings()
-    if use_ai and settings.get("ai_enabled", True) and not any(a["action"] == "campaign" for a in rules):
+    if use_ai and settings.get("ai_enabled", True) and not any(a["action"] in ("campaign", "civic", "invite") for a in rules):
         try:
             res = await ai.chat(action_messages(state, text), model=ai.role_model("diplomacy"), priority=3,
                                 request_id=request_id, label="Разбор приказа",
+                                response_schema=_order_schema(), think=False,
                                 options={"temperature": 0.2, "num_predict": 400})
             parsed = extract_json(res.get("content", ""))
-            ai_actions = normalize_ai_actions(parsed, state)
-            if ai_actions:
+            ai_actions = normalize_ai_actions(parsed, state, original=text)
+            # A partial reply must not silently discard a clause or replace a
+            # concrete order with a non-binding discussion of the same subject.
+            complete = ai_actions and len(ai_actions) >= len(rules) and all(
+                a["action"] != "none" and (a["action"] not in ("campaign", "civic") or a["order"])
+                for a in ai_actions)
+            if complete and not any(
+                proposed["action"] == "initiative" and fallback["action"] != "initiative"
+                for proposed, fallback in zip(ai_actions, rules)
+            ):
                 actions = ai_actions
                 parser = "ai"
             else:
-                notice = "ИИ не вернул распознаваемых действий — использован разбор по правилам."
+                notice = "Подготовлен вариант по правилам игры."
         except OllamaCancelled:
             cancelled = True
             notice = "Генерация ИИ отменена — использован разбор по правилам."
@@ -568,7 +596,7 @@ async def parse_order(ai: OllamaClient, state: dict, text: str, use_ai: bool = T
         except Exception as e:
             notice = f"Ошибка ИИ-разбора ({str(e)[:100]}), использован разбор по правилам."
     if not actions:
-        actions = rules if rules_meaningful else rules
+        actions = sanitize_actions(rules, state)
     preview = preview_actions(state, actions)
     clarification = clarify_actions(state, text, actions, preview, parser=parser)
     return {"actions": actions, "preview": preview, "parser": parser, "notice": notice,

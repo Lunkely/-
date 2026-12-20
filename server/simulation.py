@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from . import construction, diplomacy, economy, events, production, scenarios, technology, units
+from . import construction, diplomacy, economy, events, initiatives, production, scenarios, technology, units
 from .config import MAX_ADVANCE_DAYS
 from .lifecycle import add_journal, add_news, date_at, date_str
 
@@ -168,6 +168,7 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
                 dispatch(state, battle, world)
         units.simulate_units(state, world)
         conflict.step(state, world)
+        initiatives.step(state)
         completed = construction.construction_step(state)
         for b in completed:
             if b.get("country") == state["player"]:

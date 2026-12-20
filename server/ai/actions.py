@@ -20,14 +20,14 @@ from ..production import (catalog as production_catalog, resolve_recipe, create_
                           estimate_order, order_quote)
 from .. import production as production_mod
 from ..world import world
-from .. import orders
+from .. import orders, initiatives, civic
 
 NUMBER_WORDS = {
     "один": 1, "одну": 1, "одна": 1, "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5,
     "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "пару": 2, "несколько": 3,
 }
 
-ALLOWED_ACTION_KEYS = {"build", "budget", "produce", "diplomacy", "cancel_build", "campaign", "none"}
+ALLOWED_ACTION_KEYS = {"build", "budget", "produce", "diplomacy", "cancel_build", "campaign", "civic", "invite", "initiative", "none"}
 ACTION_PRIORITIES = ("low", "normal", "high")
 _PRIORITY_RANK = {"high": 0, "normal": 1, "low": 2}
 _BUDGET_FIELDS = ("tax", "social", "health", "edu", "def", "infra", "science")
@@ -51,6 +51,9 @@ ACTION_FIELDS: dict[str, set[str]] = {
     "produce": {"recipe", "model", "quantity"},
     "diplomacy": {"country", "message"},
     "campaign": {"order"},
+    "civic": {"order"},
+    "invite": {"country", "topic"},
+    "initiative": {"topic", "category", "dilemma", "pilot"},
     "cancel_build": {"building_id", "query"},
     "none": {"reason"},
 }
@@ -246,7 +249,7 @@ def _split_clauses(text: str) -> list[str]:
     if len(raw) == 1:
         # Conjunctions between imperative clauses: "постройте X и увеличьте Y".
         joined = re.split(
-            r"(?:,\s*|\s+)и\s+(?=(?:построй|постро|возвед|созда|открой|залож|увелич|уменьш|сократ|сниз|подним|установ|закаж|закажи|произвед|выпуст|начни|начните|отмен|заключ|предлож|напиш|свяжись|переговор))",
+            r"(?:,\s*|\s+)и\s+(?=(?:изучи|исследуй|поддержи|введи|приглас|позов|запусти|пусти|напади|объяви|назначь|построй|постро|возвед|созда|открой|залож|увелич|уменьш|сократ|сниз|подним|установ|закаж|закажи|произвед|выпуст|начни|начните|отмен|заключ|предлож|напиш|свяжись|переговор))",
             text, flags=re.I,
         )
         if len(joined) > 1:
@@ -255,30 +258,24 @@ def _split_clauses(text: str) -> list[str]:
 
 
 def rule_parse(state: dict, text: str) -> list[dict]:
-    low = text.lower().strip()
-    actions: list[dict] = []
-    parts = _split_clauses(text)
-    if len(parts) > 1:
-        parsed: list[dict] = []
-        for part in parts:
-            act = _rule_one(state, part, part.lower())
-            if act:
-                parsed.append(act)
-        # Only accept the clause split if every clause was understood; otherwise retry as one order.
-        if len(parsed) == len(parts):
-            return parsed
-    for part in parts if len(parts) == 1 else [text]:
+    actions = []
+    for part in _split_clauses(text) or [text.strip()]:
         act = _rule_one(state, part, part.lower())
-        if act:
-            actions.append(act)
-    if not actions:
-        return [{"action": "none", "reason": "Не удалось однозначно разобрать приказ. Попробуйте указать тип объекта, регион или страну."}]
+        if act is None:
+            act = {"action": "initiative", "topic": part[:500], "category": initiatives.category_for(part)}
+        actions.append(act)
     return actions
 
 
 def _rule_one(state: dict, part: str, lowp: str) -> dict | None:
-    if orders.PREFIX.match(part):
-        return {"action": "campaign", "order": part}
+    normalized = orders.normalize(part)
+    if civic.matches(state["countries"][state["player"]], normalized):
+        return {"action": "civic", "order": normalized}
+    if orders.PREFIX.match(normalized):
+        return {"action": "campaign", "order": normalized}
+    if re.search(r"\b(?:приглас\w*|позов\w*|позвать|зови|приглаш\w*|попить чай с)\b", lowp):
+        cc = find_country(part, state) or ""
+        return {"action": "invite", "country": cc if cc != state["player"] else "", "topic": part[:500]}
     # Diplomacy
     if any(w in lowp for w in ("переговор", "предлож", "напиши", "свяжись", "сообщи", "спроси")):
         cc = find_country(part, state)
@@ -293,7 +290,7 @@ def _rule_one(state: dict, part: str, lowp: str) -> dict | None:
                 msg = part
             return {"action": "diplomacy", "country": cc, "message": msg}
     # Cancel construction
-    if any(w in lowp for w in ("отмени", "останови строй", "заморозь строй")):
+    if re.search(r"(отмен|останов|замороз).*стро[йи]", lowp):
         return {"action": "cancel_build", "query": part}
     # Budget
     field_mode = find_field(part)
@@ -345,6 +342,8 @@ def _rule_one(state: dict, part: str, lowp: str) -> dict | None:
             recipe = "aircraft"
         elif any(w in lowp for w in ("вертолёт", "вертолет")):
             recipe = "helicopter"
+        elif any(w in lowp for w in ("дрон", "бпла", "беспилотник")):
+            recipe = "drone"
         elif any(w in lowp for w in ("ракет",)):
             recipe = "missile"
         elif any(w in lowp for w in ("корабл", "флот", "суд")):
@@ -396,7 +395,17 @@ def normalize_action(raw: Any, state: dict | None = None) -> dict | None:
     pr_raw = _str_bounded(raw.get("priority"), 20).lower()
     priority = pr_raw if pr_raw in ACTION_PRIORITIES else "normal"
     a: dict[str, Any] = {"action": kind, "priority": priority}
-    if kind == "campaign":
+    if kind == "initiative":
+        a["topic"] = _str_bounded(raw.get("topic"), 500)
+        a["dilemma"] = _str_bounded(raw.get("dilemma"), 240)
+        a["pilot"] = _str_bounded(raw.get("pilot"), 90)
+        category = _str_bounded(raw.get("category"), 30)
+        a["category"], a["dilemma"], a["pilot"] = initiatives.describe(
+            a["topic"], category, a["dilemma"], a["pilot"])
+    elif kind == "invite":
+        a["topic"] = _str_bounded(raw.get("topic"), 500)
+        a["country"] = _str_bounded(raw.get("country"), 12).upper()
+    elif kind in ("campaign", "civic"):
         a["order"] = _str_bounded(raw.get("order"), 180)
     elif kind == "build":
         btype = _str_bounded(raw.get("building_type") if raw.get("building_type") is not None
@@ -456,7 +465,7 @@ def normalize_action(raw: Any, state: dict | None = None) -> dict | None:
         a["query"] = _str_bounded(raw.get("query"), 300)
     elif kind == "none":
         a["reason"] = _str_bounded(raw.get("reason"), 300,
-                                   "Действие не распознано")
+                                   "Уточните цель")
     return a
 
 
@@ -666,7 +675,7 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
         if kind == "cancel_build":
             return "Отмена строительства"
         if kind == "none":
-            return "Приказ не распознан"
+            return "Уточните цель"
         return kind
 
     campaign_state = None
@@ -678,11 +687,17 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
             "raw": copy.deepcopy(a), "status": "ok", "message": "", "details": {},
         }
         try:
-            if kind == "campaign":
+            if kind in ("campaign", "civic", "invite", "initiative"):
                 if campaign_state is None:
                     campaign_state = copy.deepcopy(state)
-                item["label"] = "Штаб"
-                item["message"] = orders.resolve(campaign_state, a["order"], world)
+                item["label"] = {"campaign": "Штаб", "civic": "Управление", "invite": "Приглашение", "initiative": "Инициатива"}[kind]
+                if kind == "civic":
+                    campaign_state["countries"][player]["cash"] = cash
+                    item["message"], item["details"] = civic.resolve(campaign_state, a["order"])
+                elif kind == "campaign":
+                    item["message"] = orders.resolve(campaign_state, a["order"], world)
+                else:
+                    item["message"], item["details"] = initiatives.submit(campaign_state, a)
             elif kind == "build":
                 btype = a.get("building_type")
                 cat = building_catalog()
@@ -896,9 +911,8 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
                 item["message"] = f"Отмена строительства: {target.get('name', '')} · возврат {refund:.2f} {cs.get('symbol','')}"
             elif kind == "none":
                 raise _ActionError(
-                    a.get("reason") or "Приказ не распознан",
-                    "Уточните приказ: например, «Постройте больницу в Баварии» или "
-                    "«Увеличьте расходы на образование на 1%».")
+                    a.get("reason") or "Уточните цель",
+                    "Добавьте цель или уточните объект действия.")
             else:
                 raise _ActionError("Неизвестное действие", "Допустимы строительство, бюджет, производство, дипломатия и отмена стройки.")
         except _ActionError as e:
@@ -935,7 +949,11 @@ def execute_actions(state: dict, actions: list[dict]) -> list[dict]:
             "message": "", "details": {},
         }
         try:
-            if kind == "campaign":
+            if kind in ("initiative", "invite"):
+                res["message"], res["details"] = initiatives.submit(state, a)
+            elif kind == "civic":
+                res["message"], res["details"] = civic.resolve(state, a["order"])
+            elif kind == "campaign":
                 res["message"] = orders.resolve(state, a["order"], world)
             elif kind == "build":
                 btype = a.get("building_type")
@@ -1020,7 +1038,7 @@ def execute_actions(state: dict, actions: list[dict]) -> list[dict]:
                 res["message"] = f"Строительство отменено: {target['name']}"
                 res["details"] = {"building_id": target["id"]}
             elif kind == "none":
-                raise _ActionError(a.get("reason") or "Приказ не распознан",
+                raise _ActionError(a.get("reason") or "Уточните цель",
                                    "Уточните приказ или отредактируйте действие.")
             else:
                 raise _ActionError("Неизвестное действие", "Недопустимое действие.")
@@ -1051,7 +1069,9 @@ def format_actions(state: dict, actions: list[dict]) -> str:
     parts: list[str] = []
     for a in cleaned:
         kind = a.get("action")
-        if kind == "build":
+        if kind in ("initiative", "invite", "campaign", "civic"):
+            parts.append(a.get("order") or a.get("topic", ""))
+        elif kind == "build":
             name = building_catalog().get(a.get("building_type"), {}).get("name", a.get("building_type") or "объект")
             region = state.get("regions", {}).get(a.get("region") or "")
             reg = f" в регионе «{region['name']}»" if region else ""
@@ -1121,19 +1141,7 @@ def clarify_actions(state: dict, text: str, actions: list[dict], preview: list[d
     first_region = _default_region(state)
     region_name = first_region["name"] if first_region else "регионе"
     if not meaningful:
-        reason = next((a.get("reason") for a in clean if a.get("action") == "none" and a.get("reason")), "")
-        if reason and not ai_note:
-            notes.append(reason)
-        notes.append(
-            "Приказ неоднозначен. Уточните, что именно сделать: построить объект "
-            f"(например, «Постройте больницу в {region_name}»), изменить бюджет "
-            "(«Увеличьте расходы на образование на 1%»), заказать производство "
-            "(«Закажите 2 танка») или отправить сообщение стране.")
-        options = [
-            f"Постройте больницу в регионе «{region_name}»",
-            "Увеличьте расходы на образование на 1%",
-            "Закажите 2 танка",
-        ]
+        notes.append("Какого результата вы хотите добиться?")
     else:
         for i, a in enumerate(clean):
             if a.get("action") == "build" and not a.get("region"):

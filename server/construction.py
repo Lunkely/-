@@ -298,6 +298,27 @@ def start_building(state: dict, cc: str, btype: str, lon: float, lat: float,
     return b
 
 
+def retool(state: dict, b: dict, target: str) -> dict:
+    types = catalog()
+    if (b["status"] != "active" or b.get("upgrade") or target == b["type"]
+            or any(types.get(t, {}).get("category") != "Промышленность" for t in (target, b["type"]))):
+        raise ValueError("Выберите другое действующее промышленное предприятие")
+    est = estimate(state, b["country"], target)
+    cs = state["countries"][b["country"]]
+    price = round(est["cost"] * .35 * b.get("level", 1), 3)
+    if not state.get("rules", {}).get("sandbox"):
+        if cs["cash"] < price:
+            raise ValueError("Недостаточно средств для переоснащения")
+        cs["cash"] -= price
+    _revert_effects(state, b)
+    duration = max(1, round(est["days"] * .25))
+    b.update({key: est[key] for key in ("type", "name", "jobs", "power", "maintenance", "legacy_kind")})
+    b.update(status="building", cost=price, days_left=duration, total_days=duration,
+             start_day=state["day"], end_day=state["day"]+duration, progress=0, paused=False, funding=1)
+    add_journal(state, f"Переоснащение: {b['name']} · {duration} дн.")
+    return b
+
+
 def _find(state: dict, bid: str) -> dict:
     for b in state["buildings"]:
         if b["id"] == bid:

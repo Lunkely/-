@@ -238,9 +238,9 @@ export function refreshUI() {
     side.replaceChildren();
     side.append(el('h2', {}, flag(st.player,pc.flag),pc.name || st.player || ''));
     side.append(el('small', {}, `${pc.capital || ''} · правительство «${pc.government || '—'}»`));
-    const gdpLine = el('small', {}, `ВВП ${fmt(pc.gdp, 1)} млрд ${pc.currency || ''} · $${fmt(pc.gdp_usd, 1)} млрд`);
+    const gdpLine = el('small', {}, `ВВП ${money(pc.gdp)}`);
     side.append(gdpLine);
-    const cashLine = el('small', {}, `${pc.cash < 0 ? 'Долг' : 'Казна'} ${sym} ${fmt(Math.abs(pc.cash || 0), 1)} млрд · долг ${fmt(pc.debt_pct, 0)}% ВВП`);
+    const cashLine = el('small', {}, `${pc.cash < 0 ? 'Долг' : 'Казна'} ${money(Math.abs(pc.cash || 0))} · долг ${fmt(pc.debt_pct, 0)}% ВВП`);
     side.append(cashLine);
     side.append(el('small', {}, `Стабильность ${fmt(pc.stability, 0)}% · поддержка ${fmt(pc.gov_support, 0)}% · жизнь ${fmt(pc.life, 1)}`));
     if (st.branch_info) side.append(el('small', { style: { color: '#f0c674' } }, 'Альтернативная ветвь истории'));
@@ -360,10 +360,25 @@ function regionPanel(zone, lon, lat) {
   note('Кликните по проекту в разделе «Строительство», затем укажите точку на карте или разместите объект в центре региона.');
 }
 
+const pages=[];
+window.MeridianBack=()=>{
+  if(ui.activeChatId && ui.panel===0){ui.activeChatId=null;ui.activeChat=null;return panel(0)}
+  if(ui.panel===0 && ui.chatPickerOpen){ui.chatPickerOpen=false;return panel(0)}
+  const previous=pages.pop();
+  if(previous===undefined)return panel(-1);
+  ui.panel=-1;
+  panel(previous);
+};
 function panel(i) {
+  if(Number(i)<0)pages.length=0;
+  else if(ui.panel>=0 && ui.panel!==Number(i)){
+    pages.push(ui.panel);
+    if(pages.length>24)pages.shift();
+  }
   injectStyles();
   const idx = Number(i);
   if (!Number.isFinite(idx) || idx < 0) {
+    ui.chatPickerOpen=false;
     ui.panel = -1;
     const box = document.querySelector('section');
     if (box) { box.innerHTML = ''; box.scrollTop = 0; }
@@ -373,6 +388,7 @@ function panel(i) {
     try { M.redraw?.(); } catch { /* ignore */ }
     return;
   }
+  if(idx!==0)ui.chatPickerOpen=false;
   ui.panel = idx;
   setNavCurrent(idx <= 9 ? idx : -1);
   if (!ui.state) {

@@ -812,7 +812,12 @@
   "power": 8,
   "maintenance": 0.02,
   "jobs": 800,
-  "effects": {"resources": {"silver": 0.00005}, "ecology": -2},
+  "effects": {
+   "resources": {
+    "silver": 5e-05
+   },
+   "ecology": -2
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура серебряных проявлений USGS MRDS.",
   "requires": []
@@ -825,7 +830,12 @@
   "power": 8,
   "maintenance": 0.02,
   "jobs": 800,
-  "effects": {"resources": {"nickel": 0.0001}, "ecology": -2},
+  "effects": {
+   "resources": {
+    "nickel": 0.0001
+   },
+   "ecology": -2
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура никелевых проявлений USGS MRDS.",
   "requires": []
@@ -838,7 +848,12 @@
   "power": 8,
   "maintenance": 0.025,
   "jobs": 700,
-  "effects": {"resources": {"lithium": 0.00005}, "ecology": -2},
+  "effects": {
+   "resources": {
+    "lithium": 5e-05
+   },
+   "ecology": -2
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура литиевых проявлений USGS MRDS.",
   "requires": []
@@ -851,7 +866,12 @@
   "power": 10,
   "maintenance": 0.035,
   "jobs": 600,
-  "effects": {"resources": {"rare_earth": 0.00001}, "ecology": -3},
+  "effects": {
+   "resources": {
+    "rare_earth": 1e-05
+   },
+   "ecology": -3
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура редкоземельных проявлений USGS MRDS.",
   "requires": []
@@ -864,7 +884,12 @@
   "power": 8,
   "maintenance": 0.02,
   "jobs": 800,
-  "effects": {"resources": {"lead": 0.005}, "ecology": -2},
+  "effects": {
+   "resources": {
+    "lead": 0.005
+   },
+   "ecology": -2
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура свинцовых проявлений USGS MRDS.",
   "requires": []
@@ -877,7 +902,12 @@
   "power": 8,
   "maintenance": 0.02,
   "jobs": 800,
-  "effects": {"resources": {"zinc": 0.005}, "ecology": -2},
+  "effects": {
+   "resources": {
+    "zinc": 0.005
+   },
+   "ecology": -2
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура цинковых проявлений USGS MRDS.",
   "requires": []
@@ -890,9 +920,78 @@
   "power": 9,
   "maintenance": 0.025,
   "jobs": 750,
-  "effects": {"resources": {"cobalt": 0.00005}, "ecology": -2},
+  "effects": {
+   "resources": {
+    "cobalt": 5e-05
+   },
+   "ecology": -2
+  },
   "legacy": 2,
   "desc": "Размещайте внутри приблизительного контура кобальтовых проявлений USGS MRDS.",
+  "requires": []
+ },
+ "furniture_factory": {
+  "name": "Мебельная фабрика",
+  "category": "Промышленность",
+  "cost": 0.56,
+  "days": 180,
+  "power": 10,
+  "maintenance": 0.03,
+  "jobs": 540,
+  "effects": {
+   "industry": 2,
+   "gdp_bonus": 0.114
+  },
+  "legacy": 0,
+  "desc": "Открывает профильные заказы в разделе гражданской продукции.",
+  "requires": []
+ },
+ "appliance_factory": {
+  "name": "Завод бытовой техники",
+  "category": "Промышленность",
+  "cost": 1.1,
+  "days": 320,
+  "power": 10,
+  "maintenance": 0.03,
+  "jobs": 1160,
+  "effects": {
+   "industry": 4,
+   "gdp_bonus": 0.228
+  },
+  "legacy": 0,
+  "desc": "Открывает профильные заказы в разделе гражданской продукции.",
+  "requires": []
+ },
+ "materials_factory": {
+  "name": "Комбинат стройматериалов",
+  "category": "Промышленность",
+  "cost": 0.92,
+  "days": 240,
+  "power": 10,
+  "maintenance": 0.03,
+  "jobs": 770,
+  "effects": {
+   "industry": 3,
+   "gdp_bonus": 0.171
+  },
+  "legacy": 0,
+  "desc": "Открывает профильные заказы в разделе гражданской продукции.",
+  "requires": []
+ },
+ "medical_factory": {
+  "name": "Завод медицинских изделий",
+  "category": "Промышленность",
+  "cost": 1.6,
+  "days": 370,
+  "power": 10,
+  "maintenance": 0.03,
+  "jobs": 970,
+  "effects": {
+   "industry": 5,
+   "gdp_bonus": 0.285
+  },
+  "legacy": 0,
+  "desc": "Открывает профильные заказы в разделе гражданской продукции.",
   "requires": []
  }
 }

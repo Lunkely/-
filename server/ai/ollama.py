@@ -19,7 +19,7 @@ KEEP_ALIVE = -1
 
 # Compact options for chat replies.  Long contexts and long generations are
 # for batch work, not for an interactive conversation.
-QUICK_OPTIONS = {"num_ctx": 2048, "num_predict": 220}
+QUICK_OPTIONS = {"num_ctx": 4096, "num_predict": 220}
 
 
 class OllamaError(RuntimeError):

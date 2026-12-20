@@ -1,4 +1,5 @@
 import json
+from . import designs
 import hashlib
 import re
 from functools import lru_cache
@@ -69,6 +70,10 @@ if _ADDITIONS_PATH.exists():
                 rows.append(row)
                 by_name[name] = row
                 used_ids.add(ident)
+
+designs.extend(DATA)
+
+
 @lru_cache(maxsize=1)
 def _model_photos(modified):
     path = Path(__file__).with_name("data").joinpath("model_photos.json")
@@ -81,7 +86,12 @@ CATALOG_PHOTOS = json.loads(Path(__file__).with_name("data").joinpath("catalog_p
 
 def catalog_photo(kind, name, fallback):
     entry = CATALOG_PHOTOS.get(name)
-    return entry["photo"] if entry and entry["category"] == kind else fallback
+    if entry and entry["category"] == kind:
+        return entry["photo"]
+    # A stock photo of a different model is misleading. Use the class symbol instead.
+    if fallback in {"patriot", "m109", "m270", "uav", "ru"} and fallback not in name.lower():
+        return None
+    return fallback
 
 def options(state, cc, kind):
     from .technology import owned_ids
@@ -89,7 +99,7 @@ def options(state, cc, kind):
     photo_path = Path(__file__).with_name("data").joinpath("model_photos.json")
     photographs = _model_photos(photo_path.stat().st_mtime_ns) if photo_path.exists() else {}
     out = []
-    for row in DATA.get(cc, {}).get(kind, []):
+    for row in (*DATA.get(cc, {}).get(kind, []), *DATA["*"].get(kind, [])):
         fields = row_fields(row)
         ident = fields["ident"]
         required_ids = [ident] if ident else []
@@ -112,6 +122,8 @@ PORTS = {"RU":(132.0,42.8),"US":(-75.7,36.9),"CN":(122.6,30.8),"DE":(10.3,54.6),
 # Abstract campaign movement per day. Uncalibrated models inherit their class.
 def pace(kind, model):
     from .units import SPEED
+    if model in designs.MOBILITY:
+        return round(SPEED.get(kind, 40) * designs.MOBILITY[model], 1)
     return {"Т-72":55, "Т-72Б":57, "Т-72Б3":59, "Т-72Б3М":60,
             "Т-80":66,"Т-80БВ":67,"Т-80У":69,"Т-80БВМ":70,
             "Т-90":62,"Т-90А":63,"Т-90М":65,"Leopard 1":60,"Leopard 2":64,

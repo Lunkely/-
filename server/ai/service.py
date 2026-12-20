@@ -13,13 +13,13 @@ from typing import Any, AsyncIterator
 
 from .actions import (ACTION_FIELDS, ALLOWED_ACTION_KEYS, clarify_actions, preview_actions, refine_order_rules, rule_parse,
                       sanitize_actions, find_region, find_building_type, find_country)
-from .ollama import OllamaClient, OllamaCancelled, OllamaError
+from .ollama import QUICK_OPTIONS, OllamaClient, OllamaCancelled, OllamaError
 from ..construction import catalog as building_catalog
 from .prompts import (action_messages, advisor_messages, country_interests, country_snapshot,
                      diplomat_messages, advance_event_messages, event_messages,
                      event_response_messages, extract_json, memory_messages, refine_messages)
 from .. import diplomacy, events as events_mod
-from ..config import MESSAGE_BUDGET_SECONDS, MESSAGE_MODEL_TIMEOUT_SECONDS
+from ..config import ADVISOR_BUDGET_SECONDS, MESSAGE_BUDGET_SECONDS, MESSAGE_MODEL_TIMEOUT_SECONDS
 from ..lifecycle import add_journal, add_news
 from ..simulation import _snapshot
 
@@ -233,7 +233,7 @@ async def diplomat_reply(ai: OllamaClient, state: dict, chat_id: str, responder:
     # Whatever happens, the player sees a complete reply in under 10 seconds.
     cancelled = False
     quick_options = {
-        "num_ctx": 2048,
+        "num_ctx": QUICK_OPTIONS["num_ctx"],
         "num_predict": max(200, min(int(settings.get("num_predict", 512)), 260)),
     }
     try:
@@ -345,6 +345,7 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
         question = question[:3000]
     settings = ai.settings()
     chosen_model = model or ai.role_model("advisor")
+    budget = min(ADVISOR_BUDGET_SECONDS, float(settings.get("timeout") or 60))
     messages = advisor_messages(state, question)
     # Persist user's question first.
     adv = state.setdefault("advisor", {"messages": []})
@@ -354,18 +355,18 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
     cancelled = False
     timed_out = False
     quick_options = {
-        "num_ctx": 2048,
+        "num_ctx": QUICK_OPTIONS["num_ctx"],
         "num_predict": max(200, min(int(settings.get("num_predict", 512)), 260)),
     }
     try:
-        async with asyncio.timeout(MESSAGE_BUDGET_SECONDS):
+        async with asyncio.timeout(budget):
             if settings.get("ai_enabled", True):
                 try:
                     if stream:
                         async for ev in ai.stream(
                             messages, model=chosen_model, priority=1,
                             request_id=request_id, label="Советник", options=quick_options,
-                            think=False, timeout=MESSAGE_MODEL_TIMEOUT_SECONDS, retries=0,
+                            think=False, timeout=budget, retries=0,
                         ):
                             if ev["type"] == "token":
                                 text += ev.get("content", "")
@@ -382,7 +383,7 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
                         res = await ai.chat(
                             messages, model=chosen_model, priority=1,
                             request_id=request_id, label="Советник", options=quick_options,
-                            think=False, timeout=MESSAGE_MODEL_TIMEOUT_SECONDS, retries=0,
+                            think=False, timeout=budget, retries=0,
                         )
                         text = res.get("content", "")
                         meta["eval_count"] = res.get("eval_count")
@@ -397,7 +398,7 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
     except TimeoutError:
         timed_out = True
         text = ""
-        meta["ai_error"] = f"Модель не ответила за {MESSAGE_BUDGET_SECONDS:g} с"
+        meta["ai_error"] = f"Модель не ответила за {budget:g} с"
     if cancelled:
         meta["cancelled"] = True
         adv["messages"].append({"role": "assistant", "text": "Генерация отменена.",
@@ -409,7 +410,7 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
     if timed_out:
         meta["timeout"] = True
     text = re.sub(r"", "", text, flags=re.S | re.I).strip()
-    if not text:
+    if not text or meta.get("ai_error"):
         meta["fallback"] = True
         text = advisor_fallback(state, question)
     adv["messages"].append({"role": "assistant", "text": text, "day": state["day"], "meta": meta})
@@ -431,9 +432,9 @@ def advisor_fallback(state: dict, question: str) -> str:
     from ..economy import daily_budget, spending_total
     cs = state["countries"][state["player"]]
     bud = daily_budget(state, cs)
-    sym = cs.get("symbol", "")
+    sym = cs.get("currency","USD")
     low = question.lower()
-    lines = ["ИИ-советник сейчас недоступен, поэтому даю краткую сводку по правилам игры."]
+    lines = ["Сводка игрового движка."]
     if any(w in low for w in ("бюджет", "налог", "деньг", "долг", "расход")):
         lines.append(
             f"Казна: {cs['cash']:.1f} {sym} млрд. Годовой баланс: {bud['balance'] * 365:+.1f} {sym} млрд "

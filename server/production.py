@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+from collections import Counter
 
 from .config import SERVER_DATA_DIR
 from .construction import cost_multiplier
@@ -18,7 +19,7 @@ def catalog() -> dict:
     return _CATALOG
 
 
-MAX_ORDER_QUANTITY = 50
+MAX_ORDER_QUANTITY = 2**53 - 1  # Exact integer range shared with the browser.
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:
@@ -228,7 +229,8 @@ def estimate_order(state: dict, cc: str, recipe: str) -> dict:
 def order_quote(state: dict, cc: str, recipe: str, quantity: int = 1) -> dict:
     """Quote a batch including material imports and manpower."""
     cs = state.get("countries", {}).get(cc) or {}
-    quantity = max(1, min(MAX_ORDER_QUANTITY, int(quantity)))
+    if type(quantity) is not int or not 1 <= quantity <= MAX_ORDER_QUANTITY:
+        raise ValueError("Укажите целое положительное количество")
     est = estimate_order(state, cc, recipe)
     base_cost = round(est["cost"] * quantity, 3)
     steel_need = round(float(est["steel"]) * quantity, 5)
@@ -257,6 +259,7 @@ def order_quote(state: dict, cc: str, recipe: str, quantity: int = 1) -> dict:
     return {
         **est,
         "quantity": quantity,
+        "days": est["days"] * quantity,
         "base_cost": base_cost,
         "steel_need": steel_need,
         "steel_available": round(max(0.0, available_steel), 5),
@@ -288,8 +291,8 @@ def catalog_view(state: dict, cc: str) -> dict:
     steel_res = (cs.get("resources") or {}).get("steel") or {}
     inventory = _inventory(state, cc)
     model_stock = {}
-    for recipe in items:
-        variants = options(state, cc, recipe)
+    variants_by_recipe = {key: options(state, cc, key) for key in items}
+    for recipe, variants in variants_by_recipe.items():
         names = [variant["name"] for variant in variants] or [recipe]
         model_stock[recipe] = {name: _model_stock(state, cc, recipe, name) for name in names}
     material_ids = {
@@ -309,10 +312,12 @@ def catalog_view(state: dict, cc: str) -> dict:
     }
     item_views = []
     for key, item in items.items():
-        variants = options(state, cc, key)
+        variants = variants_by_recipe[key]
         unlocked = [variant for variant in variants if variant.get("unlocked")]
         item_views.append({
             **estimate_order(state, cc, key),
+            "factory": item.get("factory"),
+            "factory_name": factory_name(item.get("factory")),
             "variants": variants,
             "requires": item.get("requires", []),
             "available": not missing_requirements[key] and (not variants or bool(unlocked)),
@@ -322,7 +327,7 @@ def catalog_view(state: dict, cc: str) -> dict:
         "capacity": capacity(state),
         "used": used_lines(state, cc),
         "free": free_lines(state, cc),
-        "orders": [order_view(state, o) for o in active_orders(state, cc)],
+        "orders": [order_view(state, o) for o in state["production"]["orders"] if o["country"] == cc and o["status"] in ("active", "queued")],
         "stock_by_model": inventory["stock_by_model"],
         "model_stock": model_stock,
         "items": item_views,
@@ -414,10 +419,42 @@ def remove_equipment(state: dict, cc: str, unit_id: str, recipe: str, model: str
     return unit
 
 
+def factory_name(key):
+    from .construction import catalog as buildings
+    return buildings().get(key, {}).get("name")
+
+
+def _line_pool(state, cc):
+    pool = Counter({None: capacity(state)})
+    for b in state.get("buildings", []):
+        if b.get("country") == cc and b.get("status") == "active":
+            pool[b["type"]] += b.get("level", 1)
+    return pool
+
+
+def _allocate(pool, recipe, factories):
+    key = catalog()["items"].get(recipe, {}).get("factory")
+    if key and pool[key] < factories:
+        return f"{factory_name(key)} · требуется линий: {factories}"
+    if pool[None] < factories:
+        return f"Ожидание свободных линий: {factories}"
+    pool[None] -= factories
+    if key:
+        pool[key] -= factories
+    return ""
+
+
+def wait_reason(state, cc, recipe, factories):
+    pool = _line_pool(state, cc)
+    for order in active_orders(state, cc):
+        _allocate(pool, order["recipe"], order.get("factories", 1))
+    return _allocate(pool, recipe, factories)
+
+
 def order_view(state: dict, o: dict) -> dict:
     out = dict(o)
     out["progress"] = round(1.0 - int(o.get("days_left", 0)) / max(1, int(o.get("total_days", 1))), 4)
-    out["status_label"] = {"active": "В производстве", "done": "Готово", "cancelled": "Отменён"}.get(o.get("status"), o.get("status"))
+    out["status_label"] = {"queued": "В очереди · "+o.get("wait_reason", ""), "active": "В производстве", "done": "Готово", "cancelled": "Отменён"}.get(o.get("status"), o.get("status"))
     return out
 
 
@@ -447,9 +484,10 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
     quantity = quote["quantity"]
     if type(factories) is not int or factories < 1:
         raise ValueError("Укажите целое число заводов от 1")
-    if free_lines(state, cc) < factories:
-        raise ValueError("Недостаточно свободных производственных линий")
-    days = max(1, (quote["days"] + factories - 1) // factories)
+    reason = wait_reason(state, cc, recipe, factories)
+    efficiency = int((pick or {}).get("efficiency", 100))
+    rate = factories * efficiency
+    days = max(1, (quote["days"] * 100 + rate - 1) // rate)
     sandbox = bool(state.get("rules", {}).get("sandbox"))
     manpower = quote["manpower_total"]
     if manpower > _manpower_available(state, cs) + 1e-9:
@@ -495,7 +533,10 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
         "total_days": days,
         "days_left": days,
         "end_day": state["day"] + days,
-        "status": "active",
+        "status": "queued" if reason else "active",
+        "wait_reason": reason,
+        "reserved": {"steel": quote["steel_need"]-quote["steel_shortfall"],
+                     **{k: v-quote["materials_shortfall"][k] for k,v in quote["materials_need"].items()}},
     }
     state["production"]["orders"].append(order)
     add_journal(state, f"Производственный заказ: {quote['name']} × {quantity} · {days} дн.")
@@ -504,13 +545,18 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
 
 def cancel_order(state: dict, oid: str) -> dict:
     order = next((o for o in state["production"]["orders"] if o["id"] == oid), None)
-    if not order or order.get("status") != "active":
+    if not order or order.get("status") not in ("active", "queued"):
         raise ValueError("Заказ не найден или уже завершён")
     cs = state["countries"][order["country"]]
     spent = 1.0 - int(order.get("days_left", 0)) / max(1, int(order.get("total_days", 1)))
     refund = round(float(order.get("cost", 0.0)) * 0.35 * max(0.0, 1.0 - spent * 0.7), 3)
     if not state.get("rules", {}).get("sandbox"):
-        cs["cash"] += refund
+        cs["cash"] += order["cost"] if order["status"] == "queued" and spent == 0 else refund
+    if order["status"] == "queued" and spent == 0:
+        refund = order["cost"]
+        for key, amount in order.get("reserved", {}).items():
+            if key in cs.get("resources", {}):
+                cs["resources"][key]["stock"] += amount
     # Cancelled production releases all reserved manpower.
     cs["manpower_used"] = max(0.0, float(cs.get("manpower_used", 0.0)) - float(order.get("manpower", 0.0)))
     order["status"] = "cancelled"
@@ -522,7 +568,23 @@ def cancel_order(state: dict, oid: str) -> dict:
 def production_step(state: dict) -> list[dict]:
     completed = []
     items = catalog()["items"]
-    for order in state["production"]["orders"]:
+    pools = {}
+    # Fill active lines first. A closure can put an order on hold without losing its progress.
+    pending = [o for o in state["production"]["orders"] if o.get("status") in ("active", "queued")]
+    for order in sorted(pending, key=lambda o: o["status"] != "active"):
+        cc = order["country"]
+        if cc not in pools:
+            pools[cc] = _line_pool(state, cc)
+        reason = _allocate(pools[cc], order["recipe"], order.get("factories", 1))
+        order["wait_reason"] = reason
+        if reason:
+            order["status"] = "queued"
+        elif order["status"] == "queued":
+            if order["days_left"] == order["total_days"]:
+                order["start_day"] = state["day"]
+            order["status"] = "active"
+    # All lines are allocated before any order can release a line on completion.
+    for order in pending:
         if order.get("status") != "active":
             continue
         order["days_left"] = max(0, int(order.get("days_left", 0)) - 1)

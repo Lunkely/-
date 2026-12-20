@@ -190,6 +190,7 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
         if d % 30 == 0:
             economy.world_step_monthly(state)
         diplomacy.agreements_step(state)
+        diplomacy.incoming_step(state)
 
         # 4. Elections and events.
         for n in economy.check_elections(state):

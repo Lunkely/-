@@ -1380,6 +1380,8 @@ async def construction_action(bid: str, action: str, req: Request) -> Any:
             res = construction.set_funding(st, bid, float(body.get("funding", body.get("value", 1.0))))
         elif action == "priority":
             res = construction.set_priority(st, bid, str(body.get("priority", "balanced")))
+        elif action == "retool":
+            res = construction.retool(st, b, str(body.get("type")))
         elif action == "upgrade":
             res = construction.upgrade_building(st, bid)
         elif action == "close":
@@ -1431,7 +1433,7 @@ async def production_order(req: Request) -> Any:
             body.get("category"), body.get("model"),
         )
         _ = recipe_raw
-        res = production.create_order(st, cc, recipe, model_id, int(body.get("quantity", 1)), body.get("factories", 1))
+        res = production.create_order(st, cc, recipe, model_id, body.get("quantity", 1), body.get("factories", 1))
         game.commit()
         return {"ok": True, "order": production.order_view(st, res), "state": _view()}
     except Exception as e:
@@ -1889,6 +1891,31 @@ async def clear_advisor() -> Any:
         return _fail(e)
 
 
+def _advisor_pair(messages, body):
+    index = body.get("index")
+    if (type(index) is not int or not 0 <= index < len(messages)
+            or messages[index]["role"] != "user" or messages[index]["text"] != body.get("original")):
+        raise ValueError("Переписка изменилась. Откройте советника заново.")
+    end = index + 1
+    if end < len(messages) and messages[end]["role"] == "assistant":
+        end += 1
+    return index, end
+
+
+@app.post("/api/advisor/message")
+async def remove_advisor_question(req: Request):
+    body = await req.json()
+    try:
+        with game.lock:
+            messages = game.require_state()["advisor"]["messages"]
+            start, end = _advisor_pair(messages, body)
+            del messages[start:end]
+            game.commit()
+        return {"ok": True}
+    except Exception as e:
+        return _fail(e)
+
+
 async def _advisor_stream(body: dict):
     async def gen():
         try:
@@ -1900,13 +1927,26 @@ async def _advisor_stream(body: dict):
             req_id = body.get("request_id")
             if req_id is not None and not isinstance(req_id, str):
                 req_id = None
-            async for ev in ai_service.advisor_reply(ai, st, question,
+            # Keep the conversation unchanged until the reply is complete.
+            history = list(st.get("advisor", {}).get("messages", []))
+            start = end = len(history)
+            if body.get("mode") in ("retry", "edit"):
+                start, end = _advisor_pair(history, body)
+                if body["mode"] == "retry":
+                    question = history[start]["text"]
+            draft = {**st, "advisor": {"messages": history[:start]}}
+            async for ev in ai_service.advisor_reply(ai, draft, question,
                                                      stream=bool(body.get("stream", False)),
                                                      model=body.get("model"),
                                                      request_id=req_id):
+                if ev["type"] in ("done", "cancelled"):
+                    with game.lock:
+                        if game.require_state() is not st or st.get("advisor", {}).get("messages", []) != history:
+                            raise ValueError("Игра или переписка изменилась. Повторите запрос.")
+                        pair = draft["advisor"]["messages"][-2:]
+                        st["advisor"] = {"messages": (history[:start] + pair + history[end:])[-120:]}
+                        game.commit()
                 yield json.dumps(ev, ensure_ascii=False) + "\n"
-            with game.lock:
-                game.commit()
         except Exception as e:
             yield json.dumps({"type": "error", "error": str(e)}, ensure_ascii=False) + "\n"
 

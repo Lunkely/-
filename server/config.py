@@ -19,6 +19,7 @@ FALLBACK_OLLAMA_URLS = ["http://127.0.0.1:11435", "http://127.0.0.1:11434"]
 # gets this whole budget (queue wait included); anything slower is replaced by
 # the deterministic country-aware reply instead of stalling the conversation.
 MESSAGE_BUDGET_SECONDS = 8.5
+ADVISOR_BUDGET_SECONDS = 600.0
 MESSAGE_MODEL_TIMEOUT_SECONDS = 8.0
 
 DEFAULT_AI_SETTINGS = {

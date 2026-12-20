@@ -200,7 +200,7 @@ def advisor_messages(state: dict, question: str) -> list[dict]:
     ctx = (
         f"Кто твой шеф: {country_voice(state, player)}.\n"
         f"Сводка о стране игрока:\n{country_snapshot(state, player)}\n"
-        f"Бюджет: казна {cs.get('cash',0):.1f} {cs.get('symbol','')} млрд; {bud_txt}. "
+        f"Бюджет: казна {cs.get('cash',0):.1f} {cs.get('currency','USD')} млрд; {bud_txt}. "
         f"Кредитный рейтинг: {cs.get('credit_rating','')}.\n"
         f"Ключевые ресурсы: сталь {cs.get('resources',{}).get('steel',{}).get('stock',0):.1f}; "
         f"электроэнергия {cs.get('resources',{}).get('electricity',{}).get('stock',0):.1f}.\n"
@@ -208,6 +208,12 @@ def advisor_messages(state: dict, question: str) -> list[dict]:
         f"Новостей: {len(state.get('news',[]))}.\n"
         f"Последние новости: " + "; ".join(n["title"] for n in state.get("news", [])[:5]) + "."
     )
+    projects = [b.get("name") or b.get("type") for b in state.get("buildings", [])
+                if b.get("country") == player and b.get("status") == "building"]
+    relations = sorted(cs.get("relations", {}).items(), key=lambda pair: pair[1])
+    ctx += (f"\nИсследования: {[pr.get('tech') for pr in cs.get('technology',{}).get('projects',[])] or 'нет активных'}. "
+            f"Стройки: {projects[:10]}. Отношения (крайние оценки): {relations[:4]+relations[-4:]}. "
+            "Если сведений недостаточно, прямо скажи об этом.")
     messages = [{"role": "system", "content": sys_msg}, {"role": "system", "content": ctx}]
     for m in history:
         role = "user" if m.get("role") == "user" else "assistant"

@@ -80,6 +80,60 @@ def command(state, zone, action, model="", world=None, *, count=1, scheduled=Fal
     add_journal(state, title)
 
 
+def _response(state, battle, region, world, troops):
+    """Regional influence model. Game zones do not describe real weapon ranges."""
+    from .designs import RATINGS
+    player, rival = state["player"], battle["country"]
+    enemy = state["countries"][rival]
+    frontline = max(1, sum(b["country"] == rival for b in state["conflicts"].values()))
+    resources = enemy.get("resources", {})
+    supplies = sum(resources.get(k, {}).get("stock", 0) > 0 for k in ("oil", "steel", "food"))
+    economy = min(1, max(0, enemy.get("gdp_usd", 0)) / 750)
+    readiness = (.2 + economy * .45 + supplies * .1) / frontline
+    alliances = {player: 0, rival: 0}
+    for treaty in state.get("agreements", []):
+        if treaty["status"] != "active" or treaty["type"] not in ("guarantee", "union"):
+            continue
+        for side, other in ((player, rival), (rival, player)):
+            if side in treaty["parties"] and other not in treaty["parties"]:
+                alliances[side] += .3
+    blocs = {"NATO", "НАТО", "ОДКБ", "CSTO"}
+    if blocs.intersection(enemy.get("orgs") or []) - set(state["countries"][player].get("orgs") or []):
+        alliances[rival] += .25
+    allies = min(.65, alliances[player]) - min(.65, alliances[rival])
+    day = state["day"] - battle["day"]
+    reserves = min(1, day/14) * readiness
+    if not troops:
+        stance = "Возврат контроля"
+    elif battle["progress"] >= 50 and readiness >= .5:
+        stance = "Контрнаступление"
+        reserves += .25
+    else:
+        stance = "Подкрепления" if day >= 7 else "Оборона"
+    x, y = world.zones[battle["zone"]]["centroid"]
+    air = sea = 0
+    for unit in state["units"]:
+        if unit["country"] != player or unit.get("goal") or unit.get("hp", 100) <= 10:
+            continue
+        kind = unit["kind"]
+        if kind not in ("aircraft", "helicopter", "ship"):
+            continue
+        if kind == "ship" and world.zone_at(unit["lon"], unit["lat"]) is not None:
+            continue
+        if abs((unit["lon"] - x + 180) % 360 - 180) > 4 or abs(unit["lat"] - y) > 4:
+            continue
+        value = RATINGS.get(unit.get("model"), 50) / 100
+        if kind == "ship":
+            sea += value
+        else:
+            air += value
+    air_balance = min(2, air) - readiness
+    battle.update(stance=stance, reinforcement=round(reserves, 2),
+                  air="Преимущество" if air_balance > .3 else "Противодействие" if air else "Нет поддержки",
+                  sea=round(min(.7, sea), 2), allies=round(allies, 2))
+    return reserves - allies - max(0, air_balance) - battle["sea"]
+
+
 def step(state, world):
     battles = state.get("conflicts", {})
     if not battles and not state.get("recovering_regions"):
@@ -123,22 +177,23 @@ def step(state, world):
         region = regions[key]
         troops = forces.get(key, [])
         held = battle["controlled"]
+        response = _response(state, battle, region, world, troops)
         if not troops:
             if battle.get("support_day") in (state["day"], state["day"] - 1):
                 battle.pop("support_day")
                 battle["pressure_until"] = state["day"] + min(7, 1 + battle.get("support_count", 1))
                 add_journal(state, f"{region['name']} · сопротивление снижено на 1 до дня {battle['pressure_until']}")
-            battle["progress"] = max(0, battle["progress"] - 5)
+            battle["progress"] = max(0, round(battle["progress"] - 5 - response, 1))
         elif not held:
             support = battle.get("support_day") in (state["day"], state["day"] - 1)
             if support:
                 battle.pop("support_day")
             bonus = min(12, 5 + battle.get("support_count", 1)) if support else 0
-            gain = min(12, sum(u.get("hp", 100) / 25 for u in troops)) + bonus + int("ЧВК" in active)
-            resistance = battle.get("resistance", 1) - 0.5 * ("Кибербатальон" in active)
+            gain = min(12.75, sum(u.get("hp", 100) / 25 for u in troops)) + bonus + int("ЧВК" in active)
+            resistance = response + battle.get("resistance", 1) - 0.5 * ("Кибербатальон" in active)
             if battle.get("pressure_until", -1) >= state["day"]:
                 resistance = max(0, resistance - 1)
-            battle["progress"] = min(100, round(battle["progress"] + max(0.5, gain - resistance), 1))
+            battle["progress"] = min(100, round(battle["progress"] + max(-2, gain - resistance), 1))
             for unit in troops:
                 unit["hp"] = max(10, unit.get("hp", 100) - 2)
             damage = min(region["infrastructure"], 1 if support else 0.4)
@@ -161,6 +216,8 @@ def step(state, world):
                          "effects": {"support": 0.3, "inflation": 0.1}, "duration": 30},
                     ],
                 }, source="conflict")
+        battle["progress"] = max(0, battle["progress"])
+        battle["sectors"] = [round(min(1, max(0, battle["progress"]/20-i)), 3) for i in range(5)]
         battle["controlled"] = battle["progress"] >= 100
         cities = battle.get("cities", [])
         battle["held_cities"] = cities[:int(len(cities) * battle["progress"] / 100)]

@@ -2,6 +2,7 @@ import {frameArmy} from '../store.js';
 /* Army and unit panels, selection and movement orders. */
 import {showFleet} from './technology.js';
 
+import {icon} from '../icons.js';
 import {flag} from '../flags.js';
 import { M, box, el, esc, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState, countryName, dateAt, photoKey, KIND_LABEL, currency, regionForZone } from '../store.js';
@@ -99,7 +100,7 @@ function productionBoard(panel, catalog) {
     row.append(el('div', {}, el('strong', {}, order.model || order.name),
       el('small', {}, 'Заводы · ' + (order.factories || 1) + '　 Партия · ' + order.quantity),
       el('small', {}, resources.join(' · ')), el('progress', {max:1, value:order.progress})),
-      el('div', {}, el('b', {}, order.days_left + ' дн.'), el('small', {}, 'До выпуска')));
+      el('div', {}, el('b', {}, order.days_left + ' дн.'), el('small', {}, order.status==='queued'?order.status_label:'До выпуска')));
     queue.append(row);
   }
   if (!orders.length) queue.append(el('small', {}, 'Выберите модель справа, чтобы открыть линию.'));
@@ -107,16 +108,17 @@ function productionBoard(panel, catalog) {
   queue.querySelector('h3').after(editor);
   function selectModel(item, model) {
     editor.hidden = false;
-    const count = el('input', {type:'number', min:1, max:catalog.max_quantity || 50, value:1, required:true});
-    const factories = el('input', {type:'number', min:1, max:catalog.free, value:1, required:true});
+    const count = el('input', {type:'number', min:1, max:catalog.max_quantity || Number.MAX_SAFE_INTEGER, value:1, required:true});
+    const factories = el('input', {type:'number', min:1,  value:1, required:true});
     const estimate = el('output');
     const submit = el('button', {type:'submit', class:'blue'}, 'Запустить линию');
-    submit.disabled = catalog.free < 1;
+
     editor.replaceChildren(el('strong', {}, model.name), el('label', {}, 'Количество', count),
       el('label', {}, 'Заводы', factories), estimate, submit);
     const update = () => {
+      submit.textContent=Number(factories.value)>catalog.free?'В очередь':'Запустить линию';
       estimate.textContent = 'Базовая стоимость ' + money(item.cost * Number(count.value), 2) +
-        ' · ' + Math.ceil(item.days / Math.max(1, Number(factories.value))) + ' дн.';
+        ' · ' + Math.ceil(item.days * Number(count.value)*100/(model.efficiency||100) / Math.max(1, Number(factories.value))) + ' дн.';
     };
     editor.oninput = update;
     update();
@@ -143,6 +145,7 @@ function productionBoard(panel, catalog) {
         if (!obsolete.checked && model.year && model.year < 1990) continue;
         const button = action(list, model.name, () => selectModel(item, model));
         button.append(el('small', {}, money(item.cost, 2)));
+        if (!model.photo)button.prepend(icon(item.recipe));
         if (model.photo) button.prepend(el('img', {src:'photos/' + model.photo + '.jpg', alt:'', loading:'lazy'}));
       }
     }

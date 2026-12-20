@@ -83,15 +83,17 @@
    "cost": 0.16,
    "steel": 0.15,
    "materials": {
-     "aluminum": 0.05,
-     "electronics": 0.12,
-     "semiconductors": 0.015
+    "aluminum": 0.05,
+    "electronics": 0.12,
+    "semiconductors": 0.015
    },
    "manpower": 8,
    "days": 45,
    "units": 1,
    "stock": "drone",
-   "requires": ["defense_3"],
+   "requires": [
+    "defense_3"
+   ],
    "desc": "Разведывательные БПЛА, барражирующие боеприпасы и тактические FPV-системы."
   },
   "air_defense": {
@@ -99,16 +101,18 @@
    "cost": 0.8,
    "steel": 2,
    "materials": {
-     "aluminum": 0.35,
-     "copper": 0.08,
-     "electronics": 0.2,
-     "semiconductors": 0.03
+    "aluminum": 0.35,
+    "copper": 0.08,
+    "electronics": 0.2,
+    "semiconductors": 0.03
    },
    "manpower": 24,
    "days": 420,
    "units": 1,
    "stock": "air_defense",
-   "requires": ["defense_4"],
+   "requires": [
+    "defense_4"
+   ],
    "desc": "Модельные средства ПВО ближней, средней и большой дальности."
   },
   "launcher": {
@@ -116,14 +120,16 @@
    "cost": 0.65,
    "steel": 3,
    "materials": {
-     "aluminum": 0.25,
-     "electronics": 0.08
+    "aluminum": 0.25,
+    "electronics": 0.08
    },
    "manpower": 12,
    "days": 300,
    "units": 1,
    "stock": "launcher",
-   "requires": ["defense_3"],
+   "requires": [
+    "defense_3"
+   ],
    "desc": "Мобильные пусковые установки для ракетных войск."
   },
   "missile_silo": {
@@ -131,15 +137,18 @@
    "cost": 1.8,
    "steel": 12,
    "materials": {
-     "construction": 8,
-     "electronics": 0.12,
-     "copper": 0.1
+    "construction": 8,
+    "electronics": 0.12,
+    "copper": 0.1
    },
    "manpower": 0,
    "days": 720,
    "units": 1,
    "stock": "missile_silo",
-   "requires": ["defense_4", "space_2"],
+   "requires": [
+    "defense_4",
+    "space_2"
+   ],
    "desc": "Стратегическая инфраструктура в модели запасов; размещение на карте не входит в этот модуль."
   },
   "ship": {
@@ -195,6 +204,160 @@
    "days": 45,
    "units": 10,
    "stock": "medical"
+  },
+  "furniture": {
+   "name": "Мебель",
+   "factory": "furniture_factory",
+   "requires": [
+    "industry_1"
+   ],
+   "stock": "consumer",
+   "cost": 0.07,
+   "steel": 0.01,
+   "manpower": 18,
+   "days": 12,
+   "units": 12,
+   "materials": {
+    "timber": 3,
+    "electricity": 1
+   }
+  },
+  "appliances": {
+   "name": "Бытовая техника",
+   "factory": "appliance_factory",
+   "requires": [
+    "industry_2"
+   ],
+   "stock": "consumer",
+   "cost": 0.16,
+   "steel": 0.2,
+   "manpower": 32,
+   "days": 24,
+   "units": 22,
+   "materials": {
+    "electronics": 2,
+    "copper": 0.1
+   }
+  },
+  "cars": {
+   "name": "Автомобили",
+   "factory": "auto_factory",
+   "requires": [
+    "transport_2"
+   ],
+   "stock": "machinery",
+   "cost": 0.24,
+   "steel": 0.8,
+   "manpower": 50,
+   "days": 34,
+   "units": 14,
+   "materials": {
+    "electronics": 3,
+    "aluminum": 0.7
+   }
+  },
+  "chips": {
+   "name": "Микрочипы",
+   "factory": "semiconductor_fab",
+   "requires": [
+    "it_3"
+   ],
+   "stock": "semiconductors",
+   "cost": 0.28,
+   "steel": 0.02,
+   "manpower": 36,
+   "days": 29,
+   "units": 12,
+   "materials": {
+    "water": 3,
+    "rare_earth": 0.3,
+    "electricity": 4
+   }
+  },
+  "boards": {
+   "name": "Электронные платы",
+   "factory": "electronics_factory",
+   "requires": [
+    "it_2"
+   ],
+   "stock": "electronics",
+   "cost": 0.16,
+   "steel": 0.03,
+   "manpower": 28,
+   "days": 20,
+   "units": 9,
+   "materials": {
+    "semiconductors": 2,
+    "copper": 0.6
+   }
+  },
+  "cement": {
+   "name": "Строительные смеси",
+   "factory": "materials_factory",
+   "requires": [
+    "industry_1"
+   ],
+   "stock": "construction",
+   "cost": 0.08,
+   "steel": 0.02,
+   "manpower": 24,
+   "days": 14,
+   "units": 35,
+   "materials": {
+    "coal": 2,
+    "water": 3
+   }
+  },
+  "chemicals": {
+   "name": "Промышленные полимеры",
+   "factory": "chemical_plant",
+   "requires": [
+    "industry_2"
+   ],
+   "stock": "construction",
+   "cost": 0.13,
+   "steel": 0.01,
+   "manpower": 26,
+   "days": 18,
+   "units": 20,
+   "materials": {
+    "oil": 2,
+    "gas": 1
+   }
+  },
+  "diagnostics": {
+   "name": "Медицинские приборы",
+   "factory": "medical_factory",
+   "requires": [
+    "medicine_2"
+   ],
+   "stock": "medical",
+   "cost": 0.19,
+   "steel": 0.07,
+   "manpower": 38,
+   "days": 25,
+   "units": 12,
+   "materials": {
+    "electronics": 1,
+    "construction": 0.6
+   }
+  },
+  "preserves": {
+   "name": "Пищевые продукты",
+   "factory": "food_plant",
+   "requires": [
+    "industry_1"
+   ],
+   "stock": "food",
+   "cost": 0.07,
+   "steel": 0.04,
+   "manpower": 20,
+   "days": 9,
+   "units": 16,
+   "materials": {
+    "water": 2,
+    "electricity": 1
+   }
   }
  }
 }

@@ -1,3 +1,4 @@
+import {icon} from '../icons.js';
 /* Countries, dossier, news, journal and summary panels. */
 import { M, box, el, esc, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState, countryName, currency, dateAt, player } from '../store.js';
@@ -66,7 +67,7 @@ export async function countriesPanel() {
     for (const r of items) {
       const btn = el('button', { style: { display: 'block', width: '100%', textAlign: 'left', margin: '4px 0' } });
       btn.append(el('div', { class: 'stat' }, el('span', {}, flag(r.cc,r.flag), ` ${r.name} · ${r.cc}`), el('b', {}, r.relation != null ? `${fmt(r.relation, 0)} · ${r.relation_label || ''}` : '')));
-      btn.append(el('small', {}, `${r.capital || ''} · ${r.continent || ''} · ВВП $${fmt(r.gdp_usd, 1)} млрд · ${fmt(r.population / 1e6, 1)} млн чел.`));
+      btn.append(el('small', {}, `${r.capital || ''} · ${r.continent || ''} · ВВП ${money(r.gdp,1,r)} · ${fmt(r.population / 1e6, 1)} млн чел.`));
       btn.onclick = () => dossierPanel(r.cc);
       list.append(btn);
     }
@@ -108,6 +109,11 @@ export async function dossierPanel(cc, zone = null) {
       controls.append(el('span', {}, battle.controlled ? 'Под контролем' : 'Контроль · ' + fmt(battle.progress,1) + '%'),
         el('progress', {max:100,value:battle.progress}),
         el('small', {}, 'Ущерб инфраструктуре · ' + fmt(battle.damage,1)));
+      if(battle.stance)controls.append(el('small',{},[
+        'Секторы '+battle.sectors.filter(v=>v===1).length+'/5',battle.stance,
+        'Воздух · '+battle.air,battle.sea?'Морская поддержка +'+battle.sea:'',
+        battle.allies?'Союзники '+fmt(battle.allies,2):''
+      ].filter(Boolean).join(' · ')));
       for (const city of battle.cities || []) {
         const held = battle.held_cities?.includes(city);
         controls.append(el('small', {}, city + (held ? ' · под контролем' : ' · местная администрация')));
@@ -129,7 +135,9 @@ export async function dossierPanel(cc, zone = null) {
       });
     }
   }
-  if(cc==='RU'||cc==='UA') note('Крым и Севастополь · территория Украины под контролем России. Пунктир на востоке и юге отмечает области с оккупированными территориями, без линии фронта. Справка ООН, 2022.');
+  if(ui.state.scenario==='world2026'&&['ESB','WSB','CNM','CY'].includes(cc))
+    note('Кипр · буферная зона ООН и британские базы отмечены отдельно. Границы зон условны. UNFICYP, 2025.');
+  if(cc==='RU'||cc==='UA') note('Крым и Севастополь · территория Украины под контролем России. Пунктир на востоке и юге отмечает области с оккупированными территориями, без линии фронта. Международно признанные границы · ООН, 23.09.2025. Контроль в игре условный.');
   if(d.staff)stat('Военнослужащие · справочно',fmt(d.staff,0));
   if(ui.state.scenario==='world2027') note('2027 · прогноз МВФ для доступных показателей. После старта — игровая динамика.');
   const rel = d.relation_to_player;
@@ -138,7 +146,7 @@ export async function dossierPanel(cc, zone = null) {
     if ((d.relation_reasons || []).length) note(d.relation_reasons.join(' · '));
   }
   stat('Население', `${fmt(d.population / 1e6, 1)} млн чел.` + (d.population_year ? ` · ${d.population_year}` : ''));
-  stat('ВВП', `$${fmt(d.gdp_usd, 1)} млрд` + (d.gdp_year ? ` · ${d.gdp_year}` : ''));
+  stat('ВВП', money(d.gdp_usd*(ui.state.countries[cc]?.fx||1),1,ui.state.countries[cc]) + (d.gdp_year ? ` · ${d.gdp_year}` : ''));
   stat('ВВП на душу', `$${fmt(d.gdp_per_capita, 0)}`);
   if (d.government) stat('Правительство', `${d.government}` + (d.gov_support != null ? ` · поддержка ${fmt(d.gov_support, 0)}%` : ''));
   if (d.leader || d.gov_leader) stat('Лидеры', [d.leader, d.gov_leader].filter(Boolean).join(' · '));
@@ -192,11 +200,21 @@ function economyOrCountry() {
 
 export async function newsPanel() {
   if (!ensureState()) return;
-  let items = ui.state.news || [];
+  const groups={'Экономика':'Экономика','Политика':'Политика','Дипломатия':'Дипломатия','Наука':'Технологии','Технологии':'Технологии'};
+  const art={'Экономика':'economy','Политика':'politics','Дипломатия':'diplomacy','Технологии':'it','Мир':'world'};
+  const seen=new Set();
+  const eventIndex = new Map((ui.state.events || []).map(event => [event.id, event]));
+  const feed=(ui.state.news||[]).filter(n=>{
+    const event=eventIndex.get(n.event_id);
+    if(event?.source==='auto' && event.decision_status!=='pending' && !Object.values(event.effects||{}).some(Number))return false;
+    const key=event?.decision_status==='pending'?n.event_id:n.title;
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  });
+  let items=feed;
   let category = 'Все';
   let q = '';
   const b = panelHead('Новости мира');
-  const eventIndex = new Map((ui.state.events || []).map(event => [event.id, event]));
   const pending = news => eventIndex.get(news.event_id)?.decision_status === 'pending';
   const decisionCount = items.filter(pending).length;
   let onlyDecisions = false;
@@ -212,23 +230,30 @@ export async function newsPanel() {
   });
   const list = el('div');
   b.append(list);
-  const cats = ['Все', ...new Set(items.map(n => n.category).filter(Boolean))];
-  const filter=el('select',{'aria-label':'Категория новостей', style:{width:'auto',maxWidth:'45%'}});
-  for(const c of cats)filter.append(el('option',{value:c},c));
-  filter.onchange=()=>{category=filter.value;render()};
-  bar.append(filter);
+  const filters=el('div',{class:'newsTabs'});
+  b.insertBefore(filters,list);
+  for(const name of ['Все',...Object.keys(art)]){
+    const btn=action(filters,name,()=>{
+      category=name;
+      for(const other of filters.children)other.classList.toggle('blue',other===btn);
+      render();
+    },name==='Все'?'blue':'');
+  }
   const render = () => {
     if (q) {
       const ql = q.toLowerCase();
-      items = (ui.state.news || []).filter(n => (n.title || '').toLowerCase().includes(ql) || (n.text || '').toLowerCase().includes(ql));
-    } else items = ui.state.news || [];
+      items = feed.filter(n => (n.title || '').toLowerCase().includes(ql) || (n.text || '').toLowerCase().includes(ql));
+    } else items = feed;
     list.replaceChildren();
-    const shown = items.filter(n => (!onlyDecisions || pending(n)) && (category === 'Все' || n.category === category));
+    const shown = items.filter(n => (!onlyDecisions || pending(n)) && (category === 'Все' || (groups[n.category]||'Мир') === category));
     if (!shown.length) { list.append(el('small', {}, 'Новостей пока нет.')); return; }
     for (const n of shown) {
       const event = eventIndex.get(n.event_id);
       const d = el('details',{class:pending(n)?'newsItem pendingDecision':'newsItem'});
-      d.append(el('summary',{},el('strong',{},n.title || n.text),el('small',{},pending(n)?'Выбор':n.date_label || n.date)));
+      const summary=el('summary',{},icon(art[groups[n.category]||'Мир']),
+        el('div',{},el('strong',{},n.title || n.text),n.text!==n.title?el('div',{class:'newsBrief'},n.text):null),
+        el('small',{},(pending(n)?'Выбор · ':'')+(n.date_label||n.date)));
+      d.append(summary);
       if(n.text && n.text!==n.title)d.append(el('p',{},n.text));
       if (event?.decision_status === 'pending' && event.choices?.length) {
         const choices = el('div', { style: { display: 'grid', gap: '4px', marginTop: '7px' } });
@@ -282,16 +307,7 @@ export async function newsPanel() {
   search.oninput = () => { q = search.value; render(); };
 
   render();
-  const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
-  b.append(row);
-  action(row, 'Обновить', async () => { await refreshStateSafe(); window.panel(2); });
-  action(row, 'Журнал', () => journalPanel());
-  action(row, '📰 Событие ИИ', async () => {
-    const res = await post('/api/ai/event', {});
-    adoptState(res.state);
-    toast('Событие: ' + (res.event?.title || res.event?.text || 'создано'));
-    window.panel(2);
-  });
+
 }
 
 async function refreshStateSafe() {
@@ -378,8 +394,8 @@ export function summaryPanel(summary = null) {
   const st = ui.state.stats || {};
   stat('Держава', `${pc.name || ''} · ${pc.regime || ''} · лидер ${pc.gov_leader || pc.leader || '—'}`);
   stat('Население', `${fmt(pc.population / 1e6, 2)} млн чел.`);
-  stat('ВВП / рост', `${fmt(pc.gdp, 1)} млрд ${pc.currency || ''} · $${fmt(pc.gdp_usd, 1)} млрд · ${fmt(pc.growth, 2)}%`);
-  stat('Казна / долг', `${money(pc.cash)} · долг ${fmt(pc.debt, 1)} млрд (${fmt(pc.debt_pct, 1)}% ВВП)`);
+  stat('ВВП / рост', `${money(pc.gdp)} · ${fmt(pc.growth, 2)}%`);
+  stat('Казна / долг', `${money(pc.cash)} · долг ${money(pc.debt)} (${fmt(pc.debt_pct, 1)}% ВВП)`);
   stat('Стабильность / поддержка / жизнь', `${fmt(pc.stability, 0)}% · ${fmt(pc.gov_support, 0)}% · ${fmt(pc.life, 1)}`);
   stat('Инфляция / безработица', `${fmt(pc.inflation, 1)}% · ${fmt(pc.unemployment, 1)}%`);
   stat('Правительство / выборы', `${pc.government || '—'} · ${dateAt(pc.election_day)}`);

@@ -104,7 +104,7 @@ function chatPicker(parent) {
   parent.append(el('div', { style: { margin: '6px 0', color: '#ade3da' } }, 'Новый чат: выберите страны'));
   const search = el('input', { placeholder: 'Поиск страны…', value: chatSearch });
   parent.append(search);
-  const list = el('div', { class: 'countryList' });
+  const list = el('div', { class: 'countryList groupPicker' });
   parent.append(list);
   const make = () => ui.chatPicks.size ? `Создать чат (${ui.chatPicks.size})` : 'Создать чат';
   let createBtn = null;
@@ -116,13 +116,22 @@ function chatPicker(parent) {
     const entries = Object.entries(ui.state.countries || {})
       .filter(([cc, c]) => cc !== player() && (!q || (c.name || '').toLowerCase().includes(q) || cc.toLowerCase() === q))
       .sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'ru'));
-    for (const [cc, c] of entries) {
-      const on = ui.chatPicks.has(cc);
-      const btn = el('button', {
-        class: on ? 'blue' : '',
-        onclick: () => { on ? ui.chatPicks.delete(cc) : ui.chatPicks.add(cc); render(); },
-      }, `${on ? '✓ ' : ''}${c.name || cc} · ${c.continent || cc}`);
-      list.append(btn);
+    const areas = ['Европа','Северная Америка','Южная Америка','Азия','Африка','Океания','Антарктида','Другое'];
+    for(const area of areas){
+      const members=entries.filter(([,c])=>(areas.includes(c.continent)?c.continent:'Другое')===area);
+      if(!members.length)continue;
+      const block=el('details',{open:Boolean(q)},el('summary',{},area+' · '+members.length));
+      list.append(block);
+      for(const [cc,c] of members){
+        const button=el('button',{'aria-pressed':String(ui.chatPicks.has(cc))},flag(cc,c.flag),c.name);
+        button.onclick=()=>{
+          if(ui.chatPicks.has(cc))ui.chatPicks.delete(cc);else ui.chatPicks.add(cc);
+          button.setAttribute('aria-pressed',String(ui.chatPicks.has(cc)));
+          createBtn.textContent=make();
+          createBtn.classList.toggle('blue',ui.chatPicks.size>0);
+        };
+        block.append(button);
+      }
     }
   };
   search.oninput = render;
@@ -370,12 +379,42 @@ export async function advisorPanel() {
     style: { overflow: 'auto', minHeight: '100px', height: 'clamp(120px, 30vh, 320px)', display: 'flex', flexDirection: 'column', gap: '7px' },
   });
   b.append(thread);
-  for (const m of adv.messages || []) {
+  for (const [index,m] of (adv.messages || []).entries()) {
     const d = el('div', { class: 'msg' + (m.role === 'user' ? ' mine' : '') });
     d.append(el('small', {}, (m.role === 'user' ? 'Вы' : 'Советник') + ' · ' + dateAt(m.day)));
     d.append(el('div', { style: { whiteSpace: 'pre-wrap' } }, m.text || ''));
-    if (m.meta?.fallback) d.append(el('small', { style: { color: '#f0c674' } }, 'Ответ по правилам: локальная модель недоступна.'));
+    if (m.meta?.fallback) d.append(el('small', { style: { color: '#f0c674' } }, (m.meta.model||'Ollama')+' · '+(m.meta.ai_error||'Пустой ответ модели')));
     if (m.meta?.cancelled) d.append(el('small', { style: { color: '#f0c674' } }, 'Отменено пользователем.'));
+    d.oncontextmenu=e=>{
+      e.preventDefault();
+      if(ui.advisorBusy)return;
+      thread.querySelector('.messageTools')?.remove();
+      const tools=el('div',{class:'messageTools'});
+      const own=m.role==='user'?index:index-1;
+      const source=adv.messages[own];
+      if(source?.role!=='user')return;
+      const change=async(mode)=>{
+        if(ui.advisorBusy)return;
+        const question=mode==='edit'?prompt('Изменить вопрос',source.text):source.text;
+        if(!question?.trim())return;
+        const data={index:own,original:source.text,question:question.trim(),mode};
+        if(mode==='delete'){
+          await post('/api/advisor/message',data);
+          adoptState(await get('/api/game/state'));
+          return advisorPanel();
+        }
+        ta.value=data.question;
+        await ask(data);
+      };
+      if(m.role==='user'){
+        action(tools,'Изменить',()=>change('edit'));
+        action(tools,'Удалить',()=>change('delete'));
+      }
+      action(tools,'Повторить ответ',()=>change('retry'));
+      action(tools,'Закрыть',()=>tools.remove());
+      d.append(tools);
+      tools.scrollIntoView({block:'nearest'});
+    };
     thread.append(d);
   }
   thread.scrollTop = thread.scrollHeight;
@@ -388,20 +427,15 @@ export async function advisorPanel() {
   advisorMonitor = aiQueueMonitor(b, { id: 'advisorQueue', cancelLabel: 'Отменить ответ' });
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } });
   b.append(row);
-  action(row, 'Очистить переписку', async () => {
-    if (!confirm('Удалить переписку с советником?')) return;
-    await fetch('/api/advisor', { method: 'DELETE' });
-    ui.state.advisor = { messages: [] };
-    window.panel(-1);
-  });
-  action(row, '⚡ Перенести в действия', () => {
+  action(row, 'Перенести в действия', () => {
     const last = [...(adv.messages || [])].reverse().find(m => m.role === 'assistant');
     if (!last) return toast('Сначала задайте вопрос советнику');
     ui.actionText = last.text || '';
     ui.panel = 7;
     window.panel(7);
   });
-  const ask = async () => {
+  b.append(compose);
+  const ask = async (edit={}) => {
     if (ui.advisorBusy) return;
     const q = ta.value.trim();
     if (!q) return;
@@ -424,7 +458,7 @@ export async function advisorPanel() {
     advisorMonitor?.setBusy(true, reqId);
     try {
       const stream = ui.aiSettings?.settings?.stream !== false;
-      await postStream('/api/advisor/ask', { question: q, stream, request_id: reqId }, (ev) => {
+      await postStream('/api/advisor/ask', { ...edit, question: q, stream, request_id: reqId }, (ev) => {
         if (ev.type === 'token') { text += ev.content || ''; lt.textContent = text + ' ▌'; thread.scrollTop = thread.scrollHeight; }
         else if (ev.type === 'done') { if (ev.text) text = ev.text; lt.textContent = text; }
         else if (ev.type === 'cancelled') cancelled = true;
@@ -443,7 +477,7 @@ export async function advisorPanel() {
       const st = await get('/api/game/state');
       adoptState(st);
       ui.advisorBusy = false;
-      advisorPanel();
+      if(thread.isConnected)advisorPanel();
     } catch (e) {
       live.remove();
       if (e && e.name === 'AbortError') {
@@ -460,7 +494,7 @@ export async function advisorPanel() {
       try { window.refresh?.(); } catch { /* ignore */ }
     }
   };
-  btn.onclick = ask;
+  btn.onclick = ()=>ask();
   ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } };
 }
 
@@ -645,7 +679,7 @@ export async function actionsPanel() {
       const recs = ui.actionCapabilities?.recipes || [];
       const ropts = recs.length ? recs.map(x => [x.recipe, x.name]) : [[a.recipe || '', a.recipe || 'рецепт']];
       mkSelect('recipe', ropts, a.recipe || '');
-      mkInput('quantity', { type: 'number', min: 1, max: 50, step: 1, title: 'Количество' });
+      mkInput('quantity', { type: 'number', min: 1, step: 1, title: 'Количество' });
     } else if (a.action === 'diplomacy') {
       const countries = Object.entries(ui.state.countries || {})
         .filter(([cc]) => cc !== player())

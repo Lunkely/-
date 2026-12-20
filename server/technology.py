@@ -145,6 +145,8 @@ def catalog() -> dict:
                         specialists=2 + tier, science_infra=12 + tier * 8,
                         effects={}, photo=photo, equipment=metadata,
                     )
+                    if nation == "*":
+                        data["techs"][ident].pop("nation")
                     if family and isinstance(year, int):
                         previous_family[family] = ident
                     previous[photo] = ident

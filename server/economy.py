@@ -235,6 +235,16 @@ def player_step(state: dict) -> dict:
     cs["inflation"] += (target_infl - cs["inflation"]) * (1.0 / 180.0) + rng.gauss(0, 0.004)
     cs["inflation"] = _clamp(cs["inflation"], -3.0, 200.0)
 
+    # Apply changes in actual industrial employment once, including closures.
+    from . import production
+    jobs = sum(b.get("jobs", 0) * b.get("level", 1) for b in state.get("buildings", [])
+               if b.get("country") == state["player"] and b.get("status") == "active")
+    jobs += sum(o.get("manpower", 0) for o in state.get("production", {}).get("orders", [])
+                if o.get("country") == state["player"] and o.get("status") == "active"
+                and o.get("recipe") not in production.MILITARY_RECIPES)
+    workforce = max(1, cs["population"] * .5)
+    cs["unemployment"] -= 100 * (jobs - cs.get("industrial_jobs", 0)) / workforce
+    cs["industrial_jobs"] = jobs
     # Unemployment: Okun's law (annual % gap / 365) with sluggish adjustment.
     potential = 1.8 + float(diff.get("growth", 0.0))
     gap = today_growth - potential

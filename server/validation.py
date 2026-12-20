@@ -211,7 +211,7 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                               "materials_import_cost"):
                     if field in order and not _finite_number(order[field]):
                         errors.append(f"production.orders[{i}].{field}: должно быть конечным числом")
-                for field in ("materials_need", "materials_shortfall"):
+                for field in ("materials_need", "materials_shortfall", "reserved"):
                     if field in order:
                         values = order[field]
                         if not isinstance(values, dict):
@@ -223,10 +223,12 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                                         f"production.orders[{i}].{field}.{resource}: "
                                         "должно быть неотрицательным числом"
                                     )
+                if "factories" in order and (type(order["factories"]) is not int or order["factories"] < 1):
+                    errors.append(f"production.orders[{i}].factories: требуется положительное целое число")
                 if "quantity" in order and _finite_number(order["quantity"]):
                     qnum = float(order["quantity"])
-                    if qnum != int(qnum) or not (1 <= int(qnum) <= 50):
-                        errors.append(f"production.orders[{i}].quantity: целое число от 1 до 50")
+                    if qnum != int(qnum) or not (1 <= int(qnum) <= 2**53 - 1):
+                        errors.append(f"production.orders[{i}].quantity: требуется положительное целое число")
                 spawned_units = order.get("spawned_units")
                 if spawned_units is not None and (
                     not isinstance(spawned_units, list)
@@ -836,8 +838,8 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                         errors.append(f"{alabel}.model: ожидается строка")
                     if "quantity" in a:
                         qty = a.get("quantity")
-                        if not _finite_number(qty) or float(qty) != int(float(qty)) or not 1 <= int(float(qty)) <= 50:
-                            errors.append(f"{alabel}.quantity: целое число от 1 до 50")
+                        if not _finite_number(qty) or float(qty) != int(float(qty)) or not 1 <= int(float(qty)) <= 2**53 - 1:
+                            errors.append(f"{alabel}.quantity: требуется положительное целое число")
                 elif kind == "diplomacy":
                     if not isinstance(a.get("country"), str) or not a["country"].strip():
                         errors.append(f"{alabel}.country: отсутствует страна")

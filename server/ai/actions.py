@@ -139,9 +139,9 @@ def _lower_first(text: str) -> str:
 
 def parse_count(text: str) -> int:
     low = text.lower()
-    m = re.search(r"\b(\d{1,3})\b", low)
+    m = re.search(r"(?<![\w-])(\d{1,16})\b", low)
     if m:
-        return max(1, min(50, int(m.group(1))))
+        return max(1, min(production_mod.MAX_ORDER_QUANTITY, int(m.group(1))))
     for w, n in NUMBER_WORDS.items():
         if re.search(r"\b" + w + r"\b", low):
             return n
@@ -445,7 +445,7 @@ def normalize_action(raw: Any, state: dict | None = None) -> dict | None:
                 pass
         a["recipe"] = recipe[:80]
         a["model"] = model[:80]
-        a["quantity"] = _int_bounded(raw.get("quantity"), 1, 50, 1)
+        a["quantity"] = _int_bounded(raw.get("quantity"), 1, production_mod.MAX_ORDER_QUANTITY, 1)
     elif kind == "diplomacy":
         country_raw = raw.get("country")
         cc = _str_bounded(country_raw, 80)
@@ -650,7 +650,6 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
         key: max(0.0, float(value.get("stock", 0.0) or 0.0))
         for key, value in (cs.get("resources") or {}).items() if isinstance(value, dict)
     }
-    free_lines_now = production_mod.free_lines(state, player)
     try:
         manpower_left = float(production_mod._manpower_available(state, cs))
     except Exception:
@@ -810,11 +809,7 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
                     raise _ActionError(
                         f"Недоступна технология для производства «{p_item['name']}»: {', '.join(missing_tech)}",
                         "Сначала исследуйте технологию или выберите другой доступный рецепт.")
-                qty = _int_bounded(a.get("quantity"), 1, 50, 1)
-                if free_lines_now < 1:
-                    raise _ActionError(
-                        "Нет свободных производственных линий",
-                        "Отмените активный заказ или постройте военный/гражданский завод, чтобы добавить линии.")
+                qty = _int_bounded(a.get("quantity"), 1, production_mod.MAX_ORDER_QUANTITY, 1)
                 est = estimate_order(state, player, recipe)
                 quote = order_quote(state, player, recipe, qty)
                 steel_need = float(quote["steel_need"])
@@ -874,7 +869,6 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
                     cash -= total_cost
                     spent_before += total_cost
                 steel_stock = steel_after
-                free_lines_now -= 1
                 manpower_left -= manpower_need
                 item["details"] = details
                 item["message"] = (f"{p_item['name']} × {qty} · {total_cost:.2f} {cs.get('symbol','')} · "
@@ -1015,7 +1009,7 @@ def execute_actions(state: dict, actions: list[dict]) -> list[dict]:
                     raise _ActionError(
                         f"Недоступна технология для производства «{p_item['name']}»: {', '.join(missing_tech)}",
                         "Сначала исследуйте технологию или выберите другой рецепт.")
-                qty = _int_bounded(a.get("quantity"), 1, 50, 1)
+                qty = _int_bounded(a.get("quantity"), 1, production_mod.MAX_ORDER_QUANTITY, 1)
                 order = create_order(state, player, recipe, model, qty)
                 res["message"] = f"Заказ принят: {order['name']} × {qty} · {order['total_days']} дн."
                 res["details"] = {"order_id": order["id"], "end_day": order["end_day"],

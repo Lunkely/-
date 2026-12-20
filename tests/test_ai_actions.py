@@ -1359,7 +1359,7 @@ def test_diplomat_reply_uses_fast_fallback_within_budget(client, ai_env, monkeyp
 def test_advisor_reply_falls_back_within_budget(client, ai_env, monkeypatch):
     import server.ai.service as ai_service
 
-    monkeypatch.setattr(ai_service, "MESSAGE_BUDGET_SECONDS", 0.4)
+    monkeypatch.setattr(ai_service, "ADVISOR_BUDGET_SECONDS", 0.4)
     new_game(client, "DE")
     ai_env.respond = lambda body, n: {"delay": 2.0, "content": "длинный совет"}
 

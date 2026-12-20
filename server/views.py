@@ -6,6 +6,7 @@ from typing import Any
 
 from . import construction, diplomacy, economy, production
 from .lifecycle import date_at, date_str
+from .world import CONTINENTS
 
 
 def country_summary(state: dict, cc: str) -> dict:
@@ -13,10 +14,12 @@ def country_summary(state: dict, cc: str) -> dict:
     player = state["player"]
     return {
         "cc": cc,
+        "fuel_output": {k: cs.get("resources", {}).get(k, {}).get("production", 0)
+                        for k in ("oil", "gas", "coal")},
         "name": cs["name"],
         "flag": cs.get("flag", cc),
         "color": cs.get("color", "#4f8fb0"),
-        "continent": cs.get("continent", ""),
+        "continent": CONTINENTS.get(cc) if cs.get("continent") in ("Другое", "", None) and cc in CONTINENTS else cs.get("continent", ""),
         "capital": cs.get("capital", ""),
         "gdp_usd": round(cs.get("gdp_usd", 0.0), 2),
         "gdp": round(cs.get("gdp", 0.0), 2),

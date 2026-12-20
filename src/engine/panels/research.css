@@ -135,3 +135,37 @@ section .newsItem{margin:4px 0;padding:6px 11px!important;background:#ffffff06;b
 .newsItem p{font-size:12px;color:#c2d9e1;line-height:1.45}
 .newsItem[open]{background:#1d3442}
 .newsItem.pendingDecision>summary small{color:#f5c786}
+
+/* Общие элементы плавающих окон */
+.meridianIcon{width:18px;height:18px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:#9bdacf}
+*{scrollbar-width:none!important}
+*::-webkit-scrollbar{display:none!important}
+section .windowHandle{position:sticky;top:-18px;display:flex;gap:9px;align-items:center;z-index:25;background:#14242f;margin:-18px -18px 0;padding:11px 14px;border-bottom:1px solid #ffffff12;flex:none}
+section .windowHandle button{display:grid;place-items:center;flex:none;width:29px;height:29px;padding:0;background:#ffffff0a;border:1px solid #ffffff10;border-radius:9px;order:1}
+section .windowHandle button[aria-label]{margin-left:auto}
+section .windowHandle #close{order:2;font-size:19px}
+section .windowHandle button:hover{background:#ffffff20}
+section select,.groupPicker input{color-scheme:dark;border:1px solid #ffffff16;background-color:#12232e;min-width:0;max-width:100%}
+#mapLayerCtl select#mapLayerSelect{max-width:120px}
+section:has(.newsTabs){width:min(510px,80vw)}
+.newsTabs,.messageTools{display:flex;flex-wrap:wrap;gap:4px}
+.newsTabs button,.messageTools button{font-size:11px;padding:6px 8px}
+.newsItem summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer}
+.newsItem summary svg{padding:8px;border-radius:10px;background:#86d7c312;box-sizing:content-box}
+.newsBrief{color:#9eb5c4;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.newsItem[open] .newsBrief{display:none}
+.newsItem p{line-height:1.45;white-space:pre-line}
+.groupPicker summary{cursor:pointer;padding:7px;color:#99cec9}
+.groupPicker button[aria-pressed=true]{background:#25545a;box-shadow:inset 0 0 0 1px #79c9bb}
+#advThread .msg{flex:none;overflow-wrap:anywhere}
+.messageTools{margin-top:6px}
+section:has(#advThread){height:min(680px,76vh);display:flex;flex-direction:column}
+section #advThread{flex:1 1 auto}
+section:has(#advThread) #compose{position:sticky;bottom:-18px;background:#14242f;padding:8px 0;flex:none}
+section:has(.rdLayout,.catalogGrid,.tradeOrder,.unit-card){top:max(70px,7vh);max-height:calc(100vh - max(70px,7vh) - 55px);box-sizing:border-box}
+section:has(.rdLayout) .stat{flex:none}
+.modelTree .rdNode>.meridianIcon{width:25px;height:25px;padding:5px;background:#0a182366;border-radius:8px}
+@media(max-height:780px){
+ .rdView{height:44vh}
+ .rdTabs button{font-size:11px;padding:5px 6px}
+}

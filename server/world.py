@@ -104,7 +104,7 @@ FLAG_EMOJI_BASE = 0x1F1E6
 def flag_from_cc(cc: str) -> str:
     code = "".join(ch for ch in (cc or "").upper() if "A" <= ch <= "Z")
     if len(code) != 2:
-        return (cc or "??")[:2].upper()
+        return ""
     return chr(FLAG_EMOJI_BASE + ord(code[0]) - 65) + chr(FLAG_EMOJI_BASE + ord(code[1]) - 65)
 
 
@@ -529,7 +529,13 @@ def make_initial_resources(world: WorldData, cc: str, gdp_usd: float, population
     out: dict[str, dict] = {}
     for key, info in base.items():
         geological = world.resource_sites_by_country.get(cc, {})
-        if key in (world.resource_atlas.get("country_sites") or {}):
+        # The occurrence catalogue is particularly sparse for fuels. Use the
+        # scenario's production weights separately from extraction-site geometry.
+        if key in ("oil", "gas", "coal") and producers.get(key):
+            weights = producers[key]
+            share = weights.get(cc, 0.0) / max(1, sum(weights.values()))
+            prod = info.get("world_production", 1000.0) * share
+        elif key in (world.resource_atlas.get("country_sites") or {}):
             total_sites = sum(
                 int(country.get(key, 0)) for country in world.resource_sites_by_country.values()
             )

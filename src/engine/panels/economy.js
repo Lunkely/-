@@ -13,11 +13,11 @@ export async function economyPanel() {
   let e;
   try { e = await get('/api/economy'); } catch (err) { toast(errorText(err)); return; }
   const b = panelHead('Экономика и бюджет', `${e.name} · ${dateAt(ui.state.day)} · ${e.currency}`);
-  stat('ВВП', `${fmt(e.gdp, 1)} млрд ${e.currency} · $${fmt(e.gdp_usd, 1)} млрд`);
+  stat('ВВП', `${money(e.gdp)}`);
   stat('Казна', money(e.cash, 1));
-  stat('Долг', `${fmt(e.debt, 1)} млрд · ${fmt(e.debt_pct, 1)}% ВВП · рейтинг ${e.credit_rating}`);
-  stat('Годовой баланс', `${e.annual.balance >= 0 ? '+' : ''}${fmt(e.annual.balance, 1)} млрд`);
-  stat('Доходы / расходы · год', `${fmt(e.annual.revenue, 1)} / ${fmt(e.annual.spending, 1)} млрд`);
+  stat('Долг', `${money(e.debt)} · ${fmt(e.debt_pct, 1)}% ВВП · рейтинг ${e.credit_rating}`);
+  stat('Годовой баланс', `${e.annual.balance >= 0 ? '+' : ''}${money(e.annual.balance)}`);
+  stat('Доходы / расходы · год', `${money(e.annual.revenue)} / ${money(e.annual.spending)}`);
   stat('Рост / инфляция / безработица', `${fmt(e.growth, 2)}% · ${fmt(e.inflation, 1)}% · ${fmt(e.unemployment, 1)}%`);
   stat('Жизнь / стабильность / поддержка', `${fmt(e.life, 1)} · ${fmt(e.stability, 1)}% · ${fmt(e.gov_support, 1)}%`);
   stat('Правительство / выборы', `${e.government || '—'} · ${dateAt(e.election_day)}`);
@@ -62,7 +62,7 @@ export async function economyPanel() {
     sectionTitle('Динамика', `точек: ${e.history.length}`);
     const last = e.history.slice(-8).reverse();
     for (const h of last) {
-      line(`${dateAt(h.day)} · ВВП ${fmt(h.gdp, 1)} · казна ${fmt(h.cash, 1)} · стабильность ${fmt(h.stability, 1)}%`, true);
+      line(`${dateAt(h.day)} · ВВП ${money(h.gdp)} · казна ${money(h.cash)} · стабильность ${fmt(h.stability, 1)}%`, true);
     }
   }
 }

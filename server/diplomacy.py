@@ -499,3 +499,63 @@ def country_dossier(state: dict, cc: str) -> dict:
         "player_region": False,
     })
     return detail
+
+
+def incoming_step(state: dict) -> dict | None:
+    """One opportunity per fortnight. Existing bilateral chats own the proposals."""
+    day, player = state["day"], state["player"]
+    if day < 14 or day % 14:
+        return None
+    home = state["countries"][player]
+    history = state.setdefault("incoming_history", {})
+    enemies = {b["country"] for b in state.get("conflicts", {}).values()}
+    pending = {m["sender"] for ch in state.get("chats", []) for m in ch["messages"]
+               if (m.get("proposal") or {}).get("status") == "proposed"}
+    candidates = []
+    for cc, other in state["countries"].items():
+        if cc == player or len(cc) != 2 or cc in pending or day - history.get(cc, -365) < 84:
+            continue
+        score = _rel(state, player, cc)
+        if cc in enemies:
+            kind = "warning"
+        elif score < 50:
+            continue
+        elif home.get("technology", {}).get("projects") and score >= 65:
+            kind = "science"
+        elif home.get("cash", 0) < 0 and score >= 70:
+            kind = "aid"
+        elif score >= 70 and state.get("conflicts"):
+            kind = "guarantee"
+        elif any(b.get("status") == "building" for b in state.get("buildings", [])):
+            kind = "infrastructure"
+        else:
+            kind = "trade"
+        if day - history.get("kind:"+kind, -365) < 28:
+            continue
+        if any(a["status"] == "active" and a["type"] == kind and {cc, player} <= set(a["parties"])
+               for a in state.get("agreements", [])):
+            continue
+        weight = 1 + math.sqrt(max(0, other.get("gdp_usd", 0)) / 100)
+        interest = 10000 if kind == "warning" else weight * score
+        candidates.append((interest, cc, kind))
+    if not candidates:
+        return None
+    _, cc, kind = max(candidates)
+    terms = {
+        "trade": ("Предлагаем открыть взаимный доступ к рынкам на год.", {"trade": .12}),
+        "science": ("Предлагаем объединить исследовательские программы на год.", {"science": .2}),
+        "infrastructure": ("Видим, что у вас идёт строительство. Предлагаем совместный проект.", {"growth": .04}),
+        "aid": ("Готовы поддержать восстановление вашей экономики.", {"growth": .08}),
+        "guarantee": ("Предлагаем дипломатические гарантии на время кризиса.", {}),
+        "warning": ("Требуем прекратить боевые действия. Готовы обсуждать урегулирование.", {}),
+    }
+    message, effects = terms[kind]
+    chat = ensure_bilateral(state, cc)
+    proposal = None if kind == "warning" else validate_proposal(state, chat, cc, {
+        "type": kind, "duration_days": 365, "effects": effects, "description": message})
+    result = add_message(state, chat["id"], cc, message, "ai", proposal, {"initiative": True})
+    chat["unread"] = chat.get("unread", 0) + 1
+    history.update({cc: day, "kind:"+kind: day})
+    add_news(state, state["countries"][cc]["name"] + " · " + ALLOWED_AGREEMENTS.get(kind, "Предупреждение"),
+             message, "Дипломатия", 3, cc)
+    return result

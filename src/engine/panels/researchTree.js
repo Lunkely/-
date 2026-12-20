@@ -1,6 +1,6 @@
 import { el } from '../api.js';
 
-const glyph = {all:'▦',energy:'⚡',industry:'⚙',transport:'⇄',medicine:'✚',it:'⌘',robotics:'⚙',agriculture:'⚘',communications:'◉',space:'✧',ecology:'♧',materials:'⬡',defense:'⛨'};
+import {icon,techIcon} from '../icons.js';
 const types = {artillery:'Артиллерия',ship:'Флот',tank:'Танки',apc:'БМП и БТР',aircraft:'Самолёты',helicopter:'Вертолёты',infantry:'Пехота',
   missile:'Ракеты',drone:'Беспилотники',air_defense:'ПВО',launcher:'Мобильные пусковые',missile_silo:'Шахтные комплексы'};
 const years = {'Т-72':1973,'Т-72Б':1985,'Т-72Б3':2012,'Т-72Б3М':2016,'Т-80':1976,'Т-80БВ':1985,'Т-80У':1985,'Т-80БВМ':2017,'Т-90':1992,'Т-90А':2004,'Т-90М':2020,'Leopard 1':1965,'Leopard 2':1979,'Leopard 2A4':1985,'Leopard 2A5':1995,'Leopard 2A6':2001,'Leopard 2A7':2014};
@@ -77,10 +77,9 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       onclick:()=>{remember();group=kind;change(id)}},icon, ' '+name));
   }
   if (branch !== 'defense') {
-    tab('all','Обзор',glyph.all);
-    for (const br of d.branches) tab(br.id,br.name,glyph[br.id]);
+    for (const br of d.branches) tab(br.id,br.name,icon(br.id));
   } else {
-    for (const i of fleet) tab('defense',types[i.recipe]||i.name,'',i.recipe);
+    for (const i of fleet) tab('defense',types[i.recipe]||i.name,icon(i.recipe),i.recipe);
   }
   if(branch !== 'defense') {
     const search = el('input',{type:'search',placeholder:'Поиск среди гражданских технологий', 'aria-label':'Найти технологию'});
@@ -108,17 +107,18 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
   }
   const item = fleet.find(i=>i.recipe===group);
   function card(canvas,p,t,model) {
-    const status = t?.status || (model?.unlocked?'researched':'locked');
+    const prerequisite = model?.unlocked && item?.missing_requires?.[0];
+    const status = prerequisite?'locked':t?.status || (model?.unlocked?'researched':'locked');
     const name = model?.name || t.name;
-    const hint = model?.unlocked?'К производству':labels[status];
+    const hint = prerequisite?'Нужна технология':model?.unlocked?'К производству':labels[status];
     const req = (t?.requires||[]).map(id=>tech.get(id)?.name||id);
     const btn = el('button',{class:'rdNode'+(t && selected===t.id?' rdSelected':''),
       title:[name,model?.description||t?.desc,model?.role,hint,...req].filter(Boolean).join(' · '),
       dataset:model?{fleetId:model.requires||model.name,status}:{techId:t.id,status},
       style:{left:p.x+'px',top:p.y+'px'},
-      onclick:()=>{remember();if(model?.unlocked) import('./industry.js').then(m=>m.orderSetup(item,undefined,model.name));else if(t) pick(t.id)}},
-      model ? el('img',{src:'photos/'+model.photo+'.jpg',alt:'',loading:'lazy'}) : el('i',{},glyph[t.branch]),
-      el('span',{},el('strong',{},name),el('small',{},[hint,model?.year||years[name],t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
+      onclick:()=>{remember();if(prerequisite)return pick(prerequisite);if(model?.unlocked) import('./industry.js').then(m=>m.orderSetup(item,undefined,model.name));else if(t) pick(t.id)}},
+      model ? !model.photo ? icon(item.recipe) : el('img',{src:'photos/'+model.photo+'.jpg',alt:'',loading:'lazy'}) : techIcon(t),
+      el('span',{},el('strong',{},name),el('small',{},[hint,model?.fictional?'Проект':model?.year||years[name],t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
     canvas.append(btn);
   }
   if(item && branch==='defense') {
@@ -129,9 +129,15 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       if (!families.has(family)) families.set(family, []);
       families.get(family).push(model);
     }
+    const lines=[...families.values()];
+    // Show families with real progressions before the standalone models.
+    if(item.recipe!=='tank'){
+      const depth=line=>new Set(line.map(m=>m.year||years[m.name]||0)).size;
+      lines.sort((a,b)=>depth(b)-depth(a));
+    }
     const points = [];
     const byProject = new Map();
-    for (const models of families.values()) {
+    for (const models of lines) {
       for (const model of models) {
         const node = {model, t:tech.get(model.requires), family:models};
         points.push(node);
@@ -151,26 +157,53 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       return node.stage;
     }
     const stages = [...new Set(points.map(node => stage(node)))].sort((a,b) => a-b);
+    // Direct prerequisites get their own lane, including isolated national models.
+    for(const p of points){
+      if(!p.t || p.family.some(m=>!m.requires) || p.t.requires.some(id=>byProject.has(id)))continue;
+      p.root=p.t.requires.map(id=>tech.get(id)).find(Boolean);
+    }
+    const shift=points.some(p=>p.root) ? 1 : 0;
     let row = 0;
-    for (const models of families.values()) {
+    for (const models of lines) {
       const occupied = new Map();
       for (const node of points.filter(point => point.family === models)) {
-        node.col = stages.indexOf(node.stage);
+        node.col = stages.indexOf(node.stage)+shift;
         const offset = occupied.get(node.col) || 0;
         occupied.set(node.col, offset + 1);
         node.x = 114 + node.col * 238;
         node.y = 86 + (row + offset) * 96;
       }
-      row += Math.max(1, ...occupied.values()) + 0.12;
+      row += Math.max(1, ...occupied.values());
     }
-    const {canvas, connect} = graph(228 + (stages.length - 1) * 238, 55 + row * 96);
+    const {canvas, connect} = graph(228 + (stages.length+shift - 1) * 238, 55 + row * 96);
     canvas.classList.add('modelTree');
-    stages.forEach((stage, col) => {
+    if(shift)canvas.append(el('b',{style:{left:'114px'}},'Подготовка'));
+    stages.forEach((stage, i) => {
+      const col=i+shift;
       const dated = points.some(p => p.col === col && (p.model.year || years[p.model.name]));
       const label = !stage ? (points.some(p => p.col === col && !p.model.unlocked && !p.model.year && !years[p.model.name]) ? 'Модели' : 'Базовые модели') : dated && eras[stage-1] ? eras[stage-1] + ' год' : 'Этап ' + stage;
       canvas.append(el('b', {style:{left:114 + col * 238 + 'px'}}, label));
     });
 
+    const roots=new Map();
+    for(const p of points){
+      if(!p.root)continue;
+      if(points.some(q=>q.root && q.y===p.y && q.x<p.x))continue;
+      const key=p.root.id;
+      const spot=roots.get(key);
+      if(!spot || p.y-spot.last>96 || p.col!==1){
+        const pos={x:114,y:p.y,last:p.y};
+        roots.set(key,pos);
+        const label=p.root.branch==='defense'?'Базовые технологии · '+p.root.tier:p.root.name;
+        card(canvas,pos,{...p.root,name:label},null);
+      }
+      const from=roots.get(key);
+      from.last=p.y;
+      const start={x:from.x+94,y:from.y};
+      const end={x:p.x-94,y:p.y};
+      const known=['researched','licensed'].includes(p.root.status);
+      connect(start,end,true,known);
+    }
     for (const p of points) {
       if (!p.t) continue;
       const parents = (p.t.requires || []).map(id => byProject.get(id)).filter(Boolean);
@@ -179,12 +212,20 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
         if (base) parents.push(base);
       }
       for (const parent of parents) {
-        if (parent.col === p.col) {
-          const direction = Math.sign(p.y - parent.y);
-          connect({...parent, y: parent.y + direction * 39}, {...p, y: p.y - direction * 39}, false, parent.model.unlocked);
-        } else {
-          const direction = Math.sign(p.col - parent.col);
-          connect({...parent, x: parent.x + direction * 93}, {...p, x: p.x - direction * 93}, true, parent.model.unlocked);
+        // Route long dependencies through the open space between rows and columns.
+        const from = {x:parent.x+94, y:parent.y};
+        const end = {x:p.x-94, y:p.y};
+        if(p.col===parent.col+1) connect(from,end,true,parent.model.unlocked);
+        else {
+          const lane=parent.y+48;
+          const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+          path.setAttribute('d',`M${from.x} ${from.y}h20 V${lane} H${end.x-20} V${end.y} H${end.x}`);
+          path.setAttribute('fill','none');
+          path.setAttribute('stroke',parent.model.unlocked?'#67cead':'#7893a3');
+          path.setAttribute('stroke-width',1.7);
+          path.setAttribute('stroke-linejoin','round');
+          path.setAttribute('marker-end','url(#'+canvas.querySelector('marker').id+')');
+          canvas.querySelector('svg').append(path);
         }
       }
     }

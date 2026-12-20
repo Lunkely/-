@@ -30,11 +30,11 @@ function categories(items) {
   return ['Все', ...new Set(items.map(i => i.category).filter(Boolean))];
 }
 
-export async function industryPanel() {
+export async function industryPanel(factoryOnly=false) {
   if (!ensureState()) return;
   const items = await loadConstructionCatalog();
   const pc = ui.state.player_country;
-  const b = panelHead('Строительство', `${countryName(ui.state.player)} · казна ${money(pc.cash)} · сталь ${fmt(pc.resources?.steel?.stock, 1)} тыс. т`);
+  const b = panelHead(factoryOnly?'Специализация завода':'Строительство', `${countryName(ui.state.player)} · казна ${money(pc.cash)} · сталь ${fmt(pc.resources?.steel?.stock, 1)} тыс. т`,factoryOnly?()=>industryPanel():null);
   const top = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } });
   b.append(top);
   action(top, 'Производство', () => factoryPanel(), 'blue');
@@ -57,15 +57,25 @@ export async function industryPanel() {
   const cats = el('div', { style: { display: 'flex', gap: '5px', flexWrap: 'wrap' } });
   b.append(cats);
   for (const cat of categories(items)) chip(cats, cat, () => { constructionCategory = cat; industryPanel(); }, constructionCategory === cat);
-  const filtered = items.filter(i => constructionCategory === 'Все' || i.category === constructionCategory);
+  const isFactory=i=>i.category==='Промышленность';
+  if(factoryOnly){
+    for(const node of [...b.children].slice(1))node.remove();
+  }
+  const filtered = items.filter(i => factoryOnly ? isFactory(i) : !isFactory(i) && (constructionCategory === 'Все' || i.category === constructionCategory));
   const search=el('input',{type:'search',placeholder:'Поиск по названию и назначению'});
   const grid=el('div',{class:'catalogGrid'});
   b.append(search,grid);
   search.oninput=()=>{for(const n of grid.children)n.hidden=!n.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
 
+  if(!factoryOnly && ['Все','Промышленность'].includes(constructionCategory)){
+    const choose=rowButton('Завод','Выбрать специализацию предприятия',()=>industryPanel(true));
+    choose.prepend(el('img',{class:'buildingArt',src:'/src/art/factory.webp',alt:''}));
+    choose.dataset.buildType='factory';
+    grid.append(choose);
+  }
   for (const it of filtered.sort((a,b)=>a.category.localeCompare(b.category,'ru'))) {
     const group=it.category;
-    const icon=({road:'↝',hospital:'✚',chemical_plant:'⚗',school:'✎',railway:'⇆',university:'▥'})[it.type] || ({'Промышленность':'⚙','Транспорт':'⇄','Энергетика':'ϟ','Добыча ресурсов':'◆'})[group] || '▣';
+    const icon=({road:'↝',hospital:'✚',chemical_plant:'⚗',school:'✎',railway:'⇆',university:'▥'})[it.type] || ({'Промышленность':'','Транспорт':'⇄','Энергетика':'ϟ','Добыча ресурсов':'◆'})[group] || '▣';
     const est = it.estimate || {};
     const row = rowButton(icon+'  '+it.name, (it.type==='road'?'Наземная скорость +30% в 50 км · ':it.type==='chemical_plant'?'Выпуск товаров ↑ · настроение −1…8 вблизи городов · ':'')+`${it.category || ''} · ${money(it.cost_local ?? est.cost ?? it.cost, 2)} · ${it.days_local ?? est.days ?? it.days} дн. · сталь ${fmt(est.steel_need, 1)} · ${fmt(it.jobs, 0)} мест`, () => placementSetup(it.type));
     const illustration = /офис/i.test(it.name) ? 'office' : /завод/i.test(it.name) ? 'factory' : null;
@@ -167,7 +177,7 @@ export async function buildingPanel(bid) {
   if (!ensureState()) return;
   const bl = buildingById(bid);
   if (!bl) { toast('Объект не найден'); return industryPanel(); }
-  const b = panelHead(bl.type_name || bl.name, `${bl.region_name || ''} · ${bl.status_label || bl.status}`);
+  const b = panelHead(bl.type_name || bl.name, `${bl.region_name || ''} · ${bl.status_label || bl.status}`,()=>industryPanel());
   stat('Уровень / статус', `${bl.level || 1} · ${bl.status_label || bl.status}${bl.paused ? ' · пауза' : ''}`);
   if (bl.status === 'building') {
     stat('Готовность', `${Math.round((bl.progress || 0) * 100)}% · осталось ${bl.days_left} из ${bl.total_days} дн.`);
@@ -178,6 +188,23 @@ export async function buildingPanel(bid) {
   stat('Финансирование / приоритет', `${fmt(bl.funding, 2)}× · ${bl.priority || 'balanced'}`);
   stat('Мощность / рабочие места', `${fmt(bl.power, 0)} · ${fmt(bl.jobs, 0)}`);
   if (bl.desc) note(bl.desc);
+  if(bl.status==='active'&&!bl.upgrade){
+    const factories=(await loadConstructionCatalog()).filter(i=>i.category==='Промышленность');
+    if(factories.some(i=>i.type===bl.type)){
+      const menu=el('details',{},el('summary',{},'Сменить специализацию'));
+      b.append(menu);
+      for(const target of factories.filter(i=>i.type!==bl.type)){
+        const est=target.estimate||target;
+        const cost=money(.35*est.cost*(bl.level||1),2);
+        const days=Math.max(1,Math.round(est.days/4));
+        action(menu,target.name+' · '+cost+' · '+days+' дн.',async()=>{
+          if(!confirm('Переоснастить предприятие? На время работ выпуск остановится.'))return;
+          const out=await post('/api/construction/'+encodeURIComponent(bid)+'/retool',{type:target.type});
+          adoptState(out.state);buildingPanel(bid);
+        });
+      }
+    }
+  }
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
   b.append(row);
   if (bl.status === 'building' || bl.status === 'active') {
@@ -250,7 +277,7 @@ export async function factoryPanel() {
     const d = el('div', { style: { padding: '7px 0', borderBottom: '1px solid #ffffff10' } });
     d.append(el('div', { class: 'stat' }, el('span', {}, `${o.name || o.recipe} × ${o.quantity || 1}`), el('b', {}, `${o.days_left} дн.`)));
     d.append(progress(Math.round((o.progress || 0) * 100)));
-    d.append(el('small', {}, `${o.status_label || o.status} · до ${dateAt(o.end_day)} · стоимость ${money(o.cost, 2)}`));
+    d.append(el('small', {}, `${o.status_label || o.status}${o.status==='queued'?'':' · до '+dateAt(o.end_day)} · стоимость ${money(o.cost, 2)}`));
     box().append(d);
     action(box(), 'Отменить заказ · ' + (o.name || o.recipe), async () => {
       if (!confirm('Отменить заказ? Часть средств вернётся.')) return;
@@ -270,9 +297,12 @@ export async function factoryPanel() {
   for (const it of items) {
     const deployed = deployedCount(ui.state.units || [], it.recipe);
     const btn=rowButton(`${it.available === false ? '◇ ' : ''}${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · ${deployed?'в строю '+fmt(deployed,0):'на складе '+fmt(stock[it.stock] || 0, 0)}`, () => {
-      if (it.available === false) import('./technology.js').then(m=>m.showFleet(it.recipe));
+      if(it.available===false && !it.military) import('./technology.js').then(m=>m.civilianResearch());
+      else if (it.available === false) import('./technology.js').then(m=>m.showFleet(it.recipe));
       else orderSetup(it, p);
     });
+    if(it.factory_name)btn.append(el('small',{},it.factory_name));
+    if(it.missing_requires?.length)btn.append(el('small',{},'Нужно исследовать · '+it.missing_requires.join(', ')));
     btn.dataset.recipe=it.recipe;
     grid.append(btn);
   }
@@ -285,10 +315,12 @@ export async function factoryPanel() {
 }
 
 export function orderSetup(it, catalog = ui.state.production, preselected=null, returnTo=factoryPanel) {
-  const maxQty = Math.max(1, Math.min(50, Number(catalog.max_quantity) || 50));
+  const maxQty = catalog.max_quantity || Number.MAX_SAFE_INTEGER;
   const steelHave = Math.max(0, Number(catalog.steel_available) || 0);
   const steelPrice = Math.max(0, Number(catalog.steel_price) || 0);
-  const b = panelHead('Заказ · ' + it.name, `${money(it.cost, 2)} за единицу · ${it.days} дн. на линии`);
+  const b = panelHead('Заказ · ' + it.name, `${money(it.cost, 2)} за единицу · ${it.days} дн. на линии`,returnTo);
+  if(it.factory_name)stat('Требуется',it.factory_name);
+  note('При нехватке линий заказ ждёт в очереди. Средства, материалы и работники резервируются сразу.');
   stat('Ресурсы на единицу', `сталь ${fmt(it.steel, 1)} · личный состав ${fmt(it.manpower, 0)}`);
   stat('Сталь на складе', `${fmt(steelHave, 1)} · импорт ${money(steelPrice, 3)} / ед.`);
   const materials = it.materials || {};
@@ -312,10 +344,10 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null, 
       if (v.photo) preview.src='photos/'+v.photo+'.jpg';
       const pace = ['tank','apc','artillery','launcher','aircraft','helicopter','ship'].includes(it.recipe)
         ? ' · темп движения: '+v.pace+' км/день' : '';
-      info.textContent=model+' · в строю: '+fmt(deployedCount(ui.state.units||[],it.recipe,model),0)+' · на складе: '+fmt(catalog.model_stock?.[it.recipe]?.[model]||catalog.stock_by_model?.[model]||0,0)+pace;
+      info.textContent=(v.fictional?v.description+' ':'')+model+' · в строю: '+fmt(deployedCount(ui.state.units||[],it.recipe,model),0)+' · на складе: '+fmt(catalog.model_stock?.[it.recipe]?.[model]||catalog.stock_by_model?.[model]||0,0)+pace;
     };
     if(model){show();b.append(preview)}
-    select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show()});
+    select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show();update()});
     note(it.recipe==='ship'?'Схематический силуэт · игровая последовательность освоения.':'Фотография семейства · стоимость по классу.');
     if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>import('./technology.js').then(m=>m.showFleet(it.recipe)));
   }
@@ -326,8 +358,8 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null, 
   row.append(el('span', {}, 'Количество:'));
   const qty = el('input', { type: 'number', min: 1, max: maxQty, value: 1, style: { width: '70px' } });
   row.append(qty);
-  const factories = el('input', {type:'number', min:1, max:Math.max(1,catalog.free), value:1, style:{width:'70px'}});
-  if (it.military) row.append(el('label', {}, 'Заводы', factories));
+  const factories = el('input', {type:'number', min:1,  value:1, style:{width:'70px'}});
+  row.append(el('label', {}, 'Заводы', factories));
   const total = el('b', {}, '');
   row.append(total);
   const quote = (n) => {
@@ -347,7 +379,7 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null, 
     const n = Math.max(1, Math.min(maxQty, Number(qty.value) || 1));
     qty.value = n;
     const q = quote(n);
-    total.textContent = `${money(q.total, 2)}${q.importCost > 0 ? ' (сырьевой импорт ' + money(q.importCost, 2) + ')' : ''} · ${Math.ceil(it.days / Math.max(1, Number(factories.value) || 1))} дн. · сталь ${fmt(q.steelNeed, 1)} · людей ${fmt(Number(it.manpower) * n, 0)}`;
+    total.textContent = `${money(q.total, 2)}${q.importCost > 0 ? ' (сырьевой импорт ' + money(q.importCost, 2) + ')' : ''} · ${Math.ceil(it.days * n * 100 / (it.variants?.find(v=>v.name===model)?.efficiency||100) / Math.max(1, Number(factories.value) || 1))} дн. · сталь ${fmt(q.steelNeed, 1)} · людей ${fmt(Number(it.manpower) * n, 0)}`;
   };
   qty.oninput = update;
   factories.oninput = update;

@@ -29,12 +29,12 @@ const EFFECT_LABELS = {
 };
 
 let selectedTechId = null;
-let selectedBranch = 'all';
+let selectedBranch = 'energy';
 let militaryResearch = false;
 let funding = 1.0;
 let partnerPicks = new Set();
 let partnerCache = {};
-let openLicense = {};
+
 
 function formatEffects(effects) {
   const entries = Object.entries(effects || {});
@@ -88,7 +88,7 @@ export function showFleet(kind) {
 
 export function civilianResearch() {
   militaryResearch = false;
-  selectedBranch = 'all';
+  selectedBranch = 'energy';
   selectedTechId = null;
   resetGroup();
   return technologyPanel();
@@ -109,11 +109,13 @@ export async function technologyPanel() {
   }
   const activeProjects = d.active_projects || (d.active ? [d.active] : []);
   const b = panelHead(militaryResearch ? 'Военные исследования' : 'Наука и технологии',
-    `Исследований: ${d.researched_count} · проектов: ${activeProjects.length}/${d.max_active_projects || 3} · лицензий: ${d.licenses_count}`);
+    `Исследований: ${d.researched_count} · проектов: ${activeProjects.length}/${d.max_active_projects || 3}`,militaryResearch?()=>window.panel(4):null);
 
+  if(!militaryResearch){
   stat('Научные специалисты', `${fmt(d.specialists, 1)} тыс. чел.`);
   stat('Научная инфраструктура', fmt(d.science_infra, 1));
   stat('Действующие бонусы', bonusSummary(d.bonuses));
+  }
 
   /* Active research ------------------------------------------------------ */
   if (activeProjects.length) {
@@ -126,7 +128,7 @@ export async function technologyPanel() {
       box.append(el('div', { class: 'stat' }, el('span', {}, project.name || project.tech), el('b', {}, `${fmt(project.days_left, 0)} дн.`)));
       const pct = Math.round(Math.max(0, Math.min(1, Number(project.progress) || 0)) * 100);
       box.append(progress(pct));
-      box.append(el('small', {}, `Прогресс ${pct}% · ×${fmt(project.funding, 2)} · ${fmt(project.daily_cost, 3)} ${d.currency_symbol || ''}/день · вложено ${money(project.spent, 2)}`));
+      box.append(el('small', {}, `Прогресс ${pct}% · ×${fmt(project.funding, 2)} · ${money(project.daily_cost, 3)}/день · вложено ${money(project.spent, 2)}`));
       if ((project.partners || []).length) {
         box.append(el('div', { style: { fontSize: '11px', color: '#a9c2cf', marginTop: '3px' } },
           'Партнёры: ' + project.partners.map(countryLabel).join(' · ')));
@@ -168,7 +170,7 @@ export async function technologyPanel() {
 
     const moneyRow = el('div', { class: 'stat' });
     moneyRow.append(el('span', {}, 'Стоимость / срок'),
-      el('b', {}, `${money(selected.cost, 2)} · ${fmt(selected.days, 0)} дн. · ${fmt(selected.daily_cost, 3)}/день`));
+      el('b', {}, `${money(selected.cost, 2)} · ${fmt(selected.days, 0)} дн. · ${money(selected.daily_cost, 3)}/день`));
     detail.append(moneyRow);
 
     const specOk = !selected.lacks_specialists;
@@ -278,7 +280,7 @@ export async function technologyPanel() {
     for(const id of selected.requires||[]) {
       const dep = d.technologies.find(t=>t.id===id);
       if(dep) side.append(el('button',{onclick:()=>{
-        if(!id.startsWith('fleet_')) {resetGroup(); selectedBranch=dep.branch;}
+        if(!militaryResearch && !id.startsWith('fleet_')) {resetGroup(); selectedBranch=dep.branch;}
         selectedTechId=id;
         partnerPicks=new Set();
         technologyPanel();
@@ -286,36 +288,4 @@ export async function technologyPanel() {
     }
   }
 
-  /* License market ------------------------------------------------------- */
-  sectionTitle('Лицензии', `Покупка готовых технологий · интерес к вашим лицензиям: ${d.license_sellers_interest}`);
-  const market = d.license_market || [];
-  if (!market.length) {
-    note('Лицензии пока недоступны: другие страны ещё не открыли технологии, которых нет у вас.');
-  } else {
-    note('Лицензия стоит 60% стоимости исследования и не требует времени и специалистов.');
-    for (const m of market.slice(0, 16)) {
-      const card = el('div', {
-        style: { margin: '5px 0', padding: '7px 9px', borderRadius: '10px', background: '#ffffff08', border: '1px solid #ffffff10' },
-      });
-      b.append(card);
-      card.append(el('div', { style: { fontWeight: '600', fontSize: '12.5px' } }, `${m.name} · ${m.branch_name}`));
-      card.append(el('small', {}, `Цена: ${money(m.price, 2)} · продавцы: ${m.sellers.slice(0, 3).map(s => s.name || s.cc).join(', ')}${m.sellers.length > 3 ? ' …' : ''}`));
-      const row = el('div', { style: { display: 'flex', gap: '5px', alignItems: 'center', flexWrap: 'wrap', marginTop: '5px' } });
-      card.append(row);
-      const sel = el('select', { id: 'licSeller-' + m.id, style: { flex: '1 1 130px' } });
-      for (const s of m.sellers) {
-        const o = el('option', { value: s.cc }, `${s.name || s.cc} (${s.cc})`);
-        if (openLicense[m.id] === s.cc) o.selected = true;
-        sel.append(o);
-      }
-      sel.onchange = () => { openLicense[m.id] = sel.value; };
-      row.append(sel);
-      action(row, 'Купить лицензию', async () => {
-        const res = await post('/api/technology/license', { tech_id: m.id, seller: sel.value });
-        await afterAction(res);
-      }, 'blue');
-    }
-    if (market.length > 16) note(`Показаны первые 16 из ${market.length} доступных лицензий.`);
-  }
-  note('Исследования расходуют средства в день и требуют специалистов, инфраструктуры (университеты, научные центры) и предыдущих открытий. Открытые технологии усиливают производство, экономику и инфраструктуру.');
 }

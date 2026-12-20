@@ -179,7 +179,7 @@ function chromePath() {
     assert.strictEqual(await page.locator('.mm-scen-row').count(), 4);
   });
 
-  await step('пользовательский сценарий: новая страна, флаг, дата старта и лицензия', async () => {
+  await step('пользовательский сценарий: новая страна, флаг, дата старта и исследования', async () => {
     const row = page.locator('.mm-scen-row', { hasText: 'Холодный мир 2030 (UI)' });
     await row.locator('button', { hasText: 'Играть' }).click();
     await page.waitForSelector('.mm-country-row');
@@ -213,18 +213,11 @@ function chromePath() {
     assert(cs.date.includes('2030'), cs.date);
     assert(cs.sidebar.includes('Балтийский союз'));
 
-    // Buy a license from a foreign seller in the technology panel.
+    // The research panel no longer sells licenses.
     await page.evaluate(() => window.panel(12));
     await page.waitForSelector('section button[data-tech-id]');
-    await page.waitForFunction(() => [...document.querySelectorAll('section button')].some(b => b.innerText.includes('Купить лицензию')), null, { timeout: 10000 });
-    const market = await page.locator('section button:has-text("Купить лицензию")').count();
-    assert(market >= 1);
-    assert((await page.locator('section').innerText()).includes('Умные энергосети'));
-    await page.locator('section button:has-text("Купить лицензию")').first().click();
-    await page.waitForFunction(() => /лицензий: 1/.test(document.querySelector('section').innerText), null, { timeout: 10000 });
-    const tech = await page.evaluate(async () => (await fetch('/api/technology')).json());
-    assert.strictEqual(tech.licenses_count, 1);
-    assert(tech.technologies.some(t => t.id === 'energy_2' && t.status === 'licensed'));
+    assert.strictEqual(await page.locator('section button:has-text("Купить лицензию")').count(),0);
+    assert.strictEqual(await page.locator('.rdTabs button').count(),11);
   });
 
   await step('новая игра: выбор страны щелчком по карте', async () => {
@@ -277,15 +270,15 @@ function chromePath() {
     await page.evaluate(() => window.panel(12));
     await page.waitForSelector('#techBranch');
     assert((await page.locator('section h2').innerText()).includes('Наука и технологии'));
-    // Гражданский раздел: 11 ветвей (без «Оборонных технологий») + вкладка «Обзор».
-    assert.strictEqual(await page.locator('.rdTabs button').count(), 12);
+    // Гражданский раздел: 11 ветвей (без «Оборонных технологий»).
+    assert.strictEqual(await page.locator('.rdTabs button').count(), 11);
     assert((await page.locator('section button[data-tech-id]').count()) >= 55);
     assert((await page.locator('section button[data-tech-id][data-status="available"]').count()) >= 1);
     assert((await page.locator('section').innerText()).includes('Действующие бонусы'));
 
     await page.locator('.rdTabs button[title=Энергетика]').click();
     await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 55, null, { timeout: 10000 });
-    await page.locator('.rdTabs button[title=Обзор]').click();
+    assert.strictEqual(await page.locator('.rdTabs button[title=Обзор]').count(),0);
     await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length >= 55, null, { timeout: 10000 });
 
     const firstAvail = page.locator('section button[data-tech-id][data-status="available"]').first();
@@ -391,8 +384,14 @@ function chromePath() {
       if (id === 'resources') {
         const resourceSelect = legend.locator('select[aria-label="Вид полезного ископаемого"]');
         assert.strictEqual(await resourceSelect.locator('option').count(), 15);
-        assert((await legend.innerText()).includes('Атлас: 15 видов'));
+        assert(!(await legend.innerText()).includes('USGS MRDS'));
+        await resourceSelect.selectOption('oil');
+        await legend.locator('input[type="checkbox"]').check();
+        assert((await legend.innerText()).includes('Игровой выпуск за день'));
+        assert(await legend.locator('.stat').count() === 5);
+        await legend.locator('input[type="checkbox"]').uncheck();
         await resourceSelect.selectOption('silver');
+        await legend.locator('summary').first().click();
         assert((await legend.innerText()).includes('USGS MRDS'));
         assert.strictEqual(await legend.locator('.ml-resource-grade').count(), 3);
       }
@@ -417,6 +416,10 @@ function chromePath() {
     const before = await page.evaluate(() => MERIDIAN.ui.state.buildings.length);
     await page.evaluate(() => window.panel(3));
     await page.waitForSelector('section button[data-build-type="hospital"]');
+    await page.locator('[data-build-type=factory]').click();
+    await page.waitForSelector('[data-build-type=medical_factory]');
+    assert(await page.locator('section [data-build-type]').count() >= 10);
+    await page.locator('section button[aria-label="Назад"]').click();
     await page.locator('section button[data-build-type="hospital"]').click();
     await page.waitForTimeout(250);
     await page.locator('section button', { hasText: 'Разместить в центре региона' }).click();
@@ -437,7 +440,7 @@ function chromePath() {
     await page.waitForFunction(() => (document.querySelector('section h2')?.innerText || '').includes('Заказ'), null, { timeout: 5000 });
     const orderSetupText = await page.locator('section').innerText();
     assert(orderSetupText.includes('Сталь на складе'), orderSetupText.slice(0, 300));
-    assert.strictEqual(await page.locator('section input[type=number]').first().getAttribute('max'), '50');
+    assert.strictEqual(await page.locator('section input[type=number]').first().getAttribute('max'), '9007199254740991');
     await page.locator('section button', { hasText: /^Заказать$/ }).click();
     await page.waitForTimeout(650);
     const after = await page.evaluate(() => MERIDIAN.ui.state.production.orders.length);

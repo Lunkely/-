@@ -192,7 +192,7 @@ def test_production_quote_cancel_manpower_sandbox_and_recipes(client, game_modul
     gm = game_module.game
     cat = client.get("/api/production/catalog").json()
     assert cat["ok"] is True
-    assert cat["max_quantity"] == 50
+    assert cat["max_quantity"] > 999
     assert "steel_available" in cat and "steel_price" in cat
     tank = next(it for it in cat["items"] if it["recipe"] == "tank")
 
@@ -548,7 +548,7 @@ def test_market_fallback_ai_per_capita_and_hardened_imports(client, game_module)
         stock_before = int(probe["production"].get("stock", {}).get("infantry", 0))
         production.production_step(probe)
         assert len(probe["units"]) == before_units
-        assert probe["production"]["stock"]["infantry"] - stock_before == production.MAX_ORDER_QUANTITY
+        assert probe["production"]["stock"]["infantry"] - stock_before == 999
 
     bad_market = copy.deepcopy(exported)
     bad_market["market"]["steel"]["price"] = "abc"
@@ -563,7 +563,7 @@ def test_market_fallback_ai_per_capita_and_hardened_imports(client, game_module)
     bad_qty = copy.deepcopy(exported)
     bad_qty["production"]["orders"] = [{
         "id": "o_big", "country": exported["player"], "recipe": "infantry",
-        "status": "active", "quantity": 999,
+        "status": "active", "quantity": 2**53,
     }]
     r = client.post("/api/game/import", json={"state": bad_qty, "name": "Слишком много"}).json()
     assert r["ok"] is False and "quantity" in r["error"]

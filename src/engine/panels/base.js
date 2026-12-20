@@ -1,3 +1,4 @@
+import {icon} from '../icons.js';
 /* Shared DOM building blocks for MERIDIAN panels. */
 import { M, box, el, esc, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState, countryName, currency } from '../store.js';
@@ -81,7 +82,7 @@ function enableWindowResizing(panel) {
   });
 }
 
-export function panelHead(title, subtitle = '') {
+export function panelHead(title, subtitle = '', onBack=null) {
   const b = box();
   if (!b) return null;
   if (b.dataset.sizeKey !== title) {
@@ -94,6 +95,8 @@ export function panelHead(title, subtitle = '') {
     id: 'close', style: { float: 'right', padding: '0 7px' },
     onclick: () => window.panel(-1),
   }, '×'), title);
+  const back=el('button',{title:'Назад','aria-label':'Назад',onclick:onBack || (()=>window.MeridianBack?.())},icon('back'));
+  h.prepend(back);
   b.append(h);
   enableWindowDragging(b, h);
   enableWindowResizing(b);
@@ -180,8 +183,13 @@ export function note(text) {
   return line(text, true);
 }
 
-export function money(v, digits = 1) {
-  return (Number(v) < 0 ? '−' : '') + currency() + ' ' + fmt(Math.abs(Number(v || 0)), digits);
+export function money(v, digits = 1, country=ui.state?.player_country) {
+  const fx=Number(country?.fx)||1;
+  const n=Number(v||0);
+  const amount=x=>fmt(x, Math.abs(x)>0 && Math.abs(x)<10**(-digits)?Math.min(7,Math.ceil(-Math.log10(Math.abs(x)))+1):digits);
+  const usd='$'+amount(n/fx);
+  return (country?.currency==='USD' ? usd : usd+' · '+amount(n)+' '+(country?.currency||currency()))+' млрд';
+
 }
 
 export function afterState(st, options = {}) {

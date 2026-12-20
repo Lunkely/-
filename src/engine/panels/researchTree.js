@@ -12,6 +12,7 @@ function graph(width,height) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('width',width);
   svg.setAttribute('height',height);
+  Object.assign(svg.style, {position:'absolute', inset:'0', width:'100%', height:'100%', pointerEvents:'none'});
   const marker = document.createElementNS(svg.namespaceURI, 'marker');
   const markerId = 'researchArrow' + Math.random().toString(36).slice(2);
   marker.setAttribute('id', markerId);

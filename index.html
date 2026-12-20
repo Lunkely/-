@@ -750,7 +750,7 @@ function draw(){plantHits=[];hits=[];
  for(let f of layers[0])if(visible(f)){
  let p=path(f,lod);land.addPath(p);c.fillStyle=f.col;c.fill(p)
  }
- c.lineJoin='round';c.strokeStyle='#273841aa';c.lineWidth=1/k;c.stroke(land)
+ c.lineJoin='round';c.strokeStyle='#000';c.globalAlpha=.68;c.lineWidth=.9/k;c.stroke(land);c.globalAlpha=1
  c.save();c.clip(land)
  c.globalCompositeOperation='overlay';c.globalAlpha=.87*(1-fade(9,13));c.drawImage(relief,0,0,N,N)
  let fraction=Z-Math.floor(Z)

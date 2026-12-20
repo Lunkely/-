@@ -156,20 +156,30 @@ export async function newsPanel() {
   let category = 'Все';
   let q = '';
   const b = panelHead('Новости мира', `${items.length} публикаций`);
-  const activeEventMods = (ui.state.modifiers || []).filter(m => String(m.source || '').startsWith('event:'));
+  const eventIndex = new Map((ui.state.events || []).map(event => [event.id, event]));
+  const pending = news => eventIndex.get(news.event_id)?.decision_status === 'pending';
+  const decisionCount = items.filter(pending).length;
+  let onlyDecisions = false;
+  const effectNames = {growth:'Рост ВВП', support:'Поддержка', inflation:'Инфляция', stability:'Стабильность', life:'Уровень жизни', unemployment:'Безработица', relation_all:'Отношения'};
+  const activeEventMods = (ui.state.modifiers || []).filter(m => /^(event|decision):/.test(m.source || ''));
   if (activeEventMods.length) {
     const labels = { growth: 'рост ВВП', inflation: 'инфляция', stability: 'стабильность', life: 'уровень жизни', support: 'поддержка', unemployment: 'безработица', relation_all: 'отношения' };
     sectionTitle('Активные эффекты событий', String(activeEventMods.length));
     for (const m of activeEventMods.slice(0, 12)) {
       const left = Math.max(0, Number(m.expires_day || 0) - Number(ui.state.day || 0));
       const delta = Number(m.delta || 0);
-      line(`${String(m.source || '').replace(/^event:/, '')} · ${labels[m.field] || m.field} ${delta >= 0 ? '+' : ''}${fmt(delta, 2)} · ещё ${left} дн.`, true);
+      line(`${String(m.source || '').replace(/^(event|decision):/, '')} · ${labels[m.field] || m.field} ${delta >= 0 ? '+' : ''}${fmt(delta, 2)} · ещё ${left} дн.`, true);
     }
   }
   const bar = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' } });
   b.append(bar);
   const search = el('input', { placeholder: 'Поиск по новостям…', style: { flex: '1 1 160px' } });
   bar.append(search);
+  if (decisionCount) action(bar, 'Ждут решения · ' + decisionCount, (_, button) => {
+    onlyDecisions = !onlyDecisions;
+    button.classList.toggle('blue', onlyDecisions);
+    render();
+  });
   const list = el('div');
   b.append(list);
   const cats = ['Все', ...new Set(items.map(n => n.category).filter(Boolean))];
@@ -181,13 +191,59 @@ export async function newsPanel() {
       items = (ui.state.news || []).filter(n => (n.title || '').toLowerCase().includes(ql) || (n.text || '').toLowerCase().includes(ql));
     } else items = ui.state.news || [];
     list.replaceChildren();
-    const shown = items.filter(n => category === 'Все' || n.category === category);
+    const shown = items.filter(n => (!onlyDecisions || pending(n)) && (category === 'Все' || n.category === category));
     if (!shown.length) { list.append(el('small', {}, 'Новостей пока нет.')); return; }
     for (const n of shown) {
       const d = el('div', { style: { padding: '8px 0', borderBottom: '1px solid #ffffff10' } });
       d.append(el('div', { class: 'stat' }, el('span', { style: { fontWeight: 600 } }, n.title || ''), el('b', { style: { fontSize: '11px' } }, n.date_label || n.date || '')));
       if (n.text && n.text !== n.title) d.append(el('div', { style: { fontSize: '12px', color: '#bfd0d8' } }, n.text));
-      d.append(el('small', {}, `${n.category || 'Мир'}${n.country ? ' · ' + countryName(n.country) : ''}${n.importance ? ' · важность ' + n.importance : ''}`));
+      d.append(el('small', {}, `${n.category || 'Мир'}${n.country ? ' · ' + countryName(n.country) : ''}${n.importance ? ' · важность ' + n.importance : ''}${n.realism_score != null ? ` · правдоподобие ${fmt(n.realism_score, 0)}/100` : ''}`));
+      const event = eventIndex.get(n.event_id);
+      d.className = pending(n) ? 'newsItem pendingDecision' : 'newsItem';
+      if (event?.realism_note) d.append(el('small', { style: { display: 'block', color: '#94aab6', marginTop: '3px' } }, `${event.realism_note} Оценка ИИ не является проверкой фактов.`));
+      if (event?.decision_status === 'pending' && event.choices?.length) {
+        const choices = el('div', { style: { display: 'grid', gap: '4px', marginTop: '7px' } });
+        d.append(choices);
+        for (const choice of event.choices) {
+          const button = el('button', { style: { textAlign: 'left', whiteSpace: 'normal' } });
+          button.append(el('span', { style: { fontWeight: 600 } }, choice.title), el('small', { style: { display: 'block', whiteSpace: 'normal' } }, choice.description || ''));
+          const effects = Object.entries(choice.effects || {}).filter(([,value]) => value)
+            .map(([key,value]) => (effectNames[key] || key) + ' ' + (value > 0 ? '+' : '') + fmt(value, 2));
+          if (effects.length) button.append(el('small', {class:'decisionEffects'}, effects.join(' · ') + ' на ' + choice.duration + ' дн.'));
+          if (choice.relation_delta && event.country && event.country !== player()) {
+            button.append(el('small', {class:'decisionEffects'}, 'Отношения · ' + countryName(event.country) + ' ' + (choice.relation_delta > 0 ? '+' : '') + fmt(choice.relation_delta,2)));
+          }
+          button.onclick = async () => {
+            try {
+              const out = await post(`/api/events/${encodeURIComponent(event.id)}/decision`, { choice_id: choice.id });
+              adoptState(out.state);
+              toast('Решение принято: ' + choice.title);
+              window.panel(2);
+            } catch (e) { toast(errorText(e)); }
+          };
+          choices.append(button);
+        }
+        const custom = el('textarea', { placeholder: 'Или опишите собственный вариант решения…', style: { width: '100%', minHeight: '54px', marginTop: '3px' } });
+        const customRow = el('div', { style: { display: 'flex', gap: '5px', alignItems: 'center' } });
+        const customButton = el('button', {}, 'Оценить и применить свой вариант');
+        customButton.onclick = async () => {
+          if (!custom.value.trim()) return toast('Опишите собственный вариант');
+          customButton.disabled = true;
+          try {
+            const out = await post(`/api/events/${encodeURIComponent(event.id)}/decision`, { custom_text: custom.value.trim() });
+            adoptState(out.state);
+            toast(`Вариант оценён: ${fmt(out.decision?.assessment_score, 0)}/100`);
+            window.panel(2);
+          } catch (e) {
+            customButton.disabled = false;
+            toast(errorText(e));
+          }
+        };
+        customRow.append(customButton);
+        d.append(custom, customRow);
+      } else if (event?.decision_status === 'resolved' && event.decision) {
+        d.append(el('small', { style: { display: 'block', color: '#ade3da', marginTop: '5px' } }, `Решение: ${event.decision.title}${event.decision.assessment_score != null ? ` · оценка ${fmt(event.decision.assessment_score, 0)}/100` : ''}`));
+      }
       if (n.country && n.country !== player()) {
         d.append(el('button', { style: { marginTop: '5px' }, onclick: () => dossierPanel(n.country) }, 'Досье · ' + countryName(n.country)));
       }

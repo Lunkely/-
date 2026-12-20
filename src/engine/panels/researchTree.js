@@ -1,7 +1,7 @@
 import { el } from '../api.js';
 
 const glyph = {all:'▦',energy:'⚡',industry:'⚙',transport:'⇄',medicine:'✚',it:'⌘',robotics:'⚙',agriculture:'⚘',communications:'◉',space:'✧',ecology:'♧',materials:'⬡',defense:'⛨'};
-const types = {ship:'Флот',tank:'Танки',apc:'БМП и БТР',aircraft:'Самолёты',helicopter:'Вертолёты',infantry:'Пехота',
+const types = {artillery:'Артиллерия',ship:'Флот',tank:'Танки',apc:'БМП и БТР',aircraft:'Самолёты',helicopter:'Вертолёты',infantry:'Пехота',
   missile:'Ракеты',drone:'Беспилотники',air_defense:'ПВО',launcher:'Мобильные пусковые',missile_silo:'Шахтные комплексы'};
 const years = {'Т-72':1973,'Т-72Б':1985,'Т-72Б3':2012,'Т-72Б3М':2016,'Т-80':1976,'Т-80БВ':1985,'Т-80У':1985,'Т-80БВМ':2017,'Т-90':1992,'Т-90А':2004,'Т-90М':2020,'Leopard 1':1965,'Leopard 2':1979,'Leopard 2A4':1985,'Leopard 2A5':1995,'Leopard 2A6':2001,'Leopard 2A7':2014};
 let group = '';
@@ -94,7 +94,7 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       style:{left:p.x+'px',top:p.y+'px'},
       onclick:()=>{remember();if(model?.unlocked) import('./industry.js').then(m=>m.orderSetup(item,undefined,model.name));else if(t) pick(t.id)}},
       model ? el('img',{src:'photos/'+model.photo+'.jpg',alt:'',loading:'lazy'}) : el('i',{},glyph[t.branch]),
-      el('span',{},el('strong',{},name),el('small',{},[model?.year||years[name],model?.role,hint,t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
+      el('span',{},el('strong',{},name),el('small',{},[hint,model?.year||years[name],t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
     canvas.append(btn);
   }
   if(item && branch==='defense') {
@@ -106,31 +106,50 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       families.get(family).push(model);
     }
     const points = [];
+    const byProject = new Map();
+    for (const models of families.values()) {
+      for (const model of models) {
+        const node = {model, t:tech.get(model.requires), family:models};
+        points.push(node);
+        if (model.requires) byProject.set(model.requires, node);
+      }
+    }
+    function stage(node, visiting = new Set()) {
+      if (node.stage !== undefined) return node.stage;
+      if (visiting.has(node)) return 0;
+      visiting.add(node);
+      const year = Number(node.model.year || years[node.model.name]);
+      const era = year ? eras.findLastIndex(start => start <= year) + 1 : 0;
+      const parents = (node.t?.requires || []).map(id => byProject.get(id)).filter(Boolean);
+      const previous = parents.map(parent => stage(parent, visiting) + 1);
+      visiting.delete(node);
+      node.stage = Math.max(era, ...previous);
+      return node.stage;
+    }
+    const stages = [...new Set(points.map(node => stage(node)))].sort((a,b) => a-b);
     let row = 0;
     for (const models of families.values()) {
       const occupied = new Map();
-      for (const model of models) {
-        const year = Number(model.year || years[model.name]);
-        const parent = points.find(p => (tech.get(model.requires)?.requires || []).includes(p.model.requires));
-        const col = Number.isFinite(year) && year > 0
-          ? Math.max(0, eras.findLastIndex(era => era <= year) + 1)
-          : parent ? parent.col + 1 : model.requires ? 1 : 0;
-        const offset = occupied.get(col) || 0;
-        occupied.set(col, offset + 1);
-        points.push({x: 118 + col * 260, y: 82 + (row + offset) * 102,
-          col, model, t: tech.get(model.requires), family: models});
+      for (const node of points.filter(point => point.family === models)) {
+        node.col = stages.indexOf(node.stage);
+        const offset = occupied.get(node.col) || 0;
+        occupied.set(node.col, offset + 1);
+        node.x = 114 + node.col * 238;
+        node.y = 86 + (row + offset) * 96;
       }
-      row += 0.3 + Math.max(1, ...occupied.values());
+      row += Math.max(1, ...occupied.values()) + 0.12;
     }
-    const lastColumn = Math.max(0, ...points.map(p => p.col));
-    const {canvas, connect} = graph(236 + lastColumn * 260, 50 + Math.max(1, row) * 102);
-    for (let col = 0; col <= lastColumn; col++) {
-      canvas.append(el('b', {style: {left: (118 + col * 260) + 'px'}}, col ? eras[col - 1] + ' год' : 'Базовые'));
-    }
-    const projects = new Map(points.filter(p => p.model.requires).map(p => [p.model.requires, p]));
+    const {canvas, connect} = graph(228 + (stages.length - 1) * 238, 55 + row * 96);
+    canvas.classList.add('modelTree');
+    stages.forEach((stage, col) => {
+      const dated = points.some(p => p.col === col && (p.model.year || years[p.model.name]));
+      const label = !stage ? (points.some(p => p.col === col && !p.model.unlocked && !p.model.year && !years[p.model.name]) ? 'Модели' : 'Базовые модели') : dated && eras[stage-1] ? eras[stage-1] + ' год' : 'Этап ' + stage;
+      canvas.append(el('b', {style:{left:114 + col * 238 + 'px'}}, label));
+    });
+
     for (const p of points) {
       if (!p.t) continue;
-      const parents = (p.t.requires || []).map(id => projects.get(id)).filter(Boolean);
+      const parents = (p.t.requires || []).map(id => byProject.get(id)).filter(Boolean);
       if (!parents.length) {
         const base = points.find(other => other.family === p.family && !other.model.requires);
         if (base) parents.push(base);

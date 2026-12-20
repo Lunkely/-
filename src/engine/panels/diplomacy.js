@@ -6,6 +6,7 @@ import { panelHead, line, stat, action, chip, note, select, rowButton, afterStat
 /* ------------------------------------------------------------------------- */
 /* Chats                                                                      */
 /* ------------------------------------------------------------------------- */
+import { flag } from '../flags.js';
 let chatSearch = '';
 let chatMonitor = null;
 let advisorMonitor = null;
@@ -24,8 +25,9 @@ export async function openChatWith(cc) {
   const res = await post('/api/chats/create', { participants: [cc] });
   adoptState(res.state);
   ui.activeChatId = res.chat.id;
+  ui.chatPickerOpen = false;
   ui.chatTab = 'chats';
-  ui.activeChat = await fetchChat(res.chat.id);
+  ui.activeChat = res.chat.messages ? res.chat : await fetchChat(res.chat.id);
   ui.panel = 0;
   window.panel?.(0);
 }
@@ -36,7 +38,7 @@ export async function chatPanel() {
   const b = panelHead('Дипломатия');
   const tabs = el('div', { class: 'row', style: { display: 'flex', gap: '6px', marginBottom: '8px' } });
   b.append(tabs);
-  chip(tabs, 'Чаты', () => { ui.chatTab = 'chats'; ui.activeChatId = null; ui.activeChat = null; window.panel(0); }, ui.chatTab === 'chats');
+  chip(tabs, 'Чаты', () => { ui.chatPickerOpen = false; ui.chatTab = 'chats'; ui.activeChatId = null; ui.activeChat = null; window.panel(0); }, ui.chatTab === 'chats');
   chip(tabs, 'Соглашения', () => { ui.chatTab = 'agreements'; window.panel(0); }, ui.chatTab === 'agreements');
 
   if (ui.chatTab === 'agreements') return agreementsView();
@@ -53,10 +55,35 @@ export async function chatPanel() {
 
 function chatListView() {
   const b = box();
-  action(b, '+ Новый чат', () => { ui.chatPickerOpen = !ui.chatPickerOpen; ui.chatPicks = new Set(); window.panel(0); }, 'blue');
-  action(b, 'Соглашения · ' + (ui.state.agreements || []).filter(a => a.status === 'active').length, () => { ui.chatTab = 'agreements'; window.panel(0); });
+  if (ui.chatPickerOpen) return chatPicker(b);
+  const tools = el('div', {class:'diplomacyTools'});
+  const search = el('input', {type:'search', placeholder:'Найти страну…', value:chatSearch});
+  tools.append(search);
+  action(tools, 'Групповой чат', () => {
+    ui.chatPickerOpen = true;
+    ui.chatPicks = new Set();
+    window.panel(0);
+  });
+  const countries = el('div', {class:'diplomacyCountries'});
+  b.append(tools, countries);
+  const entries = Object.entries(ui.state.countries).filter(([code]) => code !== player())
+    .sort(([,a],[,b]) => a.name.localeCompare(b.name,'ru'));
+  function filterCountries() {
+    chatSearch = search.value;
+    const query = chatSearch.trim().toLowerCase();
+    countries.replaceChildren();
+    for (const [code,country] of entries) {
+      if (!country.name.toLowerCase().includes(query) && code.toLowerCase() !== query) continue;
+      const button = action(countries, country.name, () => openChatWith(code));
+      button.dataset.country = code;
+      button.prepend(flag(code,country.flag) || code);
+    }
+    if (!countries.childElementCount) countries.append(el('small', {}, 'Страна не найдена'));
+  }
+  search.oninput = filterCountries;
+  filterCountries();
   const chats = ui.state.chats || [];
-  if (!chats.length) note('Пока нет переговоров. Создайте чат с одной или несколькими странами.');
+  if (chats.length) sectionTitle('Переписка', String(chats.length));
   for (const c of chats) {
     const last = c.last_message;
     const preview = last ? `${last.date_label || ''} · ${(last.text || '').slice(0, 90)}` : 'Нет сообщений';
@@ -69,7 +96,7 @@ function chatListView() {
         window.panel(0);
       });
   }
-  if (ui.chatPickerOpen) chatPicker(b);
+
 }
 
 function chatPicker(parent) {
@@ -89,7 +116,7 @@ function chatPicker(parent) {
     const entries = Object.entries(ui.state.countries || {})
       .filter(([cc, c]) => cc !== player() && (!q || (c.name || '').toLowerCase().includes(q) || cc.toLowerCase() === q))
       .sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '', 'ru'));
-    for (const [cc, c] of entries.slice(0, 220)) {
+    for (const [cc, c] of entries) {
       const on = ui.chatPicks.has(cc);
       const btn = el('button', {
         class: on ? 'blue' : '',

@@ -31,3 +31,18 @@ section:has(.rdLayout)>.stat{font-size:12px;line-height:1.35;padding:3px 0}
 .rdTabs button[aria-pressed=true]{font-weight:600}
 .rdNode strong{overflow-wrap:anywhere}
 .rdNode span{min-width:0}
+
+section:has(.diplomacyTools,#chatThread,.newsItem){width:min(540px,92vw);z-index:24}
+.diplomacyTools{display:flex;align-items:center;gap:8px}
+.diplomacyCountries{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:5px;max-height:40vh;overflow:auto;flex:none}
+.diplomacyCountries button{display:flex;align-items:center;gap:5px;white-space:normal;font-size:13px;border-radius:8px;min-height:46px}
+.diplomacyCountries img{flex:none;object-fit:contain}
+.diplomacyCountries button:hover{background:#27505b}
+.newsItem{margin:8px 0;padding:14px!important;background:#1d323f;border-radius:12px}
+.newsItem.pendingDecision{border-left:3px solid #e3bd75}
+.decisionEffects{display:block;margin-top:4px;color:#94dacc;white-space:normal}
+.modelTree .rdNode{background-image:none;border-radius:10px;box-shadow:0 4px 10px #0002}
+.modelTree .rdNode strong,.modelTree .rdNode small{display:-webkit-box;white-space:normal;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2}
+.modelTree .rdNode strong{-webkit-line-clamp:3}
+.modelTree>b{font-weight:600;color:#c0d9e5}
+.modelTree .rdNode img{object-fit:contain;background:#0a1823}

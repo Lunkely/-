@@ -97,7 +97,55 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       el('span',{},el('strong',{},name),el('small',{},[model?.year||years[name],model?.role,hint,t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
     canvas.append(btn);
   }
-  if(item && branch==='defense') {
+  if (item && branch === 'defense' && item.recipe !== 'tank') {
+    const models = item.variants.slice().sort((a,b) =>
+      String(a.family || a.photo || '').localeCompare(String(b.family || b.photo || '')) ||
+      Number(a.year || 0) - Number(b.year || 0));
+    const nodes = models.map(model => ({model, t:tech.get(model.requires)}));
+    const byId = new Map(nodes.filter(node => node.t).map(node => [node.t.id, node]));
+    const columns = [];
+    function place(node, visiting = new Set()) {
+      if (node.col !== undefined) return node.col;
+      if (visiting.has(node)) return 0;
+      visiting.add(node);
+      node.parents = [];
+      for (const id of node.t?.requires || []) {
+        if (!tech.has(id)) continue;
+        if (!byId.has(id)) byId.set(id, {t:tech.get(id), prerequisite:true});
+        node.parents.push(byId.get(id));
+      }
+      const col = node.prerequisite ? 0 : Math.max(-1, ...node.parents.map(parent => place(parent, visiting))) + 1;
+      visiting.delete(node);
+      node.col = col;
+      (columns[col] ||= []).push(node);
+      return col;
+    }
+    nodes.forEach(node => place(node));
+    // Independent models in the same stage occupy short horizontal rows.
+    let x = 16;
+    const headings = [];
+    let height = 0;
+    for (const [index, column] of columns.entries()) {
+      const across = Math.min(4, column.length);
+      headings.push({x:x + across * 105, label:index ? 'Освоение · ' + index : 'Исходные технологии и модели'});
+      column.forEach((node,i) => {
+        node.x = x + 96 + (i % across) * 212;
+        node.y = 82 + Math.floor(i / across) * 94;
+        height = Math.max(height, node.y + 52);
+      });
+      x += across * 212 + 24;
+    }
+    const {canvas, connect} = graph(x, height);
+    for (const h of headings) canvas.append(el('b',{style:{left:h.x+'px'}},h.label));
+    for (const node of nodes) {
+      for (const parent of node.parents || []) {
+        connect({x:parent.x+93,y:parent.y},{x:node.x-93,y:node.y},true,
+          parent.model?.unlocked || parent.t.status === 'researched');
+      }
+    }
+    for (const column of columns) for (const node of column) card(canvas,node,node.t,node.model);
+    view.append(canvas);
+  } else if(item && branch==='defense') {
     const eras = [1980, 1990, 2000, 2010, 2015, 2020, 2025, 2030, 2035, 2040];
     const families = new Map();
     for (const model of item.variants) {

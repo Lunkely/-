@@ -1,0 +1,842 @@
+{
+  "Т-72АВ": {
+    "photo": "catalog_9bec2213e814d527",
+    "source": "https://commons.wikimedia.org/wiki/File:T-72AV.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "Т-72Б (1989)": {
+    "photo": "catalog_055f308726e3a597",
+    "source": "https://commons.wikimedia.org/wiki/File:T-72%D0%91_%D0%B7%D1%80._1989.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Т-80Б": {
+    "photo": "catalog_5cbbeac3732ce2ac",
+    "source": "https://commons.wikimedia.org/wiki/File:T-80B_-_Patriot_Museum,_Kubinka_(37756850934).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "tank"
+  },
+  "Т-80БВ": {
+    "photo": "catalog_19f23e2c9bb63bed",
+    "source": "https://commons.wikimedia.org/wiki/File:Ukrainian_t80bv_1st_heavy_mechanized_brigade.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "Т-90С": {
+    "photo": "catalog_ee819b7ed128a030",
+    "source": "https://commons.wikimedia.org/wiki/File:T-90S_(110183930).jpg",
+    "license": "CC BY 2.0",
+    "category": "tank"
+  },
+  "Т-90М «Прорыв»": {
+    "photo": "catalog_0f1176ed92424c39",
+    "source": "https://commons.wikimedia.org/wiki/File:T-90M.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "Объект 292": {
+    "photo": "catalog_73411be4883503cc",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%9E%D0%B1%D1%8A%D0%B5%D0%BA%D1%82_292_%E2%80%93_Kubinka_Tank_Museum_(37944777522).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "tank"
+  },
+  "БМД-4М": {
+    "photo": "catalog_c8c31a0d90a3d2d6",
+    "source": "https://commons.wikimedia.org/wiki/File:BMD-4M_0002_copy.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "apc"
+  },
+  "2С1 «Гвоздика»": {
+    "photo": "catalog_4bdc5c11a0b985ef",
+    "source": "https://commons.wikimedia.org/wiki/File:2S1_Gvozdika_SpH._Artillery_museum,_Saint-Petersburg._pic_1.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "2С3 «Акация»": {
+    "photo": "catalog_b98b9d8ac32f5405",
+    "source": "https://commons.wikimedia.org/wiki/File:2S3_Akatsiya_-2.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "artillery"
+  },
+  "2С4 «Тюльпан»": {
+    "photo": "catalog_8284703ec780c90a",
+    "source": "https://commons.wikimedia.org/wiki/File:2S4_Tyulpan_Army-2018.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "artillery"
+  },
+  "2С5 «Гиацинт-С»": {
+    "photo": "catalog_2a487af6c016c7c2",
+    "source": "https://commons.wikimedia.org/wiki/File:2S5_Giatsint-S.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "2С7М «Малка»": {
+    "photo": "catalog_465ed0895e99f50e",
+    "source": "https://commons.wikimedia.org/wiki/File:2S7M_Malka_ready_to_fire_at_ARMY-2022.JPG",
+    "license": "CC BY-SA 3.0 de",
+    "category": "artillery"
+  },
+  "2С9 «Нона-С»": {
+    "photo": "catalog_f7e6441d67f91b13",
+    "source": "https://commons.wikimedia.org/wiki/File:2S9_Nona_in_Saint-Petersburg.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "2С19М2 «Мста-С»": {
+    "photo": "catalog_90df844af518649a",
+    "source": "https://commons.wikimedia.org/wiki/File:2S19M2_Msta-S.jpg",
+    "license": "CC BY 4.0",
+    "category": "artillery"
+  },
+  "2С34 «Хоста»": {
+    "photo": "catalog_8d517a4dde4cdb78",
+    "source": "https://commons.wikimedia.org/wiki/File:Captured_2S34_Khosta_on_display_in_Prague_(2).jpg",
+    "license": "CC0",
+    "category": "artillery"
+  },
+  "2С35 «Коалиция-СВ»": {
+    "photo": "catalog_d2f9324a577abba3",
+    "source": "https://commons.wikimedia.org/wiki/File:2S35_Koalitsia-SV_sideview.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "artillery"
+  },
+  "БМ-21 «Град»": {
+    "photo": "catalog_414dfb0765d25b8b",
+    "source": "https://commons.wikimedia.org/wiki/File:UA_BM-21_Grad_August_2024.jpg",
+    "license": "CC BY 4.0",
+    "category": "artillery"
+  },
+  "БМ-30 «Смерч»": {
+    "photo": "catalog_caab5db8a11c0a41",
+    "source": "https://commons.wikimedia.org/wiki/File:BM-30_Smerch_9A52_at_ARMY-2016.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "artillery"
+  },
+  "«Торнадо-С»": {
+    "photo": "catalog_ac36afa4e7ce741d",
+    "source": "https://commons.wikimedia.org/wiki/File:Tornado-S_-_Army_2024-08-14_44.jpg",
+    "license": "CC0",
+    "category": "artillery"
+  },
+  "9К720 «Искандер-М»": {
+    "photo": "catalog_68421c4542664349",
+    "source": "https://commons.wikimedia.org/wiki/File:9K720_Iskander_(SS-26_Stone)_(41253217174).jpg",
+    "license": "CC BY 2.0",
+    "category": "artillery"
+  },
+  "МиГ-23МЛД": {
+    "photo": "catalog_f369fdb6e21e775c",
+    "source": "https://commons.wikimedia.org/wiki/File:MiG-23MLD_(12142277663).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "aircraft"
+  },
+  "МиГ-27К": {
+    "photo": "catalog_c1ea783dc62a74ed",
+    "source": "https://commons.wikimedia.org/wiki/File:Kazan_MiG-27K_2024-07-18_2410.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "aircraft"
+  },
+  "Су-17М4": {
+    "photo": "catalog_5343ab1ae76f268d",
+    "source": "https://commons.wikimedia.org/wiki/File:Su-17M4.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "Су-22М3": {
+    "photo": "catalog_02e93d9d7923c566",
+    "source": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-22M3_at_the_Museum_of_Aviation_in_Ko%C5%A1ice_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "Су-22М4": {
+    "photo": "catalog_1d92d1a3bfd57981",
+    "source": "https://commons.wikimedia.org/wiki/File:Sukhoi_SU-22M4.jpg",
+    "license": "CC0",
+    "category": "aircraft"
+  },
+  "Су-24М": {
+    "photo": "catalog_8f8a3bff12b1fa38",
+    "source": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-24M,_Russia_-_Air_Force_AN2039726.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "aircraft"
+  },
+  "Су-25К": {
+    "photo": "catalog_5ee958576d4114fe",
+    "source": "https://commons.wikimedia.org/wiki/File:Bulgarian_Su-25K_Frogfoot.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "aircraft"
+  },
+  "Су-25Т": {
+    "photo": "catalog_8258ee00ae5c1100",
+    "source": "https://commons.wikimedia.org/wiki/File:Su-25T_Zhukovsky_(22502365726).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "aircraft"
+  },
+  "Су-25СМ3": {
+    "photo": "catalog_325c2160a2306454",
+    "source": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25SM3_RF-93023_ARMY-2022.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "aircraft"
+  },
+  "Ми-28НМ": {
+    "photo": "catalog_1b1f699a426bc788",
+    "source": "https://commons.wikimedia.org/wiki/File:Mi-28NM_at_Dubai_Airshow_2021.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "Ка-50": {
+    "photo": "catalog_96b2249938183fbd",
+    "source": "https://commons.wikimedia.org/wiki/File:Kamov_Ka-50_MAKS_2005.jpg",
+    "license": "Public domain",
+    "category": "helicopter"
+  },
+  "Ка-52": {
+    "photo": "catalog_fd8289a2123d6524",
+    "source": "https://commons.wikimedia.org/wiki/File:Kamov_Ka-52.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "helicopter"
+  },
+  "75th Ranger Regiment · battalion group": {
+    "photo": "catalog_3691848ec6b745bb",
+    "source": "https://commons.wikimedia.org/wiki/File:75th_Ranger_Regiment_Bravo_Company_3rd_Battalion_Somalia_1993.jpg",
+    "license": "Public domain",
+    "category": "infantry"
+  },
+  "M60A3 TTS": {
+    "photo": "catalog_ffc75a083928a828",
+    "source": "https://commons.wikimedia.org/wiki/File:ROCA_M60A3_TTS_Tank_Right_Near_View_20111009.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "tank"
+  },
+  "M1A2 SEP v3": {
+    "photo": "catalog_b20fefbc47668909",
+    "source": "https://commons.wikimedia.org/wiki/File:M1A2_Sep_v3.jpg",
+    "license": "Public domain",
+    "category": "tank"
+  },
+  "M1128 Stryker MGS": {
+    "photo": "catalog_3c5ac2201bd3afb8",
+    "source": "https://commons.wikimedia.org/wiki/File:M1128_Stryker_MGS.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "HSTV-L": {
+    "photo": "catalog_9f2511ec38d91cc3",
+    "source": "https://commons.wikimedia.org/wiki/File:HSTV-L_Armor_and_Cavalry_Collection.jpg",
+    "license": "Public domain",
+    "category": "tank"
+  },
+  "M3A3 Bradley": {
+    "photo": "catalog_418e0b860d28f4eb",
+    "source": "https://commons.wikimedia.org/wiki/File:M3A3_Bradley,_Forward_Operating_Base_Wilson_in_Iraq,_Nov._16,_2004._Charlie_Troop,_1st_Battalion,_4th_Cavalry_Regiment,_1st_Infantry_Div.jpg",
+    "license": "Public domain",
+    "category": "apc"
+  },
+  "M901 ITV": {
+    "photo": "catalog_c74a851e51146594",
+    "source": "https://commons.wikimedia.org/wiki/File:M901_ITV_in_Athens_on_March_25,_2024.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "apc"
+  },
+  "M109A7": {
+    "photo": "catalog_855672c6bd3343ed",
+    "source": "https://commons.wikimedia.org/wiki/File:M109A7_Paladin.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "M110A2": {
+    "photo": "catalog_a8465c6ae8868291",
+    "source": "https://commons.wikimedia.org/wiki/File:JGSDF_M110A2.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "artillery"
+  },
+  "M270A1 MLRS": {
+    "photo": "catalog_71052eaf5b98900d",
+    "source": "https://commons.wikimedia.org/wiki/File:M270A1_Multiple_Launch_Rocket_System_South_Dakota_ANG.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "M270A2 MLRS": {
+    "photo": "catalog_9f55d1b4d54ce64d",
+    "source": "https://commons.wikimedia.org/wiki/File:Dynamic_Front_25-_M270A2_MLRS_(8758201).jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "F-14A Tomcat": {
+    "photo": "catalog_ce5ba74ad1f683ae",
+    "source": "https://commons.wikimedia.org/wiki/File:F-14A_Tomcat_over_Iraq_during_Southern_Watch.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "F-14B Tomcat": {
+    "photo": "catalog_4865d86899a828e6",
+    "source": "https://commons.wikimedia.org/wiki/File:F-14B_Tomcat_of_VF-103_at_NAF_Andrews_1993.jpeg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "F-15A Eagle": {
+    "photo": "catalog_d6da530b24c959cc",
+    "source": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-15A-19-MC_Eagle_77-0116.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "F/A-18C Hornet": {
+    "photo": "catalog_76e8562953bc93b0",
+    "source": "https://commons.wikimedia.org/wiki/File:An_F-A-18C_Hornet_launches_from_the_flight_deck_of_the_conventionally_powered_aircraft_carrier.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "F-111F Aardvark": {
+    "photo": "catalog_9ddb144fd6581894",
+    "source": "https://commons.wikimedia.org/wiki/File:F-111F_dropping_high-drag_bombs.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "F-117A Nighthawk": {
+    "photo": "catalog_97a3fb29a4d0e664",
+    "source": "https://commons.wikimedia.org/wiki/File:F-117_Nighthawk_Front.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "AH-1W SuperCobra": {
+    "photo": "catalog_9eac36b8849494f9",
+    "source": "https://commons.wikimedia.org/wiki/File:AH-1W_Super_Cobra_assigned_to_HMLA_167.jpg",
+    "license": "Public domain",
+    "category": "helicopter"
+  },
+  "AH-1Z Viper": {
+    "photo": "catalog_cd9d322732432d82",
+    "source": "https://commons.wikimedia.org/wiki/File:Bell_AH-1Z_169611_of_USMC_HMLA-773_FDK_MD5.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "AH-64E Apache Guardian": {
+    "photo": "catalog_95a0e238a0f51005",
+    "source": "https://commons.wikimedia.org/wiki/File:AH-64E_Apache_(14465960441).jpg",
+    "license": "CC BY 2.0",
+    "category": "helicopter"
+  },
+  "OH-58D Kiowa Warrior": {
+    "photo": "catalog_3b65d3cef4565482",
+    "source": "https://commons.wikimedia.org/wiki/File:Bell_OH-58D_Kiowa_Warrior.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "Leopard 2A4": {
+    "photo": "catalog_67a6e1c6f90d0a26",
+    "source": "https://commons.wikimedia.org/wiki/File:Czech_Leopard_2A4_tank_043_during_NATO_Days_2026,_Ostrava,_20260919_0956_0635.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "Leopard 2A6": {
+    "photo": "catalog_dc5a5a7a66f18c06",
+    "source": "https://commons.wikimedia.org/wiki/File:Leopard_2A6_tank_-_IL%C3%9C_2012.jpg",
+    "license": "CC BY 2.0",
+    "category": "tank"
+  },
+  "Leopard 2A8": {
+    "photo": "catalog_24e3e2c00609467c",
+    "source": "https://commons.wikimedia.org/wiki/File:Leopard_2A8_prototype.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Leopard 2 PSO": {
+    "photo": "catalog_595c5f6ead3ae105",
+    "source": "https://commons.wikimedia.org/wiki/File:Leo2_PSO_front01.JPG",
+    "license": "Public domain",
+    "category": "tank"
+  },
+  "Puma VJTF": {
+    "photo": "catalog_beea52785fcce77c",
+    "source": "https://commons.wikimedia.org/wiki/File:Puma_IFV_VJTF_front_at_Klietz_2025.JPG",
+    "license": "CC BY-SA 3.0 de",
+    "category": "apc"
+  },
+  "RCH 155": {
+    "photo": "catalog_f041c7395ad671b9",
+    "source": "https://commons.wikimedia.org/wiki/File:KMW-RCH155-01.jpg",
+    "license": "CC BY 4.0",
+    "category": "artillery"
+  },
+  "LARS-2": {
+    "photo": "catalog_5a072579e64a152e",
+    "source": "https://commons.wikimedia.org/wiki/File:LARS_2.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "artillery"
+  },
+  "Olifant Mk.2": {
+    "photo": "catalog_74005a4420156ae1",
+    "source": "https://commons.wikimedia.org/wiki/File:Olifant_Mk_2_Tank_(9689832846).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "tank"
+  },
+  "Warrior": {
+    "photo": "catalog_dd9f4da83cf93846",
+    "source": "https://commons.wikimedia.org/wiki/File:Camp_Fisher,_a_Warrior_Infantry_Fighting_Vehicle_styled_playground_at_The_Staffordshire_Regiment_Museum.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "apc"
+  },
+  "Desert Warrior": {
+    "photo": "catalog_affeb656aed11014",
+    "source": "https://commons.wikimedia.org/wiki/File:Kuwaiti_Desert_Warrior_IFV_Joint_Exercise_2014.jpg",
+    "license": "Public domain",
+    "category": "apc"
+  },
+  "FV107 Scimitar": {
+    "photo": "catalog_ed3a716a577c8c31",
+    "source": "https://commons.wikimedia.org/wiki/File:Scimitar_vehicle_in_Estonia-902254.jpeg",
+    "license": "CC0",
+    "category": "apc"
+  },
+  "FV102 Striker": {
+    "photo": "catalog_36f66f0ada9777c5",
+    "source": "https://commons.wikimedia.org/wiki/File:Fv102_striker_several.jpg",
+    "license": "Public domain",
+    "category": "apc"
+  },
+  "AS-90": {
+    "photo": "catalog_c2e2612654cfd301",
+    "source": "https://commons.wikimedia.org/wiki/File:AS-90_self-propelled_artillery.JPG",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "Tornado GR.1": {
+    "photo": "catalog_018aa4c4388fe94c",
+    "source": "https://commons.wikimedia.org/wiki/File:Panavia_Tornado_GR1,_UK_-_Air_Force_AN1170036.jpg",
+    "license": "GFDL 1.2",
+    "category": "aircraft"
+  },
+  "Jaguar GR.1A": {
+    "photo": "catalog_66f70f4efd02e741",
+    "source": "https://commons.wikimedia.org/wiki/File:SEPECAT_Jaguar_GR.1A_%E2%80%98XZ119_-_FG%E2%80%99_%E2%80%9CKatrina_Jane%E2%80%9D_(39790745642).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "aircraft"
+  },
+  "JAS 39C Gripen · South Africa": {
+    "photo": "catalog_41aaf28929df8a7c",
+    "source": "https://commons.wikimedia.org/wiki/File:Saab_JAS-39C_Gripen_%273920_-_20%27_(16874435905).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "aircraft"
+  },
+  "Type 10": {
+    "photo": "catalog_655258eec4f1a7ee",
+    "source": "https://commons.wikimedia.org/wiki/File:Type10MBT.jpg",
+    "license": "Public domain",
+    "category": "tank"
+  },
+  "Type 16 MCV": {
+    "photo": "catalog_9edfffe5927819c8",
+    "source": "https://commons.wikimedia.org/wiki/File:Rear_view_of_type_16_MCV_JGSDF.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Type 75 SPH": {
+    "photo": "catalog_5a33f6c977b8efe1",
+    "source": "https://commons.wikimedia.org/wiki/File:JGSDF_Type75_15HSP.jpg",
+    "license": "Public domain",
+    "category": "apc"
+  },
+  "Type 87 SPAAG": {
+    "photo": "catalog_3cebb52e76e9acd7",
+    "source": "https://commons.wikimedia.org/wiki/File:JGSDF_type_87_Self-Propelled_Anti-Aircraft_Gun_02.jpg",
+    "license": "Public domain",
+    "category": "air_defense"
+  },
+  "Type 93 SAM": {
+    "photo": "catalog_ddf9e45678af0314",
+    "source": "https://commons.wikimedia.org/wiki/File:JGSDF_Type_93_Surface-to-Air_Missile_launcher_(04-4144)_left_side_view_at_Camp_Tsuchiura_September_28,_2025.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "air_defense"
+  },
+  "Type 81 Tan-SAM": {
+    "photo": "catalog_291ae549491eda96",
+    "source": "https://commons.wikimedia.org/wiki/File:Type_81_SAM_-_launcher.jpg",
+    "license": "Public domain",
+    "category": "air_defense"
+  },
+  "F-4EJ Kai": {
+    "photo": "catalog_761eb66745597aa8",
+    "source": "https://commons.wikimedia.org/wiki/File:F-4EJ_KAI_PHANTOM_%E2%85%A1_431.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "Mitsubishi F-1": {
+    "photo": "catalog_2da6c7b067f82fc5",
+    "source": "https://commons.wikimedia.org/wiki/File:JASDF_Mitsubishi_F-1_at_Fuchu_Air_Base.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "AH-64DJP": {
+    "photo": "catalog_f1898497dd213025",
+    "source": "https://commons.wikimedia.org/wiki/File:Boeing_(Fuji)_AH-64DJP_Apache_Longbow,_Japan_-_Army_AN2227712.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "helicopter"
+  },
+  "Type 59D": {
+    "photo": "catalog_0a0bcacec04aec67",
+    "source": "https://commons.wikimedia.org/wiki/File:Type_59D_tank_20180219.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Type 69-IIG": {
+    "photo": "catalog_4449c9eeecfd20e0",
+    "source": "https://commons.wikimedia.org/wiki/File:Type_69-IIMk.2g.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "tank"
+  },
+  "Type 88A": {
+    "photo": "catalog_7cab1f70688b0263",
+    "source": "https://commons.wikimedia.org/wiki/File:Type_88A_main_battle_tank.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "ZTQ-15": {
+    "photo": "catalog_9424ea2983077a29",
+    "source": "https://commons.wikimedia.org/wiki/File:Type_15_tank_20221020.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "ZBD-04A": {
+    "photo": "catalog_67de87186c671c6d",
+    "source": "https://commons.wikimedia.org/wiki/File:ZBD-04A_rear_20170902.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "apc"
+  },
+  "ZLT-11": {
+    "photo": "catalog_a9ed3de4b6af0762",
+    "source": "https://commons.wikimedia.org/wiki/File:ZPL-98A_ZLT-11_4433.jpg",
+    "license": "CC BY 4.0",
+    "category": "apc"
+  },
+  "PLZ-05": {
+    "photo": "catalog_5ee2244cee64f018",
+    "source": "https://commons.wikimedia.org/wiki/File:PLZ-05_Self-Propelled_Artillery_20170919.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "artillery"
+  },
+  "Type 81 MLRS": {
+    "photo": "catalog_1b8742430e68d405",
+    "source": "https://commons.wikimedia.org/wiki/File:Type_81_MLRS_on_Hongyan_OQ261_chassis.jpg",
+    "license": "CC BY 4.0",
+    "category": "artillery"
+  },
+  "PHL-03": {
+    "photo": "catalog_637afb2856b8c450",
+    "source": "https://commons.wikimedia.org/wiki/File:PHL-03_Multiple_rocket_launchers_20170902.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "artillery"
+  },
+  "JH-7A": {
+    "photo": "catalog_34f45723f06fb38b",
+    "source": "https://commons.wikimedia.org/wiki/File:Xian_JH-7A_-_Aviadarts2018_2.jpg",
+    "license": "CC BY 4.0",
+    "category": "aircraft"
+  },
+  "Z-10": {
+    "photo": "catalog_5d73b63fefd9aa66",
+    "source": "https://commons.wikimedia.org/wiki/File:Changhe_Z-10.jpg",
+    "license": "GFDL 1.2",
+    "category": "helicopter"
+  },
+  "San Marco Marine Brigade": {
+    "photo": "catalog_98dcf1cb55f2fae9",
+    "source": "https://commons.wikimedia.org/wiki/File:26th_MEU(SOC)_and_San_Marco_Marine_Brigade_Master_Marksmanship_in_Norway_(7967822).jpg",
+    "license": "Public domain",
+    "category": "infantry"
+  },
+  "OF-40 Mk.2A": {
+    "photo": "catalog_bc394fe2be796de9",
+    "source": "https://commons.wikimedia.org/wiki/File:OF-40_MK_2A.jpg",
+    "license": "Public domain",
+    "category": "tank"
+  },
+  "Tornado IDS · Italy": {
+    "photo": "catalog_f2acbfb18412cdf9",
+    "source": "https://commons.wikimedia.org/wiki/File:6-41,_2024,_c-s,_Fairford,_Italy,_MM7067,_Tornado_IDS_-_9848_(53998841366).jpg",
+    "license": "CC0",
+    "category": "aircraft"
+  },
+  "Tornado ADV · Italy": {
+    "photo": "catalog_5bb5da62c429a166",
+    "source": "https://commons.wikimedia.org/wiki/File:Panavia_Tornado_F.3,_Italy_-_Air_Force_JP6884824.jpg",
+    "license": "GFDL 1.2",
+    "category": "aircraft"
+  },
+  "F-16A ADF · Italy": {
+    "photo": "catalog_a79b488588094ffc",
+    "source": "https://commons.wikimedia.org/wiki/File:General_Dynamics_F-16A_ADF_Fighting_Falcon,_Italy_-_Air_Force_JP6511151.jpg",
+    "license": "GFDL 1.2",
+    "category": "aircraft"
+  },
+  "F-104S.ASA": {
+    "photo": "catalog_679102cf93e36595",
+    "source": "https://commons.wikimedia.org/wiki/File:Lockheed-Aeritalia_F-104S_ASA-M_Starfighter_at_the_Museum_of_Aviation_in_Ko%C5%A1ice_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "A129CBT Mangusta": {
+    "photo": "catalog_28a4a618d2678aae",
+    "source": "https://commons.wikimedia.org/wiki/File:Agusta_A129CBT_Mangusta,_Italy_-_Army_JP6983752.jpg",
+    "license": "GFDL 1.2",
+    "category": "helicopter"
+  },
+  "T129 ATAK · Turkey": {
+    "photo": "catalog_df3a27db6beffb2a",
+    "source": "https://commons.wikimedia.org/wiki/File:T129_ATAK_25.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "AB 205 · Italy": {
+    "photo": "catalog_9a8883c03451a6b2",
+    "source": "https://commons.wikimedia.org/wiki/File:Agusta-Bell_AB-205,_Italy_-_Army_JP7433339.jpg",
+    "license": "GFDL 1.2",
+    "category": "helicopter"
+  },
+  "AMX-30B2": {
+    "photo": "catalog_2edd3749ad238c19",
+    "source": "https://commons.wikimedia.org/wiki/File:Amx-30b2_armyrecognition_france_022.jpg",
+    "license": "CC BY-SA 2.5",
+    "category": "tank"
+  },
+  "AMX-10RC": {
+    "photo": "catalog_9313ad600b245149",
+    "source": "https://commons.wikimedia.org/wiki/File:AMX-10RC_017.JPG",
+    "license": "CC BY-SA 2.0 fr",
+    "category": "tank"
+  },
+  "Vextra 105": {
+    "photo": "catalog_e139742dc01b3e90",
+    "source": "https://commons.wikimedia.org/wiki/File:VEXTRA_TML_105.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "AMX-30 AuF1": {
+    "photo": "catalog_a311ad219c7416c0",
+    "source": "https://commons.wikimedia.org/wiki/File:GTC_155mm_AUF1,_AMX_30_AuF1,_named_Falaise_1944,_Mus%C3%A9e_des_Blind%C3%A9s,_France,_pic-3.JPG",
+    "license": "CC0",
+    "category": "artillery"
+  },
+  "TRF1": {
+    "photo": "catalog_dd5058437fdc1031",
+    "source": "https://commons.wikimedia.org/wiki/File:F-1-Towed-Gun-howitzer.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "Tiger HAP": {
+    "photo": "catalog_58c584988eb2e561",
+    "source": "https://commons.wikimedia.org/wiki/File:Eurocopter_EC_665_Tiger_HAP_(BJC)_2014-05-23_Andre_Gerwing_Collection_ID_007653.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "AS.332 Super Puma": {
+    "photo": "catalog_5eaad797816aa519",
+    "source": "https://commons.wikimedia.org/wiki/File:HAF_AS_332_Super_Puma.jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "helicopter"
+  },
+  "Magach 6B Gal Batash": {
+    "photo": "catalog_d16b19fda81d77b2",
+    "source": "https://commons.wikimedia.org/wiki/File:Magach_6B_Gal_Batash_(Palestina_cropped).jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "tank"
+  },
+  "Kurnass 2000 · F-4E": {
+    "photo": "catalog_cc2e03f492a2a04b",
+    "source": "https://commons.wikimedia.org/wiki/File:McDonnell_Douglas_F-4E_Kurnass_2000_ErezS.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "Heron TP · reconnaissance UAV": {
+    "photo": "catalog_e0af4b37bf4c9eff",
+    "source": "https://commons.wikimedia.org/wiki/File:IAF-Eitan--Independence-Day-2017-Tel-Nof-IZE-099.jpg",
+    "license": "CC BY 4.0",
+    "category": "drone"
+  },
+  "THAAD": {
+    "photo": "catalog_a1db5ccbe7ab8481",
+    "source": "https://commons.wikimedia.org/wiki/File:The_first_of_two_Terminal_High_Altitude_Area_Defense_(THAAD)_interceptors_is_launched_during_a_successful_intercept_test_-_US_Army.jpg",
+    "license": "Public domain",
+    "category": "air_defense"
+  },
+  "DF-21D · anti-ship ballistic missile": {
+    "photo": "catalog_733ca26275613430",
+    "source": "https://commons.wikimedia.org/wiki/File:Dongfeng-21D.JPG",
+    "license": "CC BY-SA 4.0",
+    "category": "missile"
+  },
+  "Leleka-100 · reconnaissance UAV": {
+    "photo": "catalog_3845833055433a50",
+    "source": "https://commons.wikimedia.org/wiki/File:Leleka-100_UAV,_Kyiv_2021,_20.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "drone"
+  },
+  "Khorramshahr · ballistic missile": {
+    "photo": "catalog_8c685d965b0b6b66",
+    "source": "https://commons.wikimedia.org/wiki/File:Unveiling_ceremony_of_Khorramshahr-4_ballistic_missile_(41).jpg",
+    "license": "CC BY 4.0",
+    "category": "missile"
+  },
+  "IAI Harop · loitering munition": {
+    "photo": "catalog_2eb739a816336c63",
+    "source": "https://commons.wikimedia.org/wiki/File:2024-09-25_Harop_002.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "drone"
+  },
+  "BrahMos · cruise missile": {
+    "photo": "catalog_9636dfae87990475",
+    "source": "https://commons.wikimedia.org/wiki/File:BrahMos_cruise_missile.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "missile"
+  },
+  "Fennek": {
+    "photo": "catalog_d62b4070ba4e96c5",
+    "source": "https://commons.wikimedia.org/wiki/File:Fennek-highres.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "apc"
+  },
+  "Marder 1A3": {
+    "photo": "catalog_8c9b338e2ac5182c",
+    "source": "https://commons.wikimedia.org/wiki/File:Marder1A3.6.jpg",
+    "license": "CC BY-SA 2.0 de",
+    "category": "apc"
+  },
+  "Patriot": {
+    "photo": "catalog_0b2f019c44c1aaa5",
+    "source": "https://commons.wikimedia.org/wiki/File:U-s-service-members-stand-by-a-patriot-missile-battery-in-gaziantep-turkey.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "NH90": {
+    "photo": "catalog_9b69e82e8df2615f",
+    "source": "https://commons.wikimedia.org/wiki/File:NHIndustries_NH90_EAY_1.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "CH-53G": {
+    "photo": "catalog_3670acc078254af3",
+    "source": "https://commons.wikimedia.org/wiki/File:84%2B35_German_Army_Sikorsky_CH-53G_Super_Stallion_ILA_Berlin_2016_21.jpg",
+    "license": "CC BY 4.0",
+    "category": "helicopter"
+  },
+  "МиГ-29": {
+    "photo": "catalog_727974871c7e8d92",
+    "source": "https://commons.wikimedia.org/wiki/File:105_Polish_Air_Force_MiG-29A_Fulcrum_ILA_Berlin_2016_10.jpg",
+    "license": "CC BY 4.0",
+    "category": "aircraft"
+  },
+  "Typhoon T.1": {
+    "photo": "catalog_461e6efc160cd8ea",
+    "source": "https://commons.wikimedia.org/wiki/File:Eurofighter_Typhoon_T.1,_Italy_-_Air_Force_JP6511156.jpg",
+    "license": "GFDL 1.2",
+    "category": "aircraft"
+  },
+  "AS332 Super Puma": {
+    "photo": "catalog_ad132514afc16ea0",
+    "source": "https://commons.wikimedia.org/wiki/File:Eurocopter_AS332_Super_Puma.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "Т-72Б3": {
+    "photo": "catalog_d498a349f9a28833",
+    "source": "https://commons.wikimedia.org/wiki/File:T-72B3_-_TankBiathlon2013-09.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Т-90А": {
+    "photo": "catalog_2573e627f2076de5",
+    "source": "https://commons.wikimedia.org/wiki/File:T-90A_front_Army-2016.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Т-90М": {
+    "photo": "catalog_b40ad72d02f71689",
+    "source": "https://commons.wikimedia.org/wiki/File:The_80th_Air_Assault_Brigade_captured_a_T-90M_Proryv_tank_in_the_Kursk_region.jpg",
+    "license": "CC BY 4.0",
+    "category": "tank"
+  },
+  "Т-80У": {
+    "photo": "catalog_28c2213094847638",
+    "source": "https://commons.wikimedia.org/wiki/File:T-80U_(5).jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "tank"
+  },
+  "Су-35": {
+    "photo": "catalog_f97fa1bfb2e3a02c",
+    "source": "https://commons.wikimedia.org/wiki/File:Russian_Air_Force_Sukhoi_Su-35_Belyakov.jpg",
+    "license": "CC BY-SA 3.0",
+    "category": "aircraft"
+  },
+  "Ми-35М": {
+    "photo": "catalog_cffaecf37a922990",
+    "source": "https://commons.wikimedia.org/wiki/File:Mi-35M_(1).jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "CAESAR": {
+    "photo": "catalog_b5527a5b6736aa22",
+    "source": "https://commons.wikimedia.org/wiki/File:French_Caesar_self-propelled_howitzer_in_Iraq.jpg",
+    "license": "Public domain",
+    "category": "artillery"
+  },
+  "Mirage 2000B": {
+    "photo": "catalog_dd3bf2cbd84bb5c0",
+    "source": "https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000B,_France_-_Air_Force_AN1941570.jpg",
+    "license": "GFDL 1.2",
+    "category": "aircraft"
+  },
+  "Mirage 2000D": {
+    "photo": "catalog_b096839c5b115432",
+    "source": "https://commons.wikimedia.org/wiki/File:Mirage_2000D_(26432497715).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "aircraft"
+  },
+  "Rafale F3": {
+    "photo": "catalog_68ab775669d71dd2",
+    "source": "https://commons.wikimedia.org/wiki/File:Dassault_Rafale_C(F3)_%27139_-_113-GR%27_(12059761724).jpg",
+    "license": "CC BY-SA 2.0",
+    "category": "aircraft"
+  },
+  "F-15EX": {
+    "photo": "catalog_2a6877d982433dd1",
+    "source": "https://commons.wikimedia.org/wiki/File:F-15EX_Eagle_II.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "F-35C": {
+    "photo": "catalog_55a20ba3ca888319",
+    "source": "https://commons.wikimedia.org/wiki/File:CF-1_flight_test.jpg",
+    "license": "Public domain",
+    "category": "aircraft"
+  },
+  "J-10C": {
+    "photo": "catalog_4c34cc28ea9aa250",
+    "source": "https://commons.wikimedia.org/wiki/File:J-10C_20250921.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "J-10S": {
+    "photo": "catalog_a49466c575f90174",
+    "source": "https://commons.wikimedia.org/wiki/File:J-10S_at_Changchun_Air_Show_20250921.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "aircraft"
+  },
+  "J-20A": {
+    "photo": "catalog_2df702f6e389d05d",
+    "source": "https://commons.wikimedia.org/wiki/File:Chinese_J-20A_at_Zhuhai_Airshow_2026.jpg",
+    "license": "CC0",
+    "category": "aircraft"
+  },
+  "Ми-171": {
+    "photo": "catalog_477134ffd26137f0",
+    "source": "https://commons.wikimedia.org/wiki/File:Mil_Mi-171_Helicopter_From_Bangladesh_Air_Force_(7669)_VGHS.jpg",
+    "license": "CC BY-SA 4.0",
+    "category": "helicopter"
+  },
+  "Т-90С Bhishma": {
+    "photo": "catalog_437a295059579bd0",
+    "source": "https://commons.wikimedia.org/wiki/File:T90S_%27Bhishma%27_main_battle_tank_on_display.jpg",
+    "license": "CC BY 2.0",
+    "category": "tank"
+  }
+}

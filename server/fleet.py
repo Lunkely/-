@@ -3,10 +3,18 @@ from pathlib import Path
 
 DATA = json.loads(Path(__file__).with_name("data").joinpath("fleet.json").read_text("utf8"))
 
+
+CATALOG_PHOTOS = json.loads(Path(__file__).with_name("data").joinpath("catalog_photos.json").read_text("utf8"))
+
+
+def catalog_photo(kind, name, fallback):
+    entry = CATALOG_PHOTOS.get(name)
+    return entry["photo"] if entry and entry["category"] == kind else fallback
+
 def options(state, cc, kind):
     from .technology import owned_ids
     have = owned_ids(state, cc)
-    return [dict(name=name, pace=pace(kind,name), photo=key, requires=req, unlocked=not req or req in have)
+    return [dict(name=name, pace=pace(kind,name), photo=catalog_photo(kind, name, key), family_photo=key, requires=req, unlocked=not req or req in have)
             for name, key, req in DATA.get(cc, {}).get(kind, [])]
 
 # Representative offshore assembly points, not real ship positions.

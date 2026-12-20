@@ -197,6 +197,42 @@
    "gdp_weight": 0.8,
    "pop_weight": 0.2,
    "reserve_days": 45
+  },
+  "silver": {
+   "name": "Серебро",
+   "unit": "тыс. т/сут.",
+   "price": 25000,
+   "world_production": 0.07,
+   "gdp_weight": 0.1,
+   "pop_weight": 0.02,
+   "reserve_days": 45
+  },
+  "lead": {
+   "name": "Свинец",
+   "unit": "тыс. т/сут.",
+   "price": 2100,
+   "world_production": 12,
+   "gdp_weight": 0.2,
+   "pop_weight": 0.05,
+   "reserve_days": 45
+  },
+  "zinc": {
+   "name": "Цинк",
+   "unit": "тыс. т/сут.",
+   "price": 2700,
+   "world_production": 13,
+   "gdp_weight": 0.2,
+   "pop_weight": 0.05,
+   "reserve_days": 45
+  },
+  "cobalt": {
+   "name": "Кобальт",
+   "unit": "тыс. т/сут.",
+   "price": 28000,
+   "world_production": 0.25,
+   "gdp_weight": 0.08,
+   "pop_weight": 0.01,
+   "reserve_days": 45
   }
  },
  "producers": {

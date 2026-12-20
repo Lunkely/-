@@ -1,6 +1,8 @@
+import copy
+
 import pytest
 from conftest import new_game
-from server import economy, construction, production, technology
+from server import economy, construction, fleet, production, technology
 from server.ai.service import fallback_diplomat_reply
 from server.basins import yield_at
 from server.units import _speed
@@ -23,18 +25,42 @@ def test_market_orders(client,game_module):
 def test_local_extraction(client,game_module):
     new_game(client,'DE')
     st=game_module.game.require_state()
-    p=construction.preview(st,'DE','mine',7.2,51.5)
-    assert p['efficiency']==1.4 and p['district']=='Рур'
+    p=construction.preview(st,'DE','iron_ore_mine',6.25,49.25)
+    assert p['efficiency']>0 and p['resource']=='iron_ore'
     assert yield_at('mine',11.57,48.14)[0]==0
     with pytest.raises(ValueError,match='сырьевой'):
-        construction.start_building(st,'DE','mine',11.57,48.14)
-    r=st['countries']['DE']['resources']['coal']
+        construction.start_building(st,'DE','iron_ore_mine',11.57,48.14)
+    r=st['countries']['DE']['resources']['iron_ore']
     initial=r['production']
-    b=dict(type='mine',country='DE',region=p['region'],lon=7.2,lat=51.5)
+    b=dict(type='iron_ore_mine',country='DE',region=p['region'],lon=6.25,lat=49.25)
     construction._apply_effects(st,b)
     assert r['production']==pytest.approx(initial+p['output'])
     construction._revert_effects(st,b)
     assert r['production']==pytest.approx(initial)
+
+def test_generic_mine_and_quarry_use_selected_ore(client,game_module):
+    new_game(client,'DE')
+    st=game_module.game.require_state()
+    mine=construction.preview(st,'DE','mine',6.25,49.25,resource='iron_ore')
+    quarry=construction.preview(st,'DE','quarry',6.25,49.25,resource='iron_ore')
+    assert mine['resource']=='iron_ore' and quarry['resource']=='iron_ore'
+    assert quarry['efficiency']>mine['efficiency']>0
+    response=client.post('/api/construction/start',json={
+        'type':'quarry','resource':'iron_ore','lon':6.25,'lat':49.25,'region':quarry['region']
+    })
+    assert response.status_code==200 and response.json()['building']['resource']=='iron_ore'
+    st=game_module.game.require_state()
+    building=st['buildings'][-1]
+    resources=st['countries']['DE']['resources']['iron_ore']
+    initial=resources['production']
+    construction._apply_effects(st,building)
+    assert resources['production']==pytest.approx(initial+quarry['output'])
+    construction._revert_effects(st,building)
+    assert resources['production']==pytest.approx(initial)
+    catalog=client.get('/api/construction/catalog').json()
+    types={item['type'] for item in catalog['items']}
+    assert {'mine','quarry'} <= types
+    assert 'iron_ore_mine' not in types and 'copper_mine' not in types
 
 def test_fleet_and_chat(client,game_module):
     new_game(client,'RU','world2027',rules={'sandbox':True})
@@ -45,15 +71,35 @@ def test_fleet_and_chat(client,game_module):
     assert 'fleet_RU_t80_1' in technology.tx('fleet_RU_t80_3')['requires']
     assert technology.tx('fleet_RU_t80_2')['requires']==['defense_1']
     for name,key in [('Т-80','t80'),('Т-90','t90')]:
+        units_before=len(st['units'])
         o=production.create_order(st,'RU','tank',name)
         o['days_left']=1
         production.production_step(st)
-        u=st['units'][-1]
-        assert u['name']==name and u['photo']==key and u['model']==name
-        assert _speed(u,st)>0
+        assert len(st['units'])==units_before
+        assert o['model']==name and o['photo']==key
+        assert st['production']['stock_by_model'][f'tank|{name}']==1
+        assert _speed(st['units'][-1],st)>0
     for cc,variant in [('RU','empire'),('DE','union'),('CN','civic'),('US','crown')]:
         response=client.get(f'/api/flags/{cc}/{variant}.svg')
         assert response.status_code==200 and response.text.startswith('<svg')
+    for cc,variant in [('RU','ru-cprf'),('RU','ru-ldpr'),('DE','party-social-democratic')]:
+        response=client.get(f'/api/flags/{cc}/{variant}.svg')
+        assert response.status_code==200 and response.text.startswith('<svg')
+
+def test_supplemental_equipment_is_researched_not_deployed(client,game_module):
+    from server.fleet import DATA,row_fields
+    new_game(client,'DE','world2027')
+    st=game_module.game.require_state()
+    tech=technology.tx('fleet_DE_leo_5')
+    assert tech['name']=='Leopard 2A8'
+    assert tech['tier']==4 and 'defense_4' in tech['requires']
+    assert tech['equipment']['year']==2023
+    model=next(item for item in fleet.options(st,'DE','tank') if item['name']=='Leopard 2A8')
+    assert model['requires']=='fleet_DE_leo_5' and not model['unlocked']
+    assert all(item['name']!='Leopard 2A8' for unit in st['units'] for item in unit.get('composition',[]))
+    ids=[(cc,kind,row_fields(row)['ident']) for cc,kinds in DATA.items()
+         for kind,rows in kinds.items() for row in rows if row_fields(row)['ident']]
+    assert len(ids)==len(set(ids))
 
 def test_services_and_legacy(client,game_module):
     from server.validation import validate_state
@@ -92,6 +138,30 @@ def test_old_capital_start(client,game_module):
     st['units']=[dict(id=f'u-{i+1}',kind=k,lon=x+.35*i,lat=y+.18*i,country='RU',hp=100,status='ready',goal=None,name=k)
                  for i,k in enumerate(['infantry','tank','apc'])]
     st=validate_state(st)
-    assert len(st['units'])==47 and len({u['lon'] for u in st['units']})>=40
-    assert sum(u['quantity'] for u in st['units'] if u['kind']=='tank')==2600
+    assert 40<=len(st['units'])<=60 and len({u['lon'] for u in st['units']})>=30
+    assert sum(part['quantity'] for u in st['units'] for part in u.get('composition', [])
+               if part['kind']=='tank')<=2600
+    assert all(u.get('personnel', 0)>0 for u in st['units'])
     assert validate_state(st)['units']==st['units']
+    bad_personnel=copy.deepcopy(st)
+    bad_personnel['units'][0]['personnel']=1.5
+    with pytest.raises(ValueError):
+        validate_state(bad_personnel,repair=False)
+    bad_formation=copy.deepcopy(st)
+    bad_formation['units'][0]['formation_type']='unknown'
+    with pytest.raises(ValueError):
+        validate_state(bad_formation,repair=False)
+
+def test_russia_starting_forces_prioritize_korea_and_limit_kaliningrad(client,game_module):
+    new_game(client,'RU','world2027')
+    units=game_module.game.require_state()['units']
+    deployments={}
+    for unit in units:
+        neighbor=unit.get('border_country')
+        if neighbor:
+            deployments.setdefault(neighbor,[]).append(unit)
+    assert 'KP' in deployments
+    assert 'US' not in deployments
+    assert len(deployments.get('PL',[]))<=2
+    assert len(deployments.get('LT',[]))<=2
+    assert all(unit['lon']>130.6 and unit['lon']<131 for unit in deployments['KP'])

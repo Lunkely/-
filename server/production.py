@@ -2,13 +2,11 @@
 from __future__ import annotations
 
 import json
-import math
 from typing import Any
 
 from .config import SERVER_DATA_DIR
 from .construction import cost_multiplier
-from .lifecycle import add_journal, add_news, capital_coords, next_id
-from .world import world
+from .lifecycle import add_journal, add_news, next_id
 
 _CATALOG: dict | None = None
 
@@ -27,12 +25,110 @@ def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
 
 
-MILITARY_RECIPES = {"infantry", "tank", "apc", "artillery", "aircraft", "helicopter", "missile", "ship", "ammo"}
-UNIT_NAMES = {
-    "infantry": "Пехотная группа", "tank": "Танковый взвод", "apc": "Отделение бронемашин",
-    "artillery": "Артиллерийская батарея", "aircraft": "Авиационное звено",
-    "helicopter": "Вертолётное звено", "missile": "Ракетная батарея", "ship": "Боевой корабль",
+MILITARY_RECIPES = {
+    "infantry", "tank", "apc", "artillery", "aircraft", "helicopter", "missile", "ship",
+    "ammo", "drone", "air_defense", "launcher", "missile_silo",
 }
+TRANSFERABLE_RECIPES = {
+    "tank", "apc", "artillery", "aircraft", "helicopter", "missile", "ship",
+    "drone", "air_defense", "launcher",
+}
+INITIAL_RESERVE = {
+    "tank": 1, "apc": 2, "artillery": 1, "aircraft": 1, "helicopter": 1,
+    "missile": 4, "drone": 1, "air_defense": 1, "launcher": 1,
+}
+
+
+def _model_stock_key(recipe: str, model: str) -> str:
+    return f"{recipe}|{model}"
+
+
+def _inventory(state: dict, cc: str) -> dict:
+    prod = state["production"]
+    inventories = prod.setdefault("stock_by_country", {})
+    if cc not in inventories or not isinstance(inventories[cc], dict):
+        inventories[cc] = {"stock": {}, "stock_by_model": {}}
+    inventory = inventories[cc]
+    inventory.setdefault("stock", {})
+    inventory.setdefault("stock_by_model", {})
+    # Old saves had one inventory and only the player's country could see it.
+    # Keep that stock under its owner instead of making it available worldwide.
+    if cc == state.get("player") and not prod.get("_legacy_stock_migrated"):
+        has_inventory = any(
+            isinstance(row, dict) and (row.get("stock") or row.get("stock_by_model"))
+            for key, row in inventories.items() if key != cc
+        )
+        if not has_inventory:
+            if not inventory["stock"]:
+                inventory["stock"].update({
+                    key: value for key, value in prod.get("stock", {}).items()
+                    if float(value or 0) > 0
+                })
+            if not inventory["stock_by_model"]:
+                inventory["stock_by_model"].update({
+                    key: value for key, value in prod.get("stock_by_model", {}).items()
+                    if float(value or 0) > 0
+                })
+        prod["_legacy_stock_migrated"] = True
+    if cc == state.get("player"):
+        prod["stock"] = inventory["stock"]
+        prod["stock_by_model"] = inventory["stock_by_model"]
+    return inventory
+
+
+def _model_stock(state: dict, cc: str, recipe: str, model: str) -> int:
+    models = _inventory(state, cc)["stock_by_model"]
+    return max(0, int(models.get(_model_stock_key(recipe, model), 0))) + max(0, int(models.get(model, 0)))
+
+
+def _change_model_stock(state: dict, cc: str, recipe: str, model: str, delta: int) -> None:
+    models = _inventory(state, cc)["stock_by_model"]
+    key = _model_stock_key(recipe, model)
+    if delta >= 0:
+        models[key] = int(models.get(key, 0)) + delta
+        return
+    amount = -delta
+    if _model_stock(state, cc, recipe, model) < amount:
+        raise ValueError(f"Недостаточно техники модели «{model}» на складе")
+    for stock_key in (key, model):
+        available = max(0, int(models.get(stock_key, 0)))
+        taken = min(available, amount)
+        if taken:
+            models[stock_key] = available - taken
+            amount -= taken
+        if amount == 0:
+            break
+
+
+def initialize_country_reserves(state: dict) -> None:
+    """Give each country a small, isolated opening reserve of its own models."""
+    player = state.get("player")
+    if player:
+        _inventory(state, player)
+    for cc in state.get("countries", {}):
+        inventory = _inventory(state, cc)
+        if (any(float(value or 0) > 0 for value in inventory["stock"].values())
+                or any(float(value or 0) > 0 for value in inventory["stock_by_model"].values())):
+            continue
+        for recipe, quantity in INITIAL_RESERVE.items():
+            item = catalog()["items"].get(recipe)
+            if not item:
+                continue
+            variants = options(state, cc, recipe)
+            unlocked = next((variant["name"] for variant in variants if variant.get("unlocked")), None)
+            if variants:
+                model = unlocked or variants[0]["name"]
+            else:
+                if item.get("requires"):
+                    continue
+                model = recipe
+            inventory["stock"][item.get("stock", recipe)] = int(
+                inventory["stock"].get(item.get("stock", recipe), 0)
+            ) + quantity
+            key = _model_stock_key(recipe, model)
+            inventory["stock_by_model"][key] = int(inventory["stock_by_model"].get(key, 0)) + quantity
+    if player:
+        _inventory(state, player)
 
 
 def capacity(state: dict) -> int:
@@ -44,8 +140,12 @@ def active_orders(state: dict, cc: str) -> list[dict]:
     return [o for o in state["production"]["orders"] if o.get("country") == cc and o.get("status") == "active"]
 
 
+def used_lines(state: dict, cc: str) -> int:
+    return sum(order.get("factories", 1) for order in active_orders(state, cc))
+
+
 def free_lines(state: dict, cc: str) -> int:
-    return max(0, capacity(state) - len(active_orders(state, cc)))
+    return max(0, capacity(state) - used_lines(state, cc))
 
 
 def resolve_recipe(state: dict, cc: str, item: str | None, category: str | None, model: str | None) -> tuple[str, str]:
@@ -79,6 +179,15 @@ def steel_price_local(state: dict, cc: str) -> float:
         return price * float(cs.get("fx", 1.0))
 
 
+def _resource_price_local(state: dict, cs: dict, key: str) -> float:
+    try:
+        from .economy import resource_price_local
+        return resource_price_local(state, cs, key)
+    except Exception:
+        price = float(state.get("market", {}).get(key, {}).get("price", 100.0)) / 1000.0
+        return price * float(cs.get("fx", 1.0))
+
+
 def estimate_order(state: dict, cc: str, recipe: str) -> dict:
     cs = state["countries"][cc]
     items = catalog()["items"]
@@ -109,11 +218,15 @@ def estimate_order(state: dict, cc: str, recipe: str) -> dict:
         "stock": it["stock"],
         "military": recipe in MILITARY_RECIPES,
         "steel_price": round(steel_price_local(state, cc), 6),
+        "materials": {
+            key: round(float(amount), 5)
+            for key, amount in (it.get("materials") or {}).items()
+        },
     }
 
 
 def order_quote(state: dict, cc: str, recipe: str, quantity: int = 1) -> dict:
-    """Quote a production batch including steel import costs and manpower."""
+    """Quote a batch including material imports and manpower."""
     cs = state.get("countries", {}).get(cc) or {}
     quantity = max(1, min(MAX_ORDER_QUANTITY, int(quantity)))
     est = estimate_order(state, cc, recipe)
@@ -123,6 +236,23 @@ def order_quote(state: dict, cc: str, recipe: str, quantity: int = 1) -> dict:
     available_steel = float(steel_res.get("stock", 0.0) or 0.0) if steel_res else steel_need
     shortfall = round(max(0.0, steel_need - available_steel), 5)
     import_cost = round(shortfall * float(est["steel_price"]), 3)
+    material_quotes = {}
+    material_import_cost = 0.0
+    for key, per_unit in est["materials"].items():
+        need = round(float(per_unit) * quantity, 5)
+        resource = (cs.get("resources") or {}).get(key)
+        available = max(0.0, float(resource.get("stock", 0.0) or 0.0)) if isinstance(resource, dict) else 0.0
+        material_shortfall = round(max(0.0, need - available), 5)
+        price = steel_price_local(state, cc) if key == "steel" else _resource_price_local(state, cs, key)
+        material_cost = round(material_shortfall * price, 3)
+        material_import_cost += material_cost
+        material_quotes[key] = {
+            "need": need,
+            "available": round(available, 5),
+            "shortfall": material_shortfall,
+            "price": round(price, 6),
+            "import_cost": material_cost,
+        }
     manpower = float(est["manpower"]) * quantity
     return {
         **est,
@@ -132,7 +262,12 @@ def order_quote(state: dict, cc: str, recipe: str, quantity: int = 1) -> dict:
         "steel_available": round(max(0.0, available_steel), 5),
         "steel_shortfall": shortfall,
         "import_cost": import_cost,
-        "total_cost": round(base_cost + import_cost, 3),
+        "materials": material_quotes,
+        "materials_need": {key: row["need"] for key, row in material_quotes.items()},
+        "materials_shortfall": {key: row["shortfall"] for key, row in material_quotes.items()},
+        "materials_import_cost": round(material_import_cost, 3),
+        "total_cost": round(base_cost + import_cost + material_import_cost, 3),
+        "full_cost": round(base_cost + import_cost + material_import_cost, 3),
         "manpower_total": manpower,
     }
 
@@ -151,19 +286,132 @@ def catalog_view(state: dict, cc: str) -> dict:
     items = catalog()["items"]
     cs = state["countries"][cc]
     steel_res = (cs.get("resources") or {}).get("steel") or {}
+    inventory = _inventory(state, cc)
+    model_stock = {}
+    for recipe in items:
+        variants = options(state, cc, recipe)
+        names = [variant["name"] for variant in variants] or [recipe]
+        model_stock[recipe] = {name: _model_stock(state, cc, recipe, name) for name in names}
+    material_ids = {
+        key for item in items.values() for key in (item.get("materials") or {})
+    }
+    material_resources = {}
+    for key in material_ids:
+        resource = (cs.get("resources") or {}).get(key) or {}
+        material_resources[key] = {
+            "stock": round(max(0.0, float(resource.get("stock", 0.0) or 0.0)), 5),
+            "price": round(_resource_price_local(state, cs, key), 6),
+        }
+    from .technology import has_tech
+    missing_requirements = {
+        recipe: [req for req in (item.get("requires") or []) if not has_tech(state, cc, req)]
+        for recipe, item in items.items()
+    }
+    item_views = []
+    for key, item in items.items():
+        variants = options(state, cc, key)
+        unlocked = [variant for variant in variants if variant.get("unlocked")]
+        item_views.append({
+            **estimate_order(state, cc, key),
+            "variants": variants,
+            "requires": item.get("requires", []),
+            "available": not missing_requirements[key] and (not variants or bool(unlocked)),
+            "missing_requires": missing_requirements[key],
+        })
     return {
         "capacity": capacity(state),
-        "used": len(active_orders(state, cc)),
+        "used": used_lines(state, cc),
         "free": free_lines(state, cc),
         "orders": [order_view(state, o) for o in active_orders(state, cc)],
-        "stock_by_model": state["production"].get("stock_by_model", {}),
-        "items": [dict(estimate_order(state, cc, k), variants=options(state, cc, k)) for k in items],
-        "stock": state["production"].get("stock", {}),
+        "stock_by_model": inventory["stock_by_model"],
+        "model_stock": model_stock,
+        "items": item_views,
+        "stock": inventory["stock"],
         "manpower_available": _manpower_available(state, cs),
         "steel_available": round(max(0.0, float(steel_res.get("stock", 0.0) or 0.0)), 3),
         "steel_price": round(steel_price_local(state, cc), 6),
+        "material_resources": material_resources,
         "max_quantity": MAX_ORDER_QUANTITY,
     }
+
+
+def _equipment_quantity(value: Any) -> int:
+    if isinstance(value, bool):
+        raise ValueError("Количество техники должно быть целым числом от 1 до 1000")
+    try:
+        amount = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Количество техники должно быть целым числом от 1 до 1000") from exc
+    if amount < 1 or amount > 1000 or str(value).strip() != str(amount):
+        raise ValueError("Количество техники должно быть целым числом от 1 до 1000")
+    return amount
+
+
+def add_equipment(state: dict, cc: str, unit_id: str, recipe: str, model: str, quantity: Any) -> dict:
+    amount = _equipment_quantity(quantity)
+    if recipe not in TRANSFERABLE_RECIPES:
+        raise ValueError("Этот вид продукции нельзя включить в состав формирования")
+    unit = next((item for item in state.get("units", [])
+                 if item.get("id") == unit_id and item.get("country") == cc), None)
+    if not unit:
+        raise ValueError("Формирование не найдено")
+    model = str(model or "").strip()
+    if not model:
+        raise ValueError("Не выбрана модель техники")
+    variants = options(state, cc, recipe)
+    available_model_stock = _model_stock(state, cc, recipe, model)
+    if variants:
+        selected = next((variant for variant in variants if variant.get("name") == model), None)
+        if not selected or (not selected.get("unlocked") and available_model_stock < amount):
+            raise ValueError("Модель недоступна для этой страны или требуется исследование")
+    elif model != recipe:
+        raise ValueError("Неизвестная модель техники")
+    composition = unit.setdefault("composition", [])
+    existing = next((part for part in composition
+                     if part.get("kind") == recipe and part.get("name") == model), None)
+    if not existing and len(composition) >= 16:
+        raise ValueError("В составе формирования уже достигнут лимит в 16 типов техники")
+    if available_model_stock < amount:
+        raise ValueError(f"На складе недостаточно техники модели «{model}»")
+    stock_key = catalog()["items"][recipe].get("stock", recipe)
+    stock = state["production"].setdefault("stock", {})
+    if int(stock.get(stock_key, 0)) < amount:
+        raise ValueError(f"Общий склад техники «{model}» не совпадает с модельным запасом")
+    inventory = _inventory(state, cc)
+    _change_model_stock(state, cc, recipe, model, -amount)
+    inventory["stock"][stock_key] = int(inventory["stock"].get(stock_key, 0)) - amount
+    if existing:
+        existing["quantity"] = int(existing.get("quantity", 0)) + amount
+    else:
+        composition.append({"kind": recipe, "name": model, "quantity": amount})
+    add_journal(state, f"В формирование «{unit.get('name', unit_id)}» передано: {model} × {amount}")
+    return unit
+
+
+def remove_equipment(state: dict, cc: str, unit_id: str, recipe: str, model: str, quantity: Any) -> dict:
+    amount = _equipment_quantity(quantity)
+    if recipe not in TRANSFERABLE_RECIPES:
+        raise ValueError("Этот вид продукции нельзя снять из состава формирования")
+    unit = next((item for item in state.get("units", [])
+                 if item.get("id") == unit_id and item.get("country") == cc), None)
+    if not unit:
+        raise ValueError("Формирование не найдено")
+    model = str(model or "").strip()
+    composition = unit.get("composition")
+    existing = next((part for part in composition or []
+                     if part.get("kind") == recipe and part.get("name") == model), None)
+    if not existing or int(existing.get("quantity", 0)) < amount:
+        raise ValueError(f"В формировании недостаточно техники модели «{model}»")
+    existing["quantity"] = int(existing["quantity"]) - amount
+    if existing["quantity"] == 0:
+        composition.remove(existing)
+    stock_key = catalog()["items"][recipe].get("stock", recipe)
+    inventory = _inventory(state, cc)
+    stock = inventory["stock"]
+    _change_model_stock(state, cc, recipe, model, amount)
+    stock[stock_key] = int(stock.get(stock_key, 0)) + amount
+    add_journal(state, f"Из формирования «{unit.get('name', unit_id)}» снято: {model} × {amount}")
+    return unit
 
 
 def order_view(state: dict, o: dict) -> dict:
@@ -173,22 +421,35 @@ def order_view(state: dict, o: dict) -> dict:
     return out
 
 
-def create_order(state: dict, cc: str, recipe: str, model: str | None = None, quantity: int = 1) -> dict:
+def create_order(state: dict, cc: str, recipe: str, model: str | None = None, quantity: int = 1, factories: int = 1) -> dict:
     cs = state["countries"].get(cc)
     if not cs:
         raise ValueError("Неизвестная страна")
     variants = options(state, cc, recipe)
     pick = next((v for v in variants if v["name"] == model), None)
     if variants and model in (None, "", recipe):
-        pick = variants[0]
+        pick = next((v for v in variants if v.get("unlocked")), None)
     if variants and (not pick or not pick["unlocked"]):
         raise ValueError("Модель недоступна для этой страны или требуется исследование")
     if pick:
         model = pick["name"]
+    elif model not in (None, "", recipe):
+        raise ValueError("Неизвестная модель продукции для этой страны")
+    requirements = catalog()["items"][recipe].get("requires") or []
+    try:
+        from .technology import has_tech
+        missing = [required for required in requirements if not has_tech(state, cc, required)]
+    except Exception:
+        missing = []
+    if missing:
+        raise ValueError("Требуется исследование: " + ", ".join(missing))
     quote = order_quote(state, cc, recipe, quantity)
     quantity = quote["quantity"]
-    if free_lines(state, cc) < 1:
-        raise ValueError("Нет свободных производственных линий")
+    if type(factories) is not int or factories < 1:
+        raise ValueError("Укажите целое число заводов от 1")
+    if free_lines(state, cc) < factories:
+        raise ValueError("Недостаточно свободных производственных линий")
+    days = max(1, (quote["days"] + factories - 1) // factories)
     sandbox = bool(state.get("rules", {}).get("sandbox"))
     manpower = quote["manpower_total"]
     if manpower > _manpower_available(state, cs) + 1e-9:
@@ -206,6 +467,11 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
     if steel_res is not None:
         available_steel = max(0.0, float(steel_res.get("stock", 0.0) or 0.0))
         steel_res["stock"] = round(max(0.0, available_steel - quote["steel_need"]), 4)
+    for key, need in quote["materials_need"].items():
+        resource = (cs.get("resources") or {}).get(key)
+        if isinstance(resource, dict):
+            available = max(0.0, float(resource.get("stock", 0.0) or 0.0))
+            resource["stock"] = round(max(0.0, available - float(need)), 4)
     cs["manpower_used"] = float(cs.get("manpower_used", 0.0)) + manpower
     order = {
         "id": next_id(state, "o"),
@@ -218,17 +484,21 @@ def create_order(state: dict, cc: str, recipe: str, model: str | None = None, qu
         "cost": total_cost,
         "base_cost": quote["base_cost"],
         "import_cost": quote["import_cost"],
+        "materials_need": quote["materials_need"],
+        "materials_shortfall": quote["materials_shortfall"],
+        "materials_import_cost": quote["materials_import_cost"],
         "steel": quote["steel_need"],
         "steel_shortfall": quote["steel_shortfall"],
         "manpower": manpower,
         "start_day": state["day"],
-        "total_days": quote["days"],
-        "days_left": quote["days"],
-        "end_day": state["day"] + quote["days"],
+        "factories": factories,
+        "total_days": days,
+        "days_left": days,
+        "end_day": state["day"] + days,
         "status": "active",
     }
     state["production"]["orders"].append(order)
-    add_journal(state, f"Производственный заказ: {quote['name']} × {quantity} · {quote['days']} дн.")
+    add_journal(state, f"Производственный заказ: {quote['name']} × {quantity} · {days} дн.")
     return order
 
 
@@ -262,14 +532,17 @@ def production_step(state: dict) -> list[dict]:
             order["completed_day"] = state["day"]
             recipe = order["recipe"]
             cc = order["country"]
-            qty = int(order.get("units_total", items.get(recipe, {}).get("units", 1)))
-            batch_qty = max(1, min(MAX_ORDER_QUANTITY, int(order.get("quantity", 1) or 1)))
+            units_per_order = max(1, int(items.get(recipe, {}).get("units", 1)))
+            max_output = MAX_ORDER_QUANTITY * units_per_order
+            qty = min(max_output, max(0, int(order.get("units_total", units_per_order))))
             stock_key = items.get(recipe, {}).get("stock", recipe)
-            stock = state["production"].setdefault("stock", {})
-            if order.get("photo"):
-                models = state["production"].setdefault("stock_by_model", {})
-                models[order["name"]] = models.get(order["name"], 0)+qty
+            inventory = _inventory(state, cc)
+            stock = inventory["stock"]
             stock[stock_key] = int(stock.get(stock_key, 0)) + qty
+            if cc == state.get("player"):
+                state["production"]["stock"] = stock
+            if recipe in MILITARY_RECIPES:
+                _change_model_stock(state, cc, recipe, str(order.get("model") or recipe), qty)
             cs = state["countries"][cc]
             # Completed order releases the manpower reserved at start.
             cs["manpower_used"] = max(0.0, float(cs.get("manpower_used", 0.0)) - float(order.get("manpower", 0.0)))
@@ -278,41 +551,6 @@ def production_step(state: dict) -> list[dict]:
                 res = (cs.get("resources") or {}).get(stock_key)
                 if isinstance(res, dict):
                     res["stock"] = round(max(0.0, float(res.get("stock", 0.0) or 0.0) + qty), 4)
-            # Deploy produced military equipment as formations (one per batch).
-            if recipe in UNIT_NAMES and recipe != "ammo":
-                lon, lat = capital_coords(world, cc)
-                # Prefer an existing military factory location.
-                mil = next((b for b in state["buildings"] if b.get("country") == cc and b.get("status") == "active" and b.get("type") == "military_factory"), None)
-                if mil:
-                    lon, lat = mil["lon"], mil["lat"]
-                if recipe=="ship":
-                    from .fleet import PORTS
-                    lon, lat = PORTS.get(cc,(lon, lat))
-                spawned: list[str] = []
-                for i in range(batch_qty):
-                    # Golden-angle spiral gives every batch in a large order a
-                    # distinct map position instead of cycling the same offset.
-                    angle = i * 2.399963229728653
-                    radius = 0.03 + 0.04 * math.sqrt(i)
-                    dlon = round(radius * math.cos(angle), 4)
-                    dlat = round(radius * math.sin(angle) * 0.7, 4)
-                    unit = {
-                        "id": next_id(state, "u"),
-                        "kind": recipe,
-                        "name": order["name"] if order.get("photo") else UNIT_NAMES.get(recipe, order["name"]), "photo": order.get("photo"),
-                        "model": order.get("model"),
-                        "quantity": qty // batch_qty + int(i < qty % batch_qty),
-                        "lon": round(lon + dlon, 4),
-                        "lat": round(lat + dlat, 4),
-                        "country": cc,
-                        "hp": 100,
-                        "status": "ready",
-                        "goal": None,
-                    }
-                    state["units"].append(unit)
-                    spawned.append(unit["id"])
-                order["spawned_unit"] = spawned[0]
-                order["spawned_units"] = spawned
             add_journal(state, f"Производство завершено: {order['name']} · {qty} ед.")
             if cc == state["player"]:
                 add_news(state, f"Промышленность: завершён заказ «{order['name']}»",

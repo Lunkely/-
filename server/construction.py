@@ -21,6 +21,13 @@ def catalog() -> dict:
     return _CATALOG
 
 
+def _resource_base_output(resource: str) -> float:
+    from .basins import LEGACY_MINERAL_BUILDINGS
+
+    building_type = LEGACY_MINERAL_BUILDINGS.get(resource, "mine")
+    return float(catalog()[building_type]["effects"]["resources"][resource])
+
+
 def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
 
@@ -152,11 +159,14 @@ def local_effects(kind, cc, lon, lat):
     return effects
 
 
-def preview(state: dict, cc: str, btype: str, lon: float, lat: float, region_id: str | None = None) -> dict:
+def preview(state: dict, cc: str, btype: str, lon: float, lat: float,
+            region_id: str | None = None, resource: str | None = None) -> dict:
     from .world import world
 
     lon = _finite(lon, "lon")
     lat = _finite(lat, "lat")
+    if resource is not None and (not isinstance(resource, str) or not resource):
+        raise ValueError("resource: ожидается строковый идентификатор ископаемого")
     if not (-180.0 <= lon <= 180.0 and -90.0 <= lat <= 90.0):
         raise ValueError("Координаты вне допустимого диапазона")
     if region_id is not None and not isinstance(region_id, str):
@@ -172,26 +182,47 @@ def preview(state: dict, cc: str, btype: str, lon: float, lat: float, region_id:
     if region_id and region_id != rid:
         raise ValueError("Точка не входит в выбранный регион")
     est = estimate(state, cc, btype, rid)
-    from .basins import SITES, yield_at
+    from .basins import MINERAL_BUILDING_TYPES, MINERAL_RESOURCES, SITES, yield_at
     if btype in SERVICE_KM:
         est.update(service_km=SERVICE_KM[btype], effects=local_effects(btype,cc,lon,lat))
         if "life" in est["effects"]:
             est["effects"]["life"] *= 0.25
-    if btype in SITES:
-        factor, district = yield_at(btype, lon, lat)
+    selected_resource = resource
+    if btype == "mine" and selected_resource is None:
+        selected_resource = "coal"
+    if btype in MINERAL_BUILDING_TYPES and selected_resource is not None:
+        if selected_resource not in MINERAL_RESOURCES:
+            raise ValueError("Для шахты или карьера выберите ископаемое из списка")
+        if selected_resource not in state["countries"][cc].get("resources", {}):
+            raise ValueError("В стране нет учёта этого сырья")
+        factor, district = yield_at(btype, lon, lat, selected_resource)
+        base_output = _resource_base_output(selected_resource)
         est["effects"] = dict(est["effects"])
-        est["effects"].pop("resources",None)
-        est.update(efficiency=factor, district=district, resource=SITES[btype],
-                   output=round(catalog()[btype]["effects"]["resources"][SITES[btype]] * factor,8))
+        est["effects"]["resources"] = {selected_resource: base_output}
+        est.update(
+            name=f"{'Шахта' if btype == 'mine' else 'Карьер'} · {MINERAL_RESOURCES[selected_resource]}",
+            efficiency=factor,
+            district=district,
+            resource=selected_resource,
+            output=round(base_output * factor, 8),
+        )
+    elif btype in SITES:
+        site_resource = SITES[btype]
+        factor, district = yield_at(btype, lon, lat, site_resource)
+        est["effects"] = dict(est["effects"])
+        est["effects"].pop("resources", None)
+        est.update(efficiency=factor, district=district, resource=site_resource,
+                   output=round(_resource_base_output(site_resource) * factor, 8))
     est.update({"region": rid, "region_name": state["regions"][rid]["name"], "lon": lon, "lat": lat})
     return est
 
 
 def start_building(state: dict, cc: str, btype: str, lon: float, lat: float,
-                   region_id: str | None = None, funding: float = 1.0) -> dict:
+                   region_id: str | None = None, funding: float = 1.0,
+                   resource: str | None = None) -> dict:
     if cc != state["player"] and not state.get("rules", {}).get("sandbox"):
         raise ValueError("Строительство доступно только в своей стране")
-    p = preview(state, cc, btype, lon, lat, region_id)
+    p = preview(state, cc, btype, lon, lat, region_id, resource)
     if p.get("efficiency") == 0:
         raise ValueError("Нет подходящей сырьевой зоны. Проверьте карту ресурсов.")
     cs = _get_country(state, cc)
@@ -236,6 +267,7 @@ def start_building(state: dict, cc: str, btype: str, lon: float, lat: float,
         "id": next_id(state, "b"),
         "type": btype,
         "name": est["name"],
+        **({"resource": est["resource"]} if est.get("resource") else {}),
         "country": cc,
         "region": p["region"],
         "lon": lon,
@@ -407,6 +439,10 @@ def _apply_effects(state: dict, b: dict, target_level: int | None = None) -> Non
     cat = catalog()
     item = cat.get(b["type"], {})
     effects = dict(item.get("effects", {}))
+    from .basins import MINERAL_BUILDING_TYPES, MINERAL_RESOURCES
+    resource = b.get("resource")
+    if b["type"] in MINERAL_BUILDING_TYPES and resource in MINERAL_RESOURCES:
+        effects["resources"] = {resource: _resource_base_output(resource)}
     level = max(1, int(b.get("level", 1) or 1))
     if target_level is None:
         target_level = level
@@ -462,7 +498,10 @@ def _apply_effects(state: dict, b: dict, target_level: int | None = None) -> Non
             continue
         delta = float(val) * steps
         from .basins import SITES, yield_at
-        factor = yield_at(b["type"], b["lon"], b["lat"])[0] if b["type"] in SITES else 0.35
+        if b["type"] in MINERAL_BUILDING_TYPES and resource in MINERAL_RESOURCES:
+            factor = yield_at(b["type"], b["lon"], b["lat"], resource)[0]
+        else:
+            factor = yield_at(b["type"], b["lon"], b["lat"])[0] if b["type"] in SITES else 0.35
         actual = round(delta * factor, 8)
         r["production"] = round(float(r.get("production", 0.0)) + actual, 8)
         res_applied = applied.setdefault("resources", {})
@@ -558,7 +597,7 @@ def building_view(state: dict, b: dict) -> dict:
     cat = catalog().get(b["type"], {})
     region = state["regions"].get(b.get("region", ""), {})
     out = dict(b)
-    out["type_name"] = cat.get("name", b.get("name", b["type"]))
+    out["type_name"] = b.get("name") or cat.get("name", b["type"])
     out["region_name"] = region.get("name", "")
     out["category"] = cat.get("category", "")
     out["desc"] = cat.get("desc", "")

@@ -68,6 +68,23 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
     player_units = [u for u in state.get("units", []) if u.get("country") == cc]
     orders = [production.order_view(state, o) for o in state["production"].get("orders", []) if o.get("country") == cc]
     agreements = sorted(state.get("agreements", []), key=lambda a: (a.get("status") != "active", -a.get("signed_day", 0)))[:120]
+    all_events = state.get("events", [])
+    pending_events = [
+        event for event in all_events
+        if event.get("decision_status") == "pending" and event.get("choices")
+    ]
+    pending_event_ids = {event["id"] for event in pending_events}
+    visible_events = pending_events + [
+        event for event in all_events if event.get("id") not in pending_event_ids
+    ][:max(0, 60 - len(pending_events))]
+    all_news = state.get("news", [])
+    pending_news = [
+        item for item in all_news if item.get("event_id") in pending_event_ids
+    ]
+    pending_news_ids = {item.get("id") for item in pending_news}
+    visible_news = pending_news + [
+        item for item in all_news if item.get("id") not in pending_news_ids
+    ][:max(0, 100 - len(pending_news))]
     return {
         "save_id": save_id,
         "meta": meta,
@@ -87,12 +104,14 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
         "buildings": construction.list_buildings(state, cc),
         "production": {**production.catalog_view(state, cc), "orders_all": orders[-80:]},
         "units": player_units,
+        "conflicts": {zone: {k: v for k, v in entry.items() if k != "return_points"}
+                      for zone, entry in state.get("conflicts", {}).items()},
         "chats": diplomacy.list_chats(state, cc),
         "advisor": state.get("advisor", {"messages": []}),
-        "news": state.get("news", [])[:100],
+        "news": visible_news,
         "journal": state.get("journal", [])[:100],
         "agreements": agreements,
-        "events": state.get("events", [])[:60],
+        "events": visible_events,
         "market": state.get("market", {}),
         "modifiers": active_mods,
         "snapshots": snapshots or [],

@@ -4,7 +4,9 @@ The LLM only proposes structured content; all state changes go through engine fu
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import random
 import re
 from typing import Any, AsyncIterator
@@ -13,11 +15,15 @@ from .actions import (clarify_actions, preview_actions, refine_order_rules, rule
                       sanitize_actions, find_region, find_building_type, find_country)
 from .ollama import OllamaClient, OllamaCancelled, OllamaError
 from ..construction import catalog as building_catalog
-from .prompts import (action_messages, advisor_messages, country_snapshot, diplomat_messages,
-                     event_messages, extract_json, memory_messages, refine_messages)
+from .prompts import (action_messages, advisor_messages, country_interests, country_snapshot,
+                     diplomat_messages, advance_event_messages, event_messages,
+                     event_response_messages, extract_json, memory_messages, refine_messages)
 from .. import diplomacy, events as events_mod
+from ..config import MESSAGE_BUDGET_SECONDS, MESSAGE_MODEL_TIMEOUT_SECONDS
 from ..lifecycle import add_journal, add_news
 from ..simulation import _snapshot
+
+_log = logging.getLogger("meridian.ai")
 
 POSITIVE_WORDS = ("предлага", "сотруднич", "договор", "мир", "торгов", "помощ", "инвестиц", "партн", "соглашен", "дружб", "выгод")
 NEGATIVE_WORDS = ("война", "санкц", "агресс", "ультиматум", "угроз", "требуем", "конфликт", "против", "отказ")
@@ -36,55 +42,76 @@ def _clear_pending_proposals(state: dict, chat: dict, responder: str, status: st
 
 
 def fallback_diplomat_reply(state: dict, chat: dict, responder: str) -> dict:
-    """Deterministic diplomatic reply when the model is unavailable. Clearly marked as fallback."""
+    """Fast, deterministic reply that still sounds like the responding country.
+
+    This is the safety net for the 10-second budget: it uses the same national
+    priorities as the model prompt, reacts to the topic and the relation score,
+    and is generated in microseconds.
+    """
     player = state["player"]
     cs = state["countries"][responder]
     pname = state["countries"][player]["name"]
-    rel = float(cs.get("relations", {}).get(player, 50.0))
+    rel = _clamp(float((cs.get("relations") or {}).get(player, 50.0)), 0.0, 100.0)
+    name = str(cs.get("name") or responder)
+    government = str(cs.get("government") or "")
+    leader = str(cs.get("leader") or cs.get("gov_leader") or "")
+    identity = f"{name} (правительство: {government})" if government else name
+    interests = country_interests(state, responder, player)
+
     last = next((m for m in reversed(chat.get("messages", [])) if m.get("role") == "player"), None)
-    text = (last or {}).get("text", "").lower()
+    text = str((last or {}).get("text", "")).lower()
     positives = sum(1 for w in POSITIVE_WORDS if w in text)
     negatives = sum(1 for w in NEGATIVE_WORDS if w in text)
-    prior = [m.get("text","").lower() for m in chat.get("messages",[]) if m.get("role")=="player"][:-1]
-    topic = next((label for part in [text,*reversed(prior[-3:])]
-                  for pattern,label in [(r"нефт","нефти"),(r"газ","газа"),(r"угл","угля"),(r"стали|сталь","стали")]
-                  if re.search(pattern,part)), None)
-    if re.fullmatch(r"\s*(привет(?:ствую)?|здравствуй(?:те)?|добрый (день|вечер)|доброе утро|hello|hi)[ !?.]*",text):
-        reply = "Здравствуйте. Что вы хотите обсудить?" if rel < 60 else "Привет! Рады вас слышать. Что обсудим сегодня?"
-        if topic: reply = f"Здравствуйте! Продолжим разговор о поставках {topic}?"
+    prior = [m.get("text", "").lower() for m in chat.get("messages", []) if m.get("role") == "player"][:-1]
+    topic = next((label for part in [text, *reversed(prior[-3:])]
+                  for pattern, label in [(r"нефт", "нефти"), (r"газ", "газа"), (r"угл", "угля"),
+                                         (r"стали|сталь", "стали")]
+                  if re.search(pattern, part)), None)
+
+    if re.fullmatch(r"\s*(привет(?:ствую)?|здравствуй(?:те)?|добрый (день|вечер)|доброе утро|hello|hi)[ !?.]*", text):
+        if rel < 60:
+            reply = f"Здравствуйте. Говорит {identity}. Что вы хотите обсудить?"
+        else:
+            reply = f"Привет! {name} на связи. Что обсудим сегодня?"
+        if topic:
+            reply += f" Продолжим разговор о поставках {topic}?"
         delta, relation = 0, "приветствие"
-    elif re.search(r"перемири|прекращени.{0,3} огня|мирн.{0,3} переговор",text):
-        reply = "На какой срок предлагаете прекратить огонь и кто будет следить за соблюдением договорённости?"
+    elif re.search(r"перемири|прекращени.{0,3} огня|мирн.{0,3} переговор", text):
+        reply = (f"{name} рассмотрит прекращение огня при взаимных гарантиях. "
+                 "На какой срок вы его предлагаете и кто будет следить за соблюдением договорённости?")
         delta, relation = 0, "переговоры о мире"
-    elif re.search(r"санкци",text):
-        reply = "Какие именно ограничения вы предлагаете пересмотреть и при каких условиях?"
+    elif re.search(r"санкци", text):
+        reply = (f"{name} не применяет ограничения автоматически: для нас важны {interests}. "
+                 "Какие именно меры вы предлагаете пересмотреть и при каких условиях?")
         delta, relation = 0, "санкции"
-    elif topic and (re.search(r"нефт|газ|угл|стал[ьи]|постав|цен|объ[её]м",text) or re.search(r"\d",text)):
-        reply = ("Сначала нужно обсудить гарантии исполнения. " if rel<35 else "") + f"По поставкам {topic} уточните " + ("срок поставки и валюту расчётов." if re.search(r"\d",text) else "объём и предлагаемую цену.")
-        delta, relation = 0, "поставки "+topic
-    elif re.search(r"как дела|как вы|как у вас",text):
-        reply = "Спасибо, рады продолжить разговор. Как обстоят дела у вас?" if rel>=60 else "Мы на связи. Предлагаю перейти к повестке встречи."
+    elif topic and (re.search(r"нефт|газ|угл|стал[ьи]|постав|цен|объ[её]м", text) or re.search(r"\d", text)):
+        detail = "срок поставки и валюту расчётов" if re.search(r"\d", text) else "объём и предлагаемую цену"
+        reply = (f"По поставкам {topic} {name} исходит из приоритета «{interests}». "
+                 f"Уточните {detail}.")
+        delta, relation = 0, "поставки " + topic
+    elif re.search(r"как дела|как вы|как у вас", text):
+        reply = (f"У {name} дела идут своим чередом: в фокусе {interests}. "
+                 "Как обстоят дела у вас?" if rel >= 60 else
+                 f"{identity} на связи. Предлагаю перейти к повестке: {interests}.")
         delta, relation = 0, "диалог"
     elif negatives > positives:
-        reply = (f"В {cs['name']} внимательно изучили ваше обращение, но тон и содержание вызывают вопросы. "
-                 f"Мы готовы продолжать диалог только на условиях взаимного уважения и учёта наших интересов.")
-        delta = -2.0
-        relation = "напряжённость"
+        reply = (f"В {name} внимательно изучили обращение {pname}, но тон вызывает вопросы. "
+                 f"Мы продолжим диалог только с учётом {interests} и взаимного уважения.")
+        delta, relation = -2.0, "напряжённость"
     elif positives > 0:
-        reply = (f"В {cs['name']} с интересом восприняли инициативу {pname}. "
-                 f"Наши ведомства готовы обсудить конкретные параметры сотрудничества и представить встречные предложения.")
-        delta = 1.5
-        relation = "интерес к диалогу"
-    elif "?" in text or "?" in (last or {}).get("text", ""):
-        reply = (f"Отвечая на запрос {pname}: позиция {cs['name']} остаётся последовательной. "
-                 f"Мы открыты к консультациям и будем исходить из своих национальных интересов.")
-        delta = 0.3
-        relation = "консультации"
+        reply = (f"{name} с интересом восприняла инициативу {pname}. "
+                 f"Обсудим конкретные параметры, исходя из приоритета «{interests}»"
+                 + (f" и позиции {leader}." if leader else "."))
+        delta, relation = 1.5, "интерес к диалогу"
+    elif "?" in text or "?" in str((last or {}).get("text", "")):
+        reply = (f"Позиция {name}: мы будем исходить из «{interests}» и текущих отношений с {pname}. "
+                 "Какое конкретное решение вы предлагаете?")
+        delta, relation = 0.3, "консультации"
     else:
-        reply = "Какого конкретного решения вы ждёте от нашей стороны?"
-        delta = 0.0
-        relation = "нейтралитет"
-    memory_note = f"Контакт с {pname}: {relation} (шаблонный ответ, ИИ недоступен)"
+        reply = (f"{identity} ждёт конкретного предложения от {pname}. "
+                 f"Наш приоритет — {interests}. Что именно вы хотите обсудить?")
+        delta, relation = 0.0, "нейтралитет"
+    memory_note = f"Контакт с {pname}: {relation}; приоритет «{interests}» (быстрый ответ без модели)"
     return {
         "reply": reply, "relation_delta": delta, "memory_note": memory_note, "proposal": None,
         "fallback": True, "model": "fallback", "thinking": "",
@@ -93,6 +120,37 @@ def fallback_diplomat_reply(state: dict, chat: dict, responder: str) -> dict:
 
 def build_diplomat_fallback_note(state: dict, responder: str) -> None:
     pass
+
+
+def _salvage_reply_json(raw: str) -> dict | None:
+    """Recover a complete reply from JSON cut off by the token limit.
+
+    A truncated object is still useful: the ``reply`` field usually arrives
+    first and is fully formed.  Dropping it would force a template answer even
+    though the model did produce a valid, country-specific message.
+    """
+    if not raw or not raw.lstrip().startswith("{"):
+        return None
+    m = re.search(r'"reply"\s*:\s*"((?:\\.|[^"\\])*)"', raw)
+    if not m:
+        return None
+    try:
+        text = json.loads('"' + m.group(1) + '"')
+    except Exception:
+        return None
+    if not text or not text.strip():
+        return None
+    out: dict = {"reply": text[:3000], "relation_delta": 0, "proposal": None}
+    m_rel = re.search(r'"relation_delta"\s*:\s*(-?\d+)', raw)
+    if m_rel:
+        out["relation_delta"] = int(m_rel.group(1))
+    m_note = re.search(r'"memory_note"\s*:\s*"((?:\\.|[^"\\])*)"', raw)
+    if m_note:
+        try:
+            out["memory_note"] = json.loads('"' + m_note.group(1) + '"')[:300]
+        except Exception:
+            pass
+    return out
 
 
 def apply_diplomat_result(state: dict, chat: dict, responder: str, parsed: dict | None, raw_text: str = "",
@@ -171,55 +229,77 @@ async def diplomat_reply(ai: OllamaClient, state: dict, chat_id: str, responder:
     ai_error = None
     label = f"Дипломатия: {state['countries'][responder]['name']}"
 
-    if use_ai and not stream:
-        try:
-            res = await ai.chat(messages, model=chosen_model, priority=priority,
-                                request_id=request_id, label=label,
-                                options={"num_predict": min(int(settings.get("num_predict", 512)), 700)})
-            raw = res.get("content", "")
-            thinking = res.get("thinking", "")
-        except OllamaCancelled:
-            yield {"type": "cancelled", "error": "Генерация отменена"}
-            return
-        except OllamaError as e:
-            ai_error = str(e)
-            used_fallback = True
-        except Exception as e:  # never let AI errors break the game
-            ai_error = str(e)
-            used_fallback = True
-    elif use_ai and stream:
-        cancelled = False
-        try:
-            async for ev in ai.stream(messages, model=chosen_model, priority=priority,
-                                      request_id=request_id, label=label,
-                                      options={"num_predict": min(int(settings.get("num_predict", 512)), 700)}):
-                if ev["type"] == "token":
-                    raw += ev.get("content", "")
-                    yield {"type": "progress", "chars": len(raw)}
-                elif ev["type"] == "thinking":
-                    thinking += ev.get("content", "")
-                elif ev["type"] == "cancelled":
-                    cancelled = True
-                    break
-                elif ev["type"] == "error":
-                    ai_error = ev.get("error")
+    # A single deadline covers endpoint discovery, queue wait and generation.
+    # Whatever happens, the player sees a complete reply in under 10 seconds.
+    cancelled = False
+    quick_options = {
+        "num_ctx": 2048,
+        "num_predict": max(200, min(int(settings.get("num_predict", 512)), 260)),
+    }
+    try:
+        async with asyncio.timeout(MESSAGE_BUDGET_SECONDS):
+            if use_ai and not stream:
+                try:
+                    res = await ai.chat(
+                        messages, model=chosen_model, priority=priority,
+                        request_id=request_id, label=label, options=quick_options,
+                        think=False, timeout=MESSAGE_MODEL_TIMEOUT_SECONDS, retries=0,
+                    )
+                    raw = res.get("content", "")
+                    thinking = res.get("thinking", "")
+                except OllamaCancelled:
+                    yield {"type": "cancelled", "error": "Генерация отменена"}
+                    return
+                except OllamaError as e:
+                    ai_error = str(e)
                     used_fallback = True
-                    break
-                elif ev["type"] == "done":
-                    break
-        except OllamaCancelled:
-            cancelled = True
-        except Exception as e:
-            ai_error = str(e)
-            used_fallback = True
-        if cancelled:
-            yield {"type": "cancelled", "error": "Генерация отменена"}
-            return
-    else:
+                except Exception as e:  # never let AI errors break the game
+                    ai_error = str(e)
+                    used_fallback = True
+            elif use_ai and stream:
+                try:
+                    async for ev in ai.stream(
+                        messages, model=chosen_model, priority=priority,
+                        request_id=request_id, label=label, options=quick_options,
+                        think=False, timeout=MESSAGE_MODEL_TIMEOUT_SECONDS, retries=0,
+                    ):
+                        if ev["type"] == "token":
+                            raw += ev.get("content", "")
+                            yield {"type": "progress", "chars": len(raw)}
+                        elif ev["type"] == "thinking":
+                            thinking += ev.get("content", "")
+                        elif ev["type"] == "cancelled":
+                            cancelled = True
+                            break
+                        elif ev["type"] == "error":
+                            ai_error = ev.get("error")
+                            used_fallback = True
+                            break
+                        elif ev["type"] == "done":
+                            break
+                except OllamaCancelled:
+                    cancelled = True
+                except Exception as e:
+                    ai_error = str(e)
+                    used_fallback = True
+            else:
+                used_fallback = True
+                ai_error = "ИИ отключён в настройках"
+    except TimeoutError:
+        # Discard a half-generated JSON reply: the deterministic fallback is
+        # both faster and guaranteed to be well-formed.
+        raw, thinking = "", ""
         used_fallback = True
-        ai_error = "ИИ отключён в настройках"
+        ai_error = f"Модель не ответила за {MESSAGE_BUDGET_SECONDS:g} с"
+    if cancelled:
+        yield {"type": "cancelled", "error": "Генерация отменена"}
+        return
 
     parsed = extract_json(raw) if raw else None
+    if not isinstance(parsed, dict) or not parsed.get("reply"):
+        salvaged = _salvage_reply_json(raw)
+        if salvaged:
+            parsed = salvaged
     if not isinstance(parsed, dict) or not parsed.get("reply"):
         if raw and not isinstance(parsed, dict):
             # Model returned plain text instead of JSON: salvage it as the reply.
@@ -240,6 +320,8 @@ async def diplomat_reply(ai: OllamaClient, state: dict, chat_id: str, responder:
     )
     if ai_error:
         final["meta"]["ai_error"] = ai_error[:300]
+    if ai_error and "не ответила" in ai_error:
+        final["meta"]["timeout"] = True
     if stream:
         # Emit the clean reply text in chunks so the client still gets a streaming feel.
         reply_text = final.get("text", "")
@@ -270,36 +352,52 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
     text = ""
     meta: dict[str, Any] = {"model": chosen_model, "fallback": False}
     cancelled = False
-    if settings.get("ai_enabled", True):
-        try:
-            if stream:
-                async for ev in ai.stream(messages, model=chosen_model, priority=1,
-                                          request_id=request_id, label="Советник",
-                                          options={"num_predict": int(settings.get("num_predict", 512))}):
-                    if ev["type"] == "token":
-                        text += ev.get("content", "")
-                        yield {"type": "token", "content": ev.get("content", "")}
-                    elif ev["type"] == "cancelled":
-                        cancelled = True
-                        break
-                    elif ev["type"] == "error":
-                        meta["ai_error"] = ev.get("error")
-                    elif ev["type"] == "done":
-                        meta["eval_count"] = ev.get("eval_count")
-                        break
+    timed_out = False
+    quick_options = {
+        "num_ctx": 2048,
+        "num_predict": max(200, min(int(settings.get("num_predict", 512)), 260)),
+    }
+    try:
+        async with asyncio.timeout(MESSAGE_BUDGET_SECONDS):
+            if settings.get("ai_enabled", True):
+                try:
+                    if stream:
+                        async for ev in ai.stream(
+                            messages, model=chosen_model, priority=1,
+                            request_id=request_id, label="Советник", options=quick_options,
+                            think=False, timeout=MESSAGE_MODEL_TIMEOUT_SECONDS, retries=0,
+                        ):
+                            if ev["type"] == "token":
+                                text += ev.get("content", "")
+                                yield {"type": "token", "content": ev.get("content", "")}
+                            elif ev["type"] == "cancelled":
+                                cancelled = True
+                                break
+                            elif ev["type"] == "error":
+                                meta["ai_error"] = ev.get("error")
+                            elif ev["type"] == "done":
+                                meta["eval_count"] = ev.get("eval_count")
+                                break
+                    else:
+                        res = await ai.chat(
+                            messages, model=chosen_model, priority=1,
+                            request_id=request_id, label="Советник", options=quick_options,
+                            think=False, timeout=MESSAGE_MODEL_TIMEOUT_SECONDS, retries=0,
+                        )
+                        text = res.get("content", "")
+                        meta["eval_count"] = res.get("eval_count")
+                except OllamaCancelled:
+                    cancelled = True
+                except OllamaError as e:
+                    meta["ai_error"] = str(e)
+                except Exception as e:
+                    meta["ai_error"] = str(e)
             else:
-                res = await ai.chat(messages, model=chosen_model, priority=1,
-                                    request_id=request_id, label="Советник")
-                text = res.get("content", "")
-                meta["eval_count"] = res.get("eval_count")
-        except OllamaCancelled:
-            cancelled = True
-        except OllamaError as e:
-            meta["ai_error"] = str(e)
-        except Exception as e:
-            meta["ai_error"] = str(e)
-    else:
-        meta["ai_error"] = "ИИ отключён в настройках"
+                meta["ai_error"] = "ИИ отключён в настройках"
+    except TimeoutError:
+        timed_out = True
+        text = ""
+        meta["ai_error"] = f"Модель не ответила за {MESSAGE_BUDGET_SECONDS:g} с"
     if cancelled:
         meta["cancelled"] = True
         adv["messages"].append({"role": "assistant", "text": "Генерация отменена.",
@@ -308,6 +406,8 @@ async def advisor_reply(ai: OllamaClient, state: dict, question: str, stream: bo
             adv["messages"] = adv["messages"][-120:]
         yield {"type": "cancelled", "error": "Генерация отменена"}
         return
+    if timed_out:
+        meta["timeout"] = True
     text = re.sub(r"", "", text, flags=re.S | re.I).strip()
     if not text:
         meta["fallback"] = True
@@ -364,6 +464,7 @@ def advisor_fallback(state: dict, question: str) -> str:
             f"Сейчас {state.get('date')}. {cs['name']}: ВВП {cs['gdp']:.0f} {sym} млрд, "
             f"стабильность {cs['stability']:.0f}%, поддержка правительства {cs['gov_support']:.0f}%, "
             f"инфляция {cs['inflation']:.1f}%, безработица {cs['unemployment']:.1f}%. "
+            f"Ваши национальные приоритеты: {country_interests(state, state['player'])}. "
             "Следите за балансом бюджета и общественным настроением; свободные приказы можно отдавать кнопкой «⚡ Действия»."
         )
     return "\n".join(lines)
@@ -527,3 +628,69 @@ async def generate_ai_event(ai: OllamaClient, state: dict, cc: str | None = None
     if ev:
         add_journal(state, f"ИИ-мастер: {ev['title']}", kind="event")
     return ev
+
+
+async def generate_advance_events(ai: OllamaClient, state: dict, days: int,
+                                  request_id: str | None = None) -> tuple[list[dict], dict]:
+    """Generate one bounded batch per time advance, with curated fallback on model failure."""
+    count = events_mod.advance_event_count(state, days)
+    settings = ai.settings()
+
+    def fallback(warning: str | None = None) -> tuple[list[dict], dict]:
+        items = events_mod.fallback_advance_events(state, days, count)
+        return items, {
+            "source": "curated",
+            "count": len(items),
+            "target": count,
+            "accepted_by_model": 0,
+            "rejected": 0,
+            "minimum_realism_score": events_mod.MIN_REALISM_SCORE,
+            "warning": warning,
+        }
+
+    if not settings.get("ai_enabled", True):
+        return fallback("ИИ отключён; использованы контекстные события движка.")
+    try:
+        result = await ai.chat(
+            advance_event_messages(state, days, 3 if days <= 7 else count),
+            model=ai.role_model("events"),
+            priority=4,
+            request_id=request_id,
+            label=f"Новости хода · {count} событий",
+            options={"temperature": 0.78, "num_predict": 1000 if days <= 7 else 1800},
+            think=False,
+        )
+    except OllamaCancelled:
+        return fallback("Генерация ИИ отменена; использованы контекстные события движка.")
+    except OllamaError as exc:
+        return fallback(f"ИИ недоступен ({str(exc)[:160]}); использованы контекстные события движка.")
+    except Exception as exc:
+        _log.exception("Не удалось сгенерировать события хода")
+        return fallback(f"Ошибка генерации ИИ ({str(exc)[:120]}); использованы контекстные события движка.")
+
+    parsed = extract_json(result.get("content", ""))
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("events"), list):
+        return fallback("Модель вернула неполный формат; использованы контекстные события движка.")
+    items, stats = events_mod.prepare_advance_batch(state, parsed, days, count)
+    stats["count"] = len(items)
+    stats["warning"] = None
+    return items, stats
+
+
+async def evaluate_custom_event_response(ai: OllamaClient, state: dict, event: dict,
+                                         response: str, request_id: str | None = None) -> dict:
+    if not ai.settings().get("ai_enabled", True):
+        raise OllamaError("Для оценки собственного варианта включите Ollama в настройках ИИ")
+    result = await ai.chat(
+        event_response_messages(state, event, response),
+        model=ai.role_model("events"),
+        priority=2,
+        request_id=request_id,
+        label=f"Оценка решения · {event.get('title', 'событие')}",
+        options={"temperature": 0.2, "num_predict": 300},
+        think=False,
+    )
+    parsed = extract_json(result.get("content", ""))
+    if not isinstance(parsed, dict) or "assessment_score" not in parsed:
+        raise OllamaError("Модель не смогла оценить собственный вариант решения")
+    return parsed

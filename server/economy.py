@@ -7,6 +7,7 @@ from typing import Any
 
 from .config import DIFFICULTY
 from .lifecycle import add_news, date_str, next_id
+from . import politics
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:
@@ -131,7 +132,7 @@ def add_modifier(state: dict, cc: str, field: str, delta: float, days: int, sour
 
 
 def spending_total(cs: dict) -> float:
-    return sum(float(v) for v in cs.get("spending", {}).values())
+    return sum(float(v) for v in cs.get("spending", {}).values()) + politics.modifiers(cs)["spending"]
 
 
 def daily_budget(state: dict, cs: dict) -> dict:
@@ -166,6 +167,7 @@ def player_step(state: dict) -> dict:
     """Advance the player's country by one day."""
     cc = state["player"]
     cs = state["countries"][cc]
+    political = politics.modifiers(cs)
     diff = DIFFICULTY.get(state.get("difficulty", "normal"), DIFFICULTY["normal"])
     rules = state.get("rules", {})
     realism = _clamp(float(rules.get("economy_realism", 0.7)), 0.0, 1.0)
@@ -188,6 +190,7 @@ def player_step(state: dict) -> dict:
     base_growth -= (tax - 40) * 0.035 + max(0.0, deficit_ratio) * 4.0
     base_growth += float(spending.get("science", 0)) * 0.12 + float(spending.get("infra", 0)) * 0.08
     base_growth -= float(spending.get("def", 0)) * 0.02
+    base_growth += political["growth"]
     base_growth += float(cs.get("building_growth", 0.0))
     base_growth += _mods(state, cc, "growth") + cs.get("growth_shock", 0.0) * 0.5
     try:
@@ -257,17 +260,20 @@ def player_step(state: dict) -> dict:
     # Stability and government support.
     support_target = 42.0 + (cs["life"] - 74.0) * 1.1 - (cs["unemployment"] - 6.0) * 1.2 - (cs["inflation"] - 3.0) * 0.35 - max(0.0, deficit_ratio) * 120.0
     support_target += _mods(state, cc, "support") + _mods(state, cc, "stability") * 0.6
+    support_target += political["support"]
     cs["gov_support"] += (support_target - cs["gov_support"]) * (1.0 / 240.0)
     cs["gov_support"] = _clamp(cs["gov_support"], 3.0, 97.0)
 
     stability_target = 62.0 + (cs["life"] - 74.0) * 0.9 + (cs["gov_support"] - 45.0) * 0.45
     stability_target -= max(0.0, cs["unemployment"] - 8.0) * 1.2 + max(0.0, cs["inflation"] - 6.0) * 0.5
     stability_target += _mods(state, cc, "stability") + diff["stability"] * 0.5
+    stability_target += political["stability"]
     cs["stability"] += (stability_target - cs["stability"]) * (1.0 / 300.0)
     cs["stability"] = _clamp(cs["stability"], 5.0, 98.0)
 
     # Popularity of parties drifts with government support.
     _sync_parties(cs)
+    politics.advance(cs)
 
     # Credit rating.
     if cs["debt_pct"] < 45 and cs["growth"] > 1:
@@ -420,6 +426,7 @@ def world_step_monthly(state: dict) -> None:
     for cc, cs in state["countries"].items():
         if cc == state["player"]:
             continue
+        political = politics.modifiers(cs)
         # GDP growth with mean reversion and occasional shocks.
         potential = cs.get("potential_growth", 1.8) + (0.5 if cs["gdp_usd"] < 200 else 0.0) - (0.5 if cs["gdp_usd"] > 4000 else 0.0)
         shock = rng.gauss(0, 0.45) + _mods(state, cc, "growth")
@@ -434,7 +441,7 @@ def world_step_monthly(state: dict) -> None:
                 add_news(state, f"Финансовые рынки обеспокоены ситуацией в {cs['name']}",
                          "Инвесторы пересматривают риски в преддверии публикации экономической статистики.",
                          "Экономика", 3, cc)
-        growth = _clamp(potential * 0.4 + cs.get("growth", 1.8) * 0.6 + shock, -10.0, 10.0)
+        growth = _clamp(potential * 0.4 + cs.get("growth", 1.8) * 0.6 + shock + political["growth"], -10.0, 10.0)
         cs["growth"] = round(growth, 2)
         cs["gdp"] *= 1.0 + growth / 100.0 / 12.0
         cs["gdp_local"] = cs["gdp"]
@@ -465,12 +472,13 @@ def world_step_monthly(state: dict) -> None:
         cs["inflation"] = _clamp(cs["inflation"] + (infl_target - cs["inflation"]) * 0.08 + rng.gauss(0, 0.05), -2.0, 300.0)
         life_target = _clamp(64.0 + math.log10(max(500.0, cs["gdp_per_capita"] * float(cs["spending"].get("health", 5.0)) / 100.0)) * 5.6, 45.0, 88.0)
         cs["life"] = _clamp(cs["life"] + (life_target - cs["life"]) * 0.02 + _mods(state, cc, "life") * 0.02, 35.0, 90.0)
-        stability_target = _clamp(66.0 + (cs["life"] - 72.0) * 0.8 - max(0.0, cs["unemployment"] - 8.0) * 1.1 - max(0.0, cs["inflation"] - 6.0) * 0.25 + _mods(state, cc, "stability"), 5.0, 97.0)
+        stability_target = _clamp(66.0 + (cs["life"] - 72.0) * 0.8 - max(0.0, cs["unemployment"] - 8.0) * 1.1 - max(0.0, cs["inflation"] - 6.0) * 0.25 + _mods(state, cc, "stability") + political["stability"], 5.0, 97.0)
         cs["stability"] = _clamp(cs["stability"] + (stability_target - cs["stability"]) * 0.08 + rng.gauss(0, 0.4), 4.0, 98.0)
         cs["gov_support"] = _clamp(
-            cs["gov_support"] + rng.gauss(0, 0.35) + (cs["stability"] - 60.0) * 0.01 + _mods(state, cc, "support") * 0.05,
+            cs["gov_support"] + rng.gauss(0, 0.35) + (cs["stability"] - 60.0) * 0.01 + _mods(state, cc, "support") * 0.05 + political["support"],
             3.0, 97.0)
         _sync_parties(cs)
+        politics.advance(cs, 30)
 
         # Resources update monthly (aggregate) using the same flow rules as the player.
         _country_resources_step(state, cs, days=30)
@@ -504,6 +512,7 @@ def _hold_election(state: dict, cc: str, rng: random.Random) -> None:
         p["support"] = round(s / total * 100.0, 1)
     old = cs.get("government")
     cs["government"] = winner["name"]
+    politics.form_cabinet(cs, winner["name"])
     cs["gov_support"] = round(winner["support"], 1)
     if winner["name"] != old:
         add_news(state, f"В {cs['name']} сформировано новое правительство",
@@ -519,9 +528,12 @@ def _player_election(state: dict, cs: dict) -> None:
     # The player continues to govern the cabinet; voters may change the leading party.
     gov = next((p for p in parties if p["name"] == cs.get("government")), parties[0])
     incumbent_bonus = 5.0 if cs["stability"] > 60 and cs["gov_support"] > 40 else -5.0
+    campaign = cs.pop("campaign", None) or {}
     scored = []
     for p in parties:
         base = float(p["support"]) + (incumbent_bonus if p is gov else 0.0) + rng.gauss(0, 2.5)
+        if p["name"] == campaign.get("party"):
+            base += 8.0
         scored.append((max(1.0, base), p))
     scored.sort(key=lambda x: -x[0])
     winner = scored[0][1]
@@ -529,7 +541,10 @@ def _player_election(state: dict, cs: dict) -> None:
     for s, p in scored:
         p["support"] = round(s / total * 100.0, 1)
     old = cs["government"]
+    if old != winner["name"]:
+        politics.election_flag(cs, winner)
     cs["government"] = winner["name"]
+    politics.form_cabinet(cs, winner["name"])
     cs["gov_support"] = round(winner["support"], 1)
     if winner["name"] != old:
         add_news(state, f"Выборы в {cs['name']}: победа «{winner['name']}»",

@@ -1,7 +1,79 @@
 import json
+import hashlib
+import re
+from functools import lru_cache
 from pathlib import Path
 
+
+def row_fields(row):
+    """Return a consistent view of legacy tuple rows and metadata-rich rows."""
+    if isinstance(row, dict):
+        return {
+            "name": row.get("name", ""),
+            "photo": row.get("photo"),
+            "ident": row.get("id") or row.get("ident") or "",
+            "requires": row.get("requires"),
+            "metadata": row.get("metadata") or {},
+        }
+    if not isinstance(row, (list, tuple)) or len(row) < 3:
+        return {"name": "", "photo": None, "ident": "", "requires": None, "metadata": {}}
+    return {
+        "name": row[0],
+        "photo": row[1],
+        "ident": row[2],
+        "requires": row[3] if len(row) > 3 else None,
+        "metadata": row[4] if len(row) > 4 and isinstance(row[4], dict) else {},
+    }
+
+
 DATA = json.loads(Path(__file__).with_name("data").joinpath("fleet.json").read_text("utf8"))
+_MODERN_PATH = Path(__file__).with_name("data").joinpath("military_systems.json")
+if _MODERN_PATH.exists():
+    for country, categories in json.loads(_MODERN_PATH.read_text("utf8")).items():
+        target = DATA.setdefault(country, {})
+        for category, models in categories.items():
+            target.setdefault(category, []).extend(models)
+
+_ADDITIONS_PATH = Path(__file__).with_name("data").joinpath("equipment_additions.json")
+if _ADDITIONS_PATH.exists():
+    additions = json.loads(_ADDITIONS_PATH.read_text("utf8"))
+    for country, categories in additions.items():
+        target = DATA.setdefault(country, {})
+        for category, models in categories.items():
+            rows = target.setdefault(category, [])
+            by_name = {str(row[0] if isinstance(row, (list, tuple)) else row.get("name")): row for row in rows}
+            used_ids = {str(row_fields(row)["ident"]) for row in rows if row_fields(row)["ident"]}
+            for name, photo, year, family, role, description in models:
+                slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+                if not slug:
+                    slug = hashlib.sha1(name.encode("utf-8")).hexdigest()[:10]
+                ident = f"fleet_{country}_{category}_{slug}"
+                if not name.isascii() or ident in used_ids:
+                    suffix = hashlib.sha1(name.encode("utf-8")).hexdigest()[:8]
+                    ident = f"{ident}_{suffix}"
+                metadata = {
+                    "year": int(year),
+                    "family": family,
+                    "role": role,
+                    "description": description,
+                    "source": "https://wiki.warthunder.ru/",
+                }
+                existing = by_name.get(name)
+                if existing is not None:
+                    if isinstance(existing, list):
+                        while len(existing) < 5:
+                            existing.append(None)
+                        existing[4] = metadata
+                    continue
+                row = [name, photo, ident, None, metadata]
+                rows.append(row)
+                by_name[name] = row
+                used_ids.add(ident)
+@lru_cache(maxsize=1)
+def _model_photos(modified):
+    path = Path(__file__).with_name("data").joinpath("model_photos.json")
+    return json.loads(path.read_text("utf8"))
+
 
 
 CATALOG_PHOTOS = json.loads(Path(__file__).with_name("data").joinpath("catalog_photos.json").read_text("utf8"))
@@ -14,8 +86,23 @@ def catalog_photo(kind, name, fallback):
 def options(state, cc, kind):
     from .technology import owned_ids
     have = owned_ids(state, cc)
-    return [dict(name=name, pace=pace(kind,name), photo=catalog_photo(kind, name, key), family_photo=key, requires=req, unlocked=not req or req in have)
-            for name, key, req in DATA.get(cc, {}).get(kind, [])]
+    photo_path = Path(__file__).with_name("data").joinpath("model_photos.json")
+    photographs = _model_photos(photo_path.stat().st_mtime_ns) if photo_path.exists() else {}
+    out = []
+    for row in DATA.get(cc, {}).get(kind, []):
+        fields = row_fields(row)
+        ident = fields["ident"]
+        required_ids = [ident] if ident else []
+        out.append(dict(
+            name=fields["name"],
+            pace=pace(kind, fields["name"]),
+            photo=catalog_photo(kind, fields["name"], photographs.get(fields["name"], {}).get("photo") or fields["photo"]),
+            family_photo=fields["photo"],
+            requires=ident or None,
+            unlocked=all(req in have for req in required_ids),
+            **fields["metadata"],
+        ))
+    return out
 
 # Representative offshore assembly points, not real ship positions.
 PORTS = {"RU":(132.0,42.8),"US":(-75.7,36.9),"CN":(122.6,30.8),"DE":(10.3,54.6),

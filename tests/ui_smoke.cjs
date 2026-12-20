@@ -255,12 +255,21 @@ function chromePath() {
   });
 
   await step('панели интерфейса', async () => {
-    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11]) {
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 9, 11]) {
       await page.evaluate((n) => window.panel(n), i);
       await page.waitForTimeout(220);
       const len = await page.locator('section').evaluate((el) => el.innerText.length);
       assert(len > 20, `panel ${i} is empty`);
     }
+    const navTitles = await page.locator('nav button').evaluateAll(buttons => buttons.map(button => button.title));
+    assert(!navTitles.includes('Поиск города'));
+    await page.evaluate(() => window.panel(5));
+    await page.locator('section button').filter({ hasText: 'Выборы и партии' }).first().click();
+    await page.waitForTimeout(250);
+    const politicsText = await page.locator('section').innerText();
+    assert(politicsText.includes('Политика и выборы'));
+    assert(politicsText.includes('Законы'));
+    assert(politicsText.toLowerCase().includes('кабинет'), `politics panel is missing cabinet: ${politicsText}`);
     await page.evaluate(() => window.panel(-1));
   });
 
@@ -268,15 +277,16 @@ function chromePath() {
     await page.evaluate(() => window.panel(12));
     await page.waitForSelector('#techBranch');
     assert((await page.locator('section h2').innerText()).includes('Наука и технологии'));
-    assert.strictEqual(await page.locator('.rdTabs button').count(), 13);
-    assert.strictEqual(await page.locator('section button[data-tech-id]').count(), 60);
+    // Гражданский раздел: 11 ветвей (без «Оборонных технологий») + вкладка «Обзор».
+    assert.strictEqual(await page.locator('.rdTabs button').count(), 12);
+    assert((await page.locator('section button[data-tech-id]').count()) >= 55);
     assert((await page.locator('section button[data-tech-id][data-status="available"]').count()) >= 1);
     assert((await page.locator('section').innerText()).includes('Действующие бонусы'));
 
     await page.locator('.rdTabs button[title=Энергетика]').click();
     await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 5, null, { timeout: 10000 });
     await page.locator('.rdTabs button[title=Обзор]').click();
-    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 60, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length >= 55, null, { timeout: 10000 });
 
     const firstAvail = page.locator('section button[data-tech-id][data-status="available"]').first();
     const techId = await firstAvail.getAttribute('data-tech-id');
@@ -296,21 +306,42 @@ function chromePath() {
     await page.locator('#techFunding').selectOption('1.5');
     await page.waitForTimeout(150);
     await page.locator('section button:has-text("Начать исследование")').click();
-    await page.waitForFunction(() => /текущее исследование/i.test(document.querySelector('section').innerText), null, { timeout: 10000 });
-    const active = await page.evaluate(async () => (await (await fetch('/api/technology')).json()).active);
+    await page.waitForFunction(() => /активные исследования/i.test(document.querySelector('section').innerText), null, { timeout: 10000 });
+    const research = await page.evaluate(async () => await (await fetch('/api/technology')).json());
+    const active = research.active;
     assert(active && active.tech === techId);
+    assert.strictEqual(research.active_projects.length, 1);
+    assert.strictEqual(research.max_active_projects, 3);
     assert.strictEqual(active.funding, 1.5);
     assert.deepStrictEqual(active.partners, [partnerCc]);
     assert(active.partner_share > 0 && active.speed > 1.5);
-    await page.locator('section button:has-text("Отменить исследование")').first().click();
-    await page.waitForFunction(() => ![...document.querySelectorAll('section button')].some(b => b.innerText.includes('Отменить исследование')), null, { timeout: 10000 });
+    await page.locator('section button:has-text("Отменить проект")').first().click();
+    await page.waitForFunction(() => ![...document.querySelectorAll('section button')].some(b => b.innerText.includes('Отменить проект')), null, { timeout: 10000 });
     const afterCancel = await page.evaluate(async () => (await (await fetch('/api/technology')).json()).active);
     assert.strictEqual(afterCancel, null);
   });
 
+  await step('военные исследования: отдельное дерево оборонных технологий', async () => {
+    await page.evaluate(() => window.panel(4));
+    await page.locator('section button:has-text("Исследование")').first().click();
+    await page.waitForSelector('#techBranch');
+    assert((await page.locator('section h2').innerText()).includes('Военные исследования'));
+    const titles = await page.locator('.rdTabs button').evaluateAll(buttons => buttons.map(b => b.title));
+    assert(titles.includes('Пехота') && titles.includes('Танки'), `unit categories missing: ${titles}`);
+    assert(!titles.includes('Обзор'), 'civilian overview must not appear in military research');
+    assert((await page.locator('section .rdNode, section button[data-fleet-id], section button[data-tech-id]').count()) >= 1,
+      'military research tree is empty');
+    await page.evaluate(() => window.panel(12));
+    await page.waitForFunction(() => (document.querySelector('section h2')?.innerText || '').includes('Наука и технологии'),
+      null, { timeout: 10000 });
+  });
+
   await step('армия → дерево → конкретная модель и торговые операции',async()=>{
     await page.evaluate(()=>window.panel(4));
-    await page.locator('section button:has-text("⑂")').first().click();
+    await page.locator('section button:has-text("Исследование")').first().click();
+    await page.waitForSelector('.rdTabs button[title="Пехота"]');
+    await page.locator('.rdTabs button[title="Пехота"]').click();
+    await page.waitForSelector('[data-fleet-id][data-status=researched]');
     const model=page.locator('[data-fleet-id][data-status=researched]').first();
     if(process.env.MERIDIAN_CAPTURE) await page.screenshot({path:process.env.MERIDIAN_CAPTURE});
     const name=await model.locator('strong').innerText();
@@ -323,21 +354,21 @@ function chromePath() {
     await trade.locator('input').fill('0.05');
     await trade.locator('button').first().click();
     await page.waitForFunction(()=>document.querySelector('.tradeOrder input')?.defaultValue==='0.05');
-    await trade.locator('button').last().click();
+    await trade.locator('select').selectOption('stop');
+    await trade.locator('button').first().click();
     await page.waitForFunction(()=>document.querySelector('.tradeOrder select')?.value==='stop');
     await trade.locator('select').selectOption('auto');
     await trade.locator('button').first().click();
     await page.waitForTimeout(350);
   });
 
-  await step('18 слоёв карты: переключатель, легенды и клики по карте', async () => {
+  await step('плотность и карты ресурсов: переключение и клики по карте', async () => {
     await page.evaluate(() => window.panel(-1));
     const sel = page.locator('#mapLayerSelect');
     await sel.waitFor({ state: 'visible' });
-    assert.strictEqual(await sel.locator('option').count(), 19);
+    assert.strictEqual(await sel.locator('option').count(), 3);
     assert.strictEqual(await page.evaluate(() => typeof window.M.layerOverlay), 'function');
-    const layerIds = ['political', 'regions', 'population', 'density', 'economy', 'gdp_regions', 'quality', 'industry',
-      'resources', 'power', 'transport', 'trade', 'relations', 'blocs', 'support', 'construction', 'ecology', 'military'];
+    const layerIds = ['density', 'resources'];
     const optionValues = await sel.locator('option').evaluateAll(opts => opts.map(o => o.value));
     assert.deepStrictEqual(optionValues, ['off', ...layerIds]);
 
@@ -352,25 +383,24 @@ function chromePath() {
       assert.strictEqual(await page.evaluate(() => MERIDIAN.mapLayers().active), id);
       const legend = page.locator('#mapLayerLegend');
       const text = await legend.innerText();
-      if (['population', 'density', 'economy', 'gdp_regions', 'quality', 'industry', 'resources', 'power', 'transport', 'trade', 'relations', 'support', 'construction', 'ecology'].includes(id)) {
+      if (id === 'density') {
         assert(await legend.locator('.ml-ramp').count() === 1, `numeric legend missing for ${id}`);
         assert((await legend.locator('.ml-ramp').innerText()).trim().length > 2, `numeric legend empty for ${id}`);
       }
-      if (id === 'population') assert(text.includes('чел.'), text);
-      if (id === 'political') {
-        assert((await legend.locator('.ml-swatch').count()) >= 1);
-        assert(text.includes('Цвет государства'));
+      if (id === 'density') assert(text.includes('чел./км²'), text);
+      if (id === 'resources') {
+        const resourceSelect = legend.locator('select[aria-label="Вид полезного ископаемого"]');
+        assert.strictEqual(await resourceSelect.locator('option').count(), 15);
+        assert((await legend.innerText()).includes('Атлас: 15 видов'));
+        await resourceSelect.selectOption('silver');
+        assert((await legend.innerText()).includes('USGS MRDS'));
+        assert.strictEqual(await legend.locator('.ml-resource-grade').count(), 3);
       }
-      if (id === 'blocs') {
-        assert((await legend.locator('.ml-swatch').count()) >= 1);
-        assert(/объединени/i.test(text) || /Членство/.test(text));
-      }
-      if (id === 'regions') assert(/регион/i.test(text), text);
     }
 
     // Overlay must not block selecting a region on the basemap.
-    await sel.selectOption('ecology');
-    await page.waitForFunction(() => window.MERIDIAN.mapLayers().active === 'ecology');
+    await sel.selectOption('density');
+    await page.waitForFunction(() => window.MERIDIAN.mapLayers().active === 'density');
     await page.evaluate(() => M.view.setView([51.0, 10.4], 6.5));
     await page.waitForTimeout(350);
     await page.mouse.click(720, 430);

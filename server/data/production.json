@@ -4,6 +4,10 @@
   "Танки": "tank",
   "Бронемашины": "apc",
   "Артиллерия и ПВО": "artillery",
+  "Беспилотники": "drone",
+  "ПВО": "air_defense",
+  "Мобильные ракетные комплексы": "launcher",
+  "Шахтные пусковые комплексы": "missile_silo",
   "Самолёты": "aircraft",
   "Вертолёты": "helicopter",
   "Ракеты": "missile",
@@ -73,6 +77,70 @@
    "days": 100,
    "units": 4,
    "stock": "missile"
+  },
+  "drone": {
+   "name": "Партия беспилотных систем",
+   "cost": 0.16,
+   "steel": 0.15,
+   "materials": {
+     "aluminum": 0.05,
+     "electronics": 0.12,
+     "semiconductors": 0.015
+   },
+   "manpower": 8,
+   "days": 45,
+   "units": 1,
+   "stock": "drone",
+   "requires": ["defense_3"],
+   "desc": "Разведывательные БПЛА, барражирующие боеприпасы и тактические FPV-системы."
+  },
+  "air_defense": {
+   "name": "Комплекс ПВО",
+   "cost": 0.8,
+   "steel": 2,
+   "materials": {
+     "aluminum": 0.35,
+     "copper": 0.08,
+     "electronics": 0.2,
+     "semiconductors": 0.03
+   },
+   "manpower": 24,
+   "days": 420,
+   "units": 1,
+   "stock": "air_defense",
+   "requires": ["defense_4"],
+   "desc": "Модельные средства ПВО ближней, средней и большой дальности."
+  },
+  "launcher": {
+   "name": "Мобильная ракетная пусковая установка",
+   "cost": 0.65,
+   "steel": 3,
+   "materials": {
+     "aluminum": 0.25,
+     "electronics": 0.08
+   },
+   "manpower": 12,
+   "days": 300,
+   "units": 1,
+   "stock": "launcher",
+   "requires": ["defense_3"],
+   "desc": "Мобильные пусковые установки для ракетных войск."
+  },
+  "missile_silo": {
+   "name": "Шахтный пусковой комплекс",
+   "cost": 1.8,
+   "steel": 12,
+   "materials": {
+     "construction": 8,
+     "electronics": 0.12,
+     "copper": 0.1
+   },
+   "manpower": 0,
+   "days": 720,
+   "units": 1,
+   "stock": "missile_silo",
+   "requires": ["defense_4", "space_2"],
+   "desc": "Стратегическая инфраструктура в модели запасов; размещение на карте не входит в этот модуль."
   },
   "ship": {
    "name": "Боевой корабль",

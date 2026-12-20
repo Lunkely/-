@@ -281,7 +281,9 @@ export async function aiView(body, ctx) {
   field('Таймаут, сек', 'timeout', { type: 'number', number: true, min: 15, max: 3600, step: 15 });
   field('Повторы при ошибке (retries)', 'retries', { type: 'number', number: true, min: 0, max: 3, step: 1 });
   field('Режим', 'mode', { select: (ui.options?.ai_modes || [{ id: 'economy', name: 'Экономный' }, { id: 'balanced', name: 'Сбалансированный' }, { id: 'immersion', name: 'Погружение' }]).map(m => [m.id, m.name + (m.desc ? ' — ' + m.desc : '')]) });
-  const urlField = field('URL Ollama', 'url', { placeholder: 'http://127.0.0.1:11434' });
+  const urlField = field('URL Ollama', 'url', { placeholder: 'http://127.0.0.1:11435' });
+  body.append(el('small', { style: { color: '#8fb4c4', marginTop: '6px' } },
+    'Ответы в чатах и у советника ограничены 9 секундами: при таймауте используется мгновенный ответ по данным страны.'));
 
   const checks = el('div', { class: 'mm-checks-row' });
   body.append(checks);

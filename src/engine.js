@@ -16,20 +16,27 @@ import { industryPanel, factoryPanel, buildingPanel, placementPanel } from './en
 import { countriesPanel, dossierPanel, newsPanel, journalPanel, summaryPanel } from './engine/panels/countries.js';
 import { armyPanel, unitPanel, moveSelectedTo, stopSelected } from './engine/panels/army.js';
 import { timePanel, calendar } from './engine/panels/time.js';
-import { technologyPanel } from './engine/panels/technology.js';
+import { technologyPanel, civilianResearch } from './engine/panels/technology.js';
 import { openMenu, closeMenu, renderMenu } from './engine/menu.js';
 import { initMapLayers, maybeRefreshMapData, refreshMapData, setMapLayer, mapLayersState } from './engine/maplayers.js';
 
 const PANEL_TITLES = {
   0: 'Дипломатия', 1: 'Страны', 2: 'Новости', 3: 'Строительство', 4: 'Армия',
   5: 'Экономика', 6: 'Настройки', 7: 'Действия', 8: 'Время', 9: 'Ресурсы и рынок',
-  10: 'Поиск города', 11: 'Сводка', 12: 'Наука и технологии',
+  11: 'Сводка', 12: 'Наука и технологии',
 };
 
 /* ------------------------------------------------------------------------- */
 /* Styles                                                                     */
 /* ------------------------------------------------------------------------- */
 const CSS = `
+.windowResize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,transparent 55%,#86a6b3 56%,transparent 64%,transparent 74%,#86a6b3 75%,transparent 84%)}
+
+section,.rdView,.rdDetails{scrollbar-width:none!important}
+section::-webkit-scrollbar,.rdView::-webkit-scrollbar,.rdDetails::-webkit-scrollbar{display:none}
+section .windowHandle{cursor:grab;touch-action:none;user-select:none}
+section .windowHandle:active{cursor:grabbing}
+
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #pickBanner{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:60;background:#12303df2;color:#eaf6fa;
@@ -305,43 +312,6 @@ function settingsPanel() {
   note('Все изменения сохраняются в локальную базу SQLite. Автосохранение выполняется сервером после каждого действия; настройки интерфейса и масштаб хранятся в браузере.');
 }
 
-function citySearchPanel() {
-  if (!ensureState()) return;
-  const b = panelHead('Поиск города', 'Найдите город и покажите его на карте');
-  const inp = el('input', { placeholder: 'Название города (латиницей), например Berlin', id: 'cityQuery' });
-  b.append(inp);
-  const list = el('div', { style: { marginTop: '6px' } });
-  b.append(list);
-  const places = M.places || [];
-  const render = () => {
-    list.replaceChildren();
-    const q = inp.value.toLowerCase().trim();
-    const rows = q
-      ? places.filter(([p, x, y, n, en, cc]) => String(n || '').toLowerCase().includes(q) || String(en || '').toLowerCase().includes(q))
-      : places.filter(([p]) => p > 1000000).slice(0, 24);
-    const sorted = rows.slice().sort((a, c) => (c[0] || 0) - (a[0] || 0)).slice(0, 30);
-    if (!sorted.length) { list.append(el('small', {}, 'Города не найдены. Попробуйте латинское название.')); return; }
-    for (const [p, x, y, n, en, cc] of sorted) {
-      const btn = el('button', { style: { display: 'block', width: '100%', textAlign: 'left', margin: '3px 0' } });
-      btn.append(el('div', {}, `${n}${en && en !== n ? ' · ' + en : ''}`));
-      btn.append(el('small', {}, `${cc || ''} · ${fmt(p, 0)} чел.`));
-      btn.onclick = () => {
-        try { M.view?.setView?.([Number(y), Number(x)], p > 3000000 ? 10.2 : p > 500000 ? 9.6 : 9); } catch { /* ignore */ }
-        window.panel(-1);
-      };
-      list.append(btn);
-    }
-  };
-  inp.oninput = render;
-  render();
-  const row = el('div', { class: 'row', style: { marginTop: '8px' } });
-  b.append(row);
-  action(row, 'Весь мир', () => {
-    try { M.view?.setView?.([20, 0], Math.max(1, Math.log2(window.innerWidth / 256))); } catch { /* ignore */ }
-    window.panel(-1);
-  });
-}
-
 function regionPanel(zone, lon, lat) {
   if (!ensureState()) return;
   const st = ui.state;
@@ -423,9 +393,8 @@ function panel(i) {
     case 7: actionsPanel(); break;
     case 8: timePanel(); break;
     case 9: marketPanel(); break;
-    case 10: citySearchPanel(); break;
     case 11: summaryPanel(); break;
-    case 12: technologyPanel(); break;
+    case 12: civilianResearch(); break;
     default: panelHead(PANEL_TITLES[idx] || 'Панель');
   }
   maybeRefreshMapData();
@@ -485,7 +454,7 @@ function locateHandler(e) {
   if (zone.cc && zone.cc !== ui.state.player) {
     M.regionChoice = null;
     try { M.redraw?.(); } catch { /* ignore */ }
-    dossierPanel(zone.cc);
+    dossierPanel(zone.cc, zone);
     return;
   }
   regionPanel(zone, lon, lat);
@@ -556,10 +525,11 @@ function bindGlobals() {
   }
 
   // Update nav tooltips to match authoritative panels.
-  document.querySelectorAll('nav button').forEach((b, j) => {
-    if (PANEL_TITLES[j] !== undefined) {
-      b.title = PANEL_TITLES[j];
-      b.setAttribute('aria-label', PANEL_TITLES[j]);
+  document.querySelectorAll('nav button').forEach((b, position) => {
+    const index = Number(b.dataset.panel ?? position);
+    if (PANEL_TITLES[index] !== undefined) {
+      b.title = PANEL_TITLES[index];
+      b.setAttribute('aria-label', PANEL_TITLES[index]);
     }
   });
 

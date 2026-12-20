@@ -1,23 +1,87 @@
-"""Approximate game catchments around named producing districts, not reserve polygons."""
-from .units import haversine_km
+"""Approximate mineral occurrence clusters derived from the USGS MRDS atlas."""
+from __future__ import annotations
 
-# (longitude, latitude, game radius in km, district)
-BASINS = {
-    "coal": [(87,54,165,"Кузбасс"),(7.2,51.5,80,"Рур"),(14.2,51.6,65,"Лужица"),(6.5,51,45,"Рейнский бассейн"),(19,50.2,90,"Силезия"),(38,48,155,"Донбасс"),(113,37,240,"Шаньси"),(-105.5,44,180,"Паудер-Ривер"),(-82,37,190,"Аппалачи"),(148, -22,210,"Боуэн"),(86.4,23.7,80,"Джхария"),(29,-26,125,"Мпумаланга")],
-    "oil": [(76.6,61,250,"Самотлор"),(52,54,130,"Волго-Уральский район"),(-102,32,210,"Пермский бассейн"),(-111,57,170,"Атабаска"),(49.4,25.5,120,"Гавар"),(47.4,30.4,90,"Румайла"),(6,5,135,"Дельта Нигера"),(125,46.6,120,"Дацин"),(-64,8.5,210,"Ориноко"),(49.7,40.4,55,"Апшерон"),(9,54,35,"Миттельплате")],
-    "gas": [(76.7,66,220,"Уренгой"),(68.5,70,150,"Ямал"),(51.5,26,120,"Северное поле"),(-80,40,220,"Марселлус"),(63,37,115,"Галкыныш"),(3.3,33,120,"Хасси-Рмель"),(8.6,53,70,"Нижняя Саксония"),(36,49.5,110,"Днепровско-Донецкий бассейн")],
-    "iron_ore": [(37.6,51.2,115,"КМА"),(33.4,48,70,"Кривбасс"),(20.2,67.9,100,"Кируна"),(118,-22,225,"Пилбара"),(-50,-6,100,"Каражас"),(-92.5,47.5,110,"Месаби")],
-    "copper": [(-69,-24,145,"Атакама"),(26,-12,155,"Медный пояс"),(88.2,69.3,75,"Норильск"),(-110.8,32.2,120,"Аризона"),(16.2,51.4,60,"Любин"),(106.8,49,60,"Эрдэнэт")],
-    "aluminum": [(-14.3,10.9,120,"Боке"),(142,-12.7,100,"Уэйпа"),(-56.4,-1.5,100,"Тромбетас"),(59.9,60.1,70,"Североуральск")],
-    "uranium": [(68,44.5,150,"Чу-Сарысу"),(-105,58,180,"Атабаска"),(15,-22.5,85,"Эронго"),(118,50,65,"Стрельцовское поле"),(136.9,-30.4,55,"Олимпик-Дам")],
-    "gold": [(151,62,225,"Колыма"),(119.8,58.5,95,"Ленский район"),(28,-26.3,110,"Витватерсранд"),(121.5,-30.8,100,"Калгурли"),(-116,41,115,"Карлин"),(64.6,41.5,65,"Мурунтау")],
-    "timber": [(8.3,48.2,70,"Шварцвальд"),(12.9,49,62,"Баварский лес"),(32,63,220,"Карелия"),(44,62,245,"Северная Двина"),(102,57,330,"Приангарье"),(93,59,340,"Енисей"),(16,62,260,"Норрланд"),(26,63,200,"Финское поозёрье"),(-123,54,320,"Британская Колумбия"),(-72,49,310,"Квебек"),(-122.6,45,200,"Каскадные горы"),(-60,-4,470,"Амазония"),(114,0,260,"Калимантан"),(24,0,390,"Бассейн Конго"),(24,48.5,95,"Карпаты")],
+import gzip
+import json
+import math
+
+from .config import SERVER_DATA_DIR
+
+with gzip.open(SERVER_DATA_DIR / "resource_atlas.json.gz", "rt", encoding="utf-8") as source:
+    RESOURCE_ATLAS = json.load(source)
+
+RESOURCE_BY_ID = {item["id"]: item for item in RESOURCE_ATLAS["resources"]}
+_CELL_SIZE = float(RESOURCE_ATLAS["cell_size_degrees"])
+_RESOURCE_CELLS = {
+    item["id"]: {(int(x), int(y)): int(count) for x, y, count in item.get("cells", [])}
+    for item in RESOURCE_ATLAS["resources"]
 }
-SITES = {"mine":"coal","oil_well":"oil","gas_well":"gas","logging":"timber",
-         **{k+"_mine":k for k in ("iron_ore","copper","aluminum","uranium","gold")}}
 
-def yield_at(kind, lon, lat):
-    matches = [(1.4-0.8*haversine_km(lon,lat,x,y)/radius,name)
-               for x,y,radius,name in BASINS[SITES[kind]]]
-    value, area = max(matches)
-    return (round(value,3), area) if value >= 0.6 else (0, "")
+SITES = {
+    "mine": "coal",
+    "oil_well": "oil",
+    "gas_well": "gas",
+    "iron_ore_mine": "iron_ore",
+    "copper_mine": "copper",
+    "aluminum_mine": "aluminum",
+    "uranium_mine": "uranium",
+    "gold_mine": "gold",
+    "silver_mine": "silver",
+    "nickel_mine": "nickel",
+    "lithium_mine": "lithium",
+    "rare_earth_mine": "rare_earth",
+    "lead_mine": "lead",
+    "zinc_mine": "zinc",
+    "cobalt_mine": "cobalt",
+}
+
+MINERAL_BUILDING_TYPES = {"mine", "quarry"}
+LEGACY_MINERAL_BUILDINGS = {
+    "iron_ore": "iron_ore_mine",
+    "copper": "copper_mine",
+    "aluminum": "aluminum_mine",
+    "uranium": "uranium_mine",
+    "gold": "gold_mine",
+    "silver": "silver_mine",
+    "nickel": "nickel_mine",
+    "lithium": "lithium_mine",
+    "rare_earth": "rare_earth_mine",
+    "lead": "lead_mine",
+    "zinc": "zinc_mine",
+    "cobalt": "cobalt_mine",
+}
+MINERAL_RESOURCES = {
+    key: item.get("name", key)
+    for key, item in RESOURCE_BY_ID.items()
+    if key not in ("oil", "gas") and key in {"coal", *LEGACY_MINERAL_BUILDINGS}
+}
+# The atlas records occurrences, not deposit depth; these factors model method suitability.
+_METHOD_SUITABILITY = {
+    "mine": {
+        "coal": 1.0, "iron_ore": 0.85, "copper": 0.9, "aluminum": 0.75,
+        "uranium": 1.0, "gold": 0.85, "silver": 0.9, "nickel": 1.0,
+        "lithium": 0.9, "rare_earth": 1.0, "lead": 1.0, "zinc": 1.0, "cobalt": 1.0,
+    },
+    "quarry": {
+        "coal": 0.65, "iron_ore": 1.2, "copper": 1.15, "aluminum": 1.25,
+        "uranium": 0.75, "gold": 1.0, "silver": 0.95, "nickel": 0.85,
+        "lithium": 1.1, "rare_earth": 0.8, "lead": 0.9, "zinc": 0.9, "cobalt": 0.85,
+    },
+}
+
+
+def yield_at(kind: str, lon: float, lat: float, resource: str | None = None) -> tuple[float, str]:
+    resource = resource or SITES.get(kind)
+    if kind in MINERAL_BUILDING_TYPES and resource not in MINERAL_RESOURCES:
+        return 0.0, ""
+    if resource is None or not (-180 <= lon <= 180 and -90 <= lat <= 90):
+        return 0.0, ""
+    x = max(0, min(int(360 / _CELL_SIZE) - 1, int((lon + 180.0) / _CELL_SIZE)))
+    y = max(0, min(int(180 / _CELL_SIZE) - 1, int((lat + 90.0) / _CELL_SIZE)))
+    site_count = _RESOURCE_CELLS.get(resource, {}).get((x, y), 0)
+    if site_count <= 0:
+        return 0.0, ""
+    factor = min(1.4, 0.7 + 0.2 * math.log1p(site_count))
+    if kind in MINERAL_BUILDING_TYPES:
+        factor *= _METHOD_SUITABILITY[kind][resource]
+    return round(factor, 3), f"Оценочный кластер · {site_count} записей MRDS"

@@ -961,14 +961,10 @@ def apply_scenario(state: dict, scenario: dict, world: WorldData, player: str | 
         zi = region.get("zone") if region else None
         z = world.zones[zi] if zi is not None and 0 <= zi < len(world.zones) else None
         lon, lat = (z["centroid"] if z else (0.0, 0.0))
-        # Give the new country a starting garrison and one industrial site.
+        # Give a new scenario country the same border deployment as built-in countries.
         state["units"] = [u for u in state.get("units", []) if u.get("country") != player]
-        for i, (kind, name) in enumerate([("infantry", "Пехотная группа"), ("tank", "Танковый взвод"), ("apc", "Отделение бронемашин")]):
-            state["units"].append({
-                "id": next_id(state, "u"), "kind": kind, "name": name,
-                "lon": round(lon + i * 0.22, 4), "lat": round(lat + i * 0.11, 4),
-                "country": player, "hp": 100, "status": "ready", "goal": None,
-            })
+        from .starting_army import deploy
+        deploy(state, world)
         if rid and not any(b.get("country") == player for b in state["buildings"]):
             state["buildings"].append({
                 "id": next_id(state, "b"), "type": "civil_factory", "name": "Действующее промышленное предприятие",

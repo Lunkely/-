@@ -1,11 +1,10 @@
-"""Map layers data (theme 42): 18 informational modes over the same world map.
+"""Population-density layer data over the shared basemap.
 
 The payload is deliberately compact: one shared array of region metrics and a
-small country dictionary, so the browser can render any of the 18 layers
-without changing the basemap style.
+small country dictionary, so the browser can draw density without changing
+the basemap style. Mineral contours are served separately as static atlas data.
 """
 from __future__ import annotations
-from .basins import BASINS
 
 import math
 from typing import Any
@@ -30,43 +29,10 @@ Z_SITES = 13
 Z_UNEMP = 14
 
 LAYER_DEFS: list[dict[str, Any]] = [
-    {"id": "political", "name": "Политическая карта", "short": "Политическая",
-     "desc": "Государства и их официальные цвета", "unit": "", "kind": "category", "scale": "linear"},
-    {"id": "regions", "name": "Административные регионы", "short": "Регионы",
-     "desc": "Границы и индивидуальный оттенок каждого из регионов", "unit": "", "kind": "category", "scale": "linear"},
-    {"id": "population", "name": "Население", "short": "Население",
-     "desc": "Численность населения региона", "unit": "чел.", "kind": "numeric", "scale": "log"},
     {"id": "density", "name": "Плотность населения", "short": "Плотность",
      "desc": "Человек на квадратный километр", "unit": "чел./км²", "kind": "numeric", "scale": "log"},
-    {"id": "economy", "name": "Экономическое развитие", "short": "Развитие",
-     "desc": "Расчётный ВРП на жителя", "unit": "$/чел.", "kind": "numeric", "scale": "log"},
-    {"id": "gdp_regions", "name": "ВВП регионов", "short": "ВВП регионов",
-     "desc": "Оценка ВРП в общей валюте", "unit": "млрд $", "kind": "numeric", "scale": "log"},
-    {"id": "quality", "name": "Уровень жизни", "short": "Уровень жизни",
-     "desc": "Продолжительность жизни, образование и медицина", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "industry", "name": "Промышленность", "short": "Промышленность",
-     "desc": "Промышленный потенциал региона", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "resources", "name": "Ресурсы", "short": "Ресурсы",
-     "desc": "Индекс складских запасов и производства страны · модель", "unit": "0–100", "kind": "numeric", "scale": "log"},
-    {"id": "power", "name": "Электроэнергия", "short": "Электроэнергия",
-     "desc": "Энергообеспеченность региона", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "transport", "name": "Инфраструктура", "short": "Инфраструктура",
-     "desc": "Развитие транспортной инфраструктуры", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "trade", "name": "Торговля", "short": "Торговля",
-     "desc": "Торговая активность и действующие соглашения страны", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "relations", "name": "Дипломатические отношения", "short": "Отношения",
-     "desc": "Отношение страны к государству игрока", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "blocs", "name": "Международные союзы", "short": "Союзы",
-     "desc": "Членство стран в международных объединениях", "unit": "", "kind": "category", "scale": "linear"},
-    {"id": "support", "name": "Политическая поддержка", "short": "Поддержка",
-     "desc": "Поддержка власти и общественные настроения в регионе", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "construction", "name": "Строительство", "short": "Строительство",
-     "desc": "Объекты, которые строятся или приостановлены в регионе", "unit": "объектов", "kind": "numeric", "scale": "linear"},
-    {"id": "ecology", "name": "Экология", "short": "Экология",
-     "desc": "Экологическая обстановка в регионе", "unit": "0–100", "kind": "numeric", "scale": "linear"},
-    {"id": "military", "name": "Военные подразделения", "short":"Армия", "kind":"category",
-     "desc":"Собственные формирования · условное размещение", "unit":"", "scale":"linear",
-     "legend_low":"Зелёный — на месте", "legend_high":"Янтарный — в движении"},
+    {"id": "resources", "name": "Полезные ископаемые", "short": "Ресурсы",
+     "desc": "Отдельные карты по кластерам реальных записей USGS MRDS", "unit": "", "kind": "category"},
 ]
 
 _ORG_PALETTE = [
@@ -125,7 +91,7 @@ def _country_orgs(state: dict, cc: str, cs: dict, org_meta: dict[str, dict]) -> 
 
 
 def build_map_data(state: dict, world) -> dict:
-    """Build the compact payload used by all 18 map layers."""
+    """Build the compact density-layer payload for the map overlay."""
     countries_state: dict[str, dict] = state.get("countries", {})
     player = state.get("player")
     player_cs = countries_state.get(player, {})
@@ -348,7 +314,6 @@ def build_map_data(state: dict, world) -> dict:
             "sites": "Стройки", "org": "Основное объединение", "org_color": "Цвет объединения",
             "orgs": "Объединения",
         },
-        "basins": BASINS,
         "layers": layers_out,
         "countries": countries_out,
         "orgs": sorted(org_counts.values(), key=lambda o: (-o["count"], o["name"])),

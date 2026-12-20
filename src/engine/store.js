@@ -178,6 +178,8 @@ export function unitById(id) {
 export const KIND_LABEL = {
   infantry: 'Пехота', tank: 'Танки', apc: 'Бронемашины', artillery: 'Артиллерия и ПВО',
   aircraft: 'Авиация', helicopter: 'Вертолёты', missile: 'Ракеты', ship: 'Флот',
+  drone: 'Беспилотники', air_defense: 'ПВО', launcher: 'Мобильные пусковые',
+  missile_silo: 'Шахтные комплексы',
 };
 export const KIND_TYPE = {
   infantry: 'Пехота', tank: 'Танки', apc: 'Бронемашины', artillery: 'Артиллерия и ПВО',
@@ -236,22 +238,28 @@ export function syncInline(st) {
       building: b,
     }));
   for(const u of st?.units||[]) if(u.photo && !M.catalog[u.photo]) Object.defineProperty(M.catalog,u.photo,{value:[u.name,KIND_TYPE[u.kind]]});
-  s.forces = (st?.units || []).map(u => ({
-    id: u.id,
-    country:u.country||st.player, flag:st.player_country?.flag, flagSrc:flagUrl(u.country||st.player,st.player_country?.flag),
-    k: u.photo || photoKey(u.kind),
-    quantity: u.quantity || 1,
-    kind: u.kind,
-    x: Number(u.lon),
-    y: Number(u.lat),
-    hp: Number(u.hp ?? 100),
-    tag: u.name || KIND_LABEL[u.kind] || 'Формирование',
-    status: u.status,
-    goal: u.goal ? {
-      x: Number(u.goal.lon), y: Number(u.goal.lat),
-      eta_days: u.goal.eta_days, attack: false,
-    } : undefined,
-  }));
+  s.conflicts = st?.conflicts || {};
+  s.forces = (st?.units || []).map(u => {
+    const cc=u.country||st.player;
+    const country=st.countries?.[cc]||(cc===st.player?st.player_country:null);
+    const flag=country?.flag||cc;
+    return {
+      id: u.id, country:cc, flag, flagSrc:flagUrl(cc,flag),
+      k: u.photo || photoKey(u.kind),
+      quantity: u.quantity || 1,
+      kind: u.kind,
+      x: Number(u.lon),
+      y: Number(u.lat),
+      hp: Number(u.hp ?? 100),
+      tag: u.name || KIND_LABEL[u.kind] || 'Формирование',
+      status: u.status,
+      goal: u.goal ? {
+        x: Number(u.goal.lon), y: Number(u.goal.lat),
+        eta_days: u.goal.eta_days, attack: false,
+        path: (u.goal.path || []).map(point => ({x: Number(point.lon), y: Number(point.lat)})),
+      } : undefined,
+    };
+  });
   s.news = (st?.news || []).map(n => `${n.date_label || n.date || ''} · ${n.title || n.text || ''}`);
   s.bulletins = s.news.slice();
   s.summary = st?.summary || null;

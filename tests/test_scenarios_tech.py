@@ -261,12 +261,20 @@ def test_research_with_partner_validation_and_completion(client, game_module):
         assert active["daily_player"] < active["daily_cost"]
 
         second = client.post("/api/technology/research", json={"tech_id": "industry_2"}).json()
-        assert second["ok"] is False and "Уже ведётся" in second["error"]
+        assert second["ok"] is True and len(second["active_projects"]) == 2
+        third = client.post("/api/technology/research", json={"tech_id": "transport_2"}).json()
+        assert third["ok"] is True and len(third["active_projects"]) == 3
+        fourth = client.post("/api/technology/research", json={"tech_id": "medicine_2"}).json()
+        assert fourth["ok"] is False and "не более 3" in fourth["error"]
 
+        cancelled = client.post("/api/technology/cancel", json={"tech_id": "energy_2"}).json()
+        assert cancelled["ok"] is True and len(cancelled["active_projects"]) == 2
+        cancelled = client.post("/api/technology/cancel", json={"tech_id": "industry_2"}).json()
+        assert cancelled["ok"] is True and len(cancelled["active_projects"]) == 1
         cancelled = client.post("/api/technology/cancel", json={}).json()
         assert cancelled["ok"] is True and cancelled["active"] is None
         again_cancel = client.post("/api/technology/cancel", json={}).json()
-        assert again_cancel["ok"] is False and "отсутствует" in again_cancel["error"]
+        assert again_cancel["ok"] is False and "не найдено" in again_cancel["error"]
 
         # Restart with a partner and advance until the technology completes.
         started = client.post("/api/technology/research", json={
@@ -349,33 +357,18 @@ def test_technology_license_market_funding_and_purchase(client):
         _delete_scenario(client, "pytest-license-rich")
 
 
-def test_map_data_has_18_layers_and_legends(client):
+def test_map_data_keeps_only_density_and_resource_layers(client):
     new_game(client, "DE")
     md = client.get("/api/map/data").json()
     assert md["ok"] is True
-    expected = ["political", "regions", "population", "density", "economy",
-                "gdp_regions", "quality", "industry", "resources", "power",
-                "transport", "trade", "relations", "blocs", "support",
-                "construction", "ecology", "military"]
+    expected = ["density", "resources"]
     assert [layer["id"] for layer in md["layers"]] == expected
-    assert len(md["layers"]) == 18
+    assert len(md["layers"]) == 2
     by_id = {layer["id"]: layer for layer in md["layers"]}
-
-    for layer in md["layers"]:
-        for key in ("id", "name", "short", "desc", "unit", "kind", "scale",
-                    "legend_low", "legend_high"):
-            assert key in layer, (layer.get("id"), key)
-        assert layer["name"] and layer["legend_low"] and layer["legend_high"]
-
-    assert by_id["political"]["kind"] == "category" and by_id["political"]["swatches"]
-    assert by_id["blocs"]["kind"] == "category" and by_id["blocs"]["swatches"]
-    assert by_id["regions"]["kind"] == "category"
-    numeric = [l for l in md["layers"] if l["kind"] == "numeric"]
-    assert len(numeric) == 14
-    for layer in numeric:
-        assert layer["min"] <= layer["max"]
-        assert layer["unit"] != "" or layer["id"] in ("relations", "support")
-    assert by_id["population"]["unit"] == "чел."
+    assert by_id["density"]["kind"] == "numeric"
+    assert by_id["density"]["min"] <= by_id["density"]["max"]
+    assert by_id["density"]["unit"] == "чел./км²"
+    assert by_id["resources"]["kind"] == "category"
 
     assert md["countries"]["DE"]["name"] == "Германия"
     assert md["countries"]["DE"]["flag"] == "🇩🇪"
@@ -384,3 +377,11 @@ def test_map_data_has_18_layers_and_legends(client):
     assert md["zone_fields"]["cc"] == 0 and md["zone_fields"]["ecology"] == 10
     field_count = len(md["zone_fields"])
     assert all(len(z) == field_count for z in md["zones"][:50])
+
+    atlas = client.get("/api/map/resources").json()
+    assert atlas["ok"] is True
+    resources = {item["id"]: item for item in atlas["resources"]}
+    assert {"coal", "iron_ore", "gold", "silver", "copper", "uranium"} <= resources.keys()
+    silver = resources["silver"]
+    assert silver["site_count"] > 0 and silver["bands"]
+    assert all(ring[0] == ring[-1] for band in silver["bands"] for ring in band["rings"])

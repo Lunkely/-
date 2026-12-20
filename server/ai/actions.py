@@ -631,6 +631,10 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
     cash = float(cs.get("cash", 0.0) or 0.0)
     steel_res = (cs.get("resources") or {}).get("steel")
     steel_stock: float | None = float(steel_res.get("stock", 0.0) or 0.0) if isinstance(steel_res, dict) else None
+    material_stock = {
+        key: max(0.0, float(value.get("stock", 0.0) or 0.0))
+        for key, value in (cs.get("resources") or {}).items() if isinstance(value, dict)
+    }
     free_lines_now = production_mod.free_lines(state, player)
     try:
         manpower_left = float(production_mod._manpower_available(state, cs))
@@ -796,7 +800,16 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
                     steel_short = 0.0
                     steel_after = None
                 import_cost = round(steel_short * steel_price, 3)
-                total_cost = round(float(quote["base_cost"]) + import_cost, 3)
+                materials_shortfall = {}
+                material_import_cost = 0.0
+                for key, need in quote["materials_need"].items():
+                    available = material_stock.get(key, 0.0)
+                    shortfall = max(0.0, float(need) - available)
+                    material_stock[key] = max(0.0, available - float(need))
+                    materials_shortfall[key] = round(shortfall, 5)
+                    material_import_cost += shortfall * float(quote["materials"][key]["price"])
+                material_import_cost = round(material_import_cost, 3)
+                total_cost = round(float(quote["base_cost"]) + import_cost + material_import_cost, 3)
                 manpower_need = float(quote["manpower_total"])
                 details = {
                     "recipe": recipe, "model": model, "quantity": qty,
@@ -804,6 +817,9 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
                     "estimate": est, "steel_need": round(steel_need, 4),
                     "steel_shortfall": round(steel_short, 4),
                     "import_cost": import_cost,
+                    "materials_need": quote["materials_need"],
+                    "materials_shortfall": materials_shortfall,
+                    "materials_import_cost": material_import_cost,
                     "manpower": round(manpower_need, 2), "priority": a.get("priority", "normal"),
                 }
                 if manpower_need > manpower_left + 1e-9:

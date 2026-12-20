@@ -79,7 +79,7 @@ export async function countriesPanel() {
   note('Нажмите на страну, чтобы открыть досье. Дипломатические переговоры доступны из досье.');
 }
 
-export async function dossierPanel(cc) {
+export async function dossierPanel(cc, zone = null) {
   if (!ensureState()) return;
   cc = String(cc || '').toUpperCase();
   if (cc === player()) { economyOrCountry(); return; }
@@ -89,6 +89,42 @@ export async function dossierPanel(cc) {
   const d = res.dossier || res.country || {};
   const b = panelHead(d.name || countryName(cc), `${d.capital || ''} · ${d.continent || ''} · ${d.regime || ''}`);
   b.querySelector('h2').prepend(flag(cc,d.flag));
+  if (zone && Number.isInteger(zone.i) && cc !== player()) {
+    const battle = ui.state.conflicts?.[zone.i];
+    const controls = el('div', {class:'campaignControls'});
+    b.append(controls);
+    controls.append(el('strong', {}, zone.name));
+    async function command(action, model) {
+      const result = await post('/api/conflict', {action, model, zone:zone.i});
+      adoptState(result.state);
+      M.redraw?.();
+      await dossierPanel(cc, zone);
+    }
+    if (battle) {
+      controls.append(el('span', {}, battle.controlled ? 'Под контролем' : 'Контроль · ' + fmt(battle.progress,1) + '%'),
+        el('progress', {max:100,value:battle.progress}),
+        el('small', {}, 'Ущерб инфраструктуре · ' + fmt(battle.damage,1)));
+      for (const city of battle.cities || []) {
+        const held = battle.held_cities?.includes(city);
+        controls.append(el('small', {}, city + (held ? ' · под контролем' : ' · местная администрация')));
+      }
+      if (!battle.controlled) {
+        controls.append(el('small', {}, 'Для удержания региона нужны сухопутные части на месте.'));
+        for (const kind of ['missile','drone']) {
+          for (const [model, count] of Object.entries(ui.state.production.model_stock?.[kind] || {})) {
+            if (count < 1) continue;
+            const button = action(controls, 'Поддержка · ' + model + ' (−1 из ' + count + ')', () => command(kind,model));
+            button.disabled = battle.support_day === ui.state.day;
+          }
+        }
+      }
+      action(controls, 'Прекратить огонь и вернуть контроль', () => command('peace'));
+    } else {
+      action(controls, 'Начать конфликт за регион', () => {
+        if (confirm('Начать конфликт за регион «' + zone.name + '»? Отношения ухудшатся на 50 очков.')) return command('begin');
+      });
+    }
+  }
   if(cc==='RU'||cc==='UA') note('Крым и Севастополь · территория Украины под контролем России. Пунктир на востоке и юге отмечает области с оккупированными территориями, без линии фронта. Справка ООН, 2022.');
   if(d.staff)stat('Военнослужащие · справочно',fmt(d.staff,0));
   if(ui.state.scenario==='world2027') note('2027 · прогноз МВФ для доступных показателей. После старта — игровая динамика.');
@@ -311,6 +347,32 @@ export function summaryPanel(summary = null) {
     if ((s.projects || []).length) {
       sectionTitle('Завершённые проекты');
       for (const p of s.projects) line(`${p.type === 'order' ? 'Заказ' : 'Объект'}: ${p.name}${p.region ? ' · ' + p.region : ''}${p.quantity ? ' × ' + p.quantity : ''}`, true);
+    }
+    const operations = s.operations || {};
+    if (operations.construction?.length) {
+      sectionTitle('Ещё строится', `${operations.construction.length}`);
+      for (const p of operations.construction.slice(0, 10)) {
+        line(`${p.name}${p.region ? ' · ' + p.region : ''} · ${p.progress}% · ${p.paused ? 'пауза' : `${p.days_left} дн.`}`, true);
+      }
+    }
+    if (operations.production_orders?.length) {
+      sectionTitle('Заказы в производстве', `${operations.production_orders.length}`);
+      for (const p of operations.production_orders.slice(0, 10)) {
+        line(`${p.name} × ${p.quantity} · ${p.days_left} дн.`, true);
+      }
+    }
+    if (operations.shortages?.length) {
+      sectionTitle('Риски и нехватка');
+      for (const shortage of operations.shortages) line(shortage, true);
+    }
+    if (operations.production_lines) {
+      const p = operations.production_lines;
+      stat('Производственные линии', `${p.used}/${p.capacity} занято · свободно ${p.free} · личный состав ${fmt(operations.manpower_available, 0)}`);
+    }
+    if (s.news_generation) {
+      const g = s.news_generation;
+      stat('Сводка событий', `${g.count || 0} новостей · ${g.source === 'ai' ? 'ИИ' : 'движок'}${g.accepted_by_model ? ` · принято ${g.accepted_by_model}` : ''}`);
+      if (g.warning) note(g.warning);
     }
     if ((s.events || []).length) {
       sectionTitle('События');

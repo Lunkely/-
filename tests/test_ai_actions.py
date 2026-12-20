@@ -1262,3 +1262,114 @@ def test_refine_order_priority_in_service_contract(client, ai_env):
     assert out["text"] == "Постройте школу в Баварии"
     assert out["actions"] and out["actions"][0]["action"] == "build"
     assert st["buildings"] == main_mod.game.require_state()["buildings"]
+
+
+def test_truncated_diplomacy_json_keeps_the_model_reply(client, ai_env):
+    """A reply cut off mid-JSON must not be thrown away by the 10s fast path."""
+    import server.ai.service as ai_service
+    import server.main as main_mod
+
+    new_game(client, "DE")
+    chat = client.post("/api/chats/create", json={"participants": ["FR"]}).json()["chat"]
+    st = copy.deepcopy(main_mod.game.require_state())
+    truncated = '{"reply": "Франция, мы готовы обсудить поставки, но наш приоритет — стабильные цены", "relation_delta": 1, "memory_note": "диалог", "proposal":'
+    ai_env.respond = lambda body, n: {"content": truncated}
+
+    async def run():
+        events = []
+        async for ev in ai_service.diplomat_reply(main_mod.ai, st, chat["id"], "FR", stream=False):
+            events.append(ev)
+        return events
+
+    done = next(e for e in asyncio.run(run()) if e["type"] == "done")["message"]
+    assert done["meta"]["fallback"] is False
+    assert "Франция" in done["text"]
+    assert "стабильные цены" in done["text"]
+
+
+def test_chat_reply_uses_quick_token_budget(client, ai_env):
+    """Interactive replies get enough tokens for a complete JSON object."""
+    import server.main as main_mod
+
+    main_mod.ai.update_settings({"num_predict": 120})
+    new_game(client, "DE")
+    chat = client.post("/api/chats/create", json={"participants": ["FR"]}).json()["chat"]
+    client.post(f"/api/chats/{chat['id']}/message", json={"text": "Привет"})
+    ai_env.respond = lambda body, n: {
+        "content": '{"reply": "Привет! Что обсудим?", "relation_delta": 0, "proposal": null}'}
+    r = client.post(f"/api/chats/{chat['id']}/reply",
+                    json={"responder": "FR", "stream": False, "request_id": "quick-budget"})
+    assert r.status_code == 200, r.text[:300]
+    bodies = ai_env.bodies()
+    assert bodies, "model was not called"
+    assert bodies[-1]["options"]["num_predict"] >= 200
+
+
+def test_country_messages_are_grounded_in_the_responder(client, ai_env):
+    """Prompts and fallbacks must speak from the responding country's position."""
+    import server.ai.prompts as prompts
+    import server.ai.service as ai_service
+    import server.main as main_mod
+
+    new_game(client, "DE")
+    st = copy.deepcopy(main_mod.game.require_state())
+    cs = st["countries"]["FR"]
+    chat = {
+        "id": "country-test",
+        "participants": ["DE", "FR"],
+        "messages": [{"role": "player", "sender": "DE", "text": "Предлагаем поставки газа"}],
+    }
+
+    prompt = "\n".join(m["content"] for m in prompts.diplomat_messages(st, chat, "FR"))
+    assert "Франция" in prompt
+    assert str(cs.get("government") or "") in prompt
+    assert "национальные приоритеты" in prompt
+    assert "поставки газа" in prompt
+
+    fallback = ai_service.fallback_diplomat_reply(st, chat, "FR")
+    assert "Франция" in fallback["reply"]
+    assert fallback["fallback"] is True
+    assert fallback["proposal"] is None
+
+
+def test_diplomat_reply_uses_fast_fallback_within_budget(client, ai_env, monkeypatch):
+    import server.ai.service as ai_service
+
+    monkeypatch.setattr(ai_service, "MESSAGE_BUDGET_SECONDS", 0.4)
+    new_game(client, "DE")
+    chat = client.post("/api/chats/create", json={"participants": ["FR"]}).json()["chat"]
+    ai_env.respond = lambda body, n: {"delay": 2.0, "content": '{"reply": "слишком поздно"}'}
+
+    started = time.time()
+    response = client.post(
+        f"/api/chats/{chat['id']}/reply",
+        json={"responder": "FR", "stream": False, "request_id": "slow-country-reply"},
+    )
+    elapsed = time.time() - started
+    assert response.status_code == 200, response.text[:300]
+    events = [json.loads(line) for line in response.text.splitlines() if line.strip()]
+    done = next(ev for ev in events if ev["type"] == "done")
+    message = done["message"]
+    assert message["meta"]["fallback"] is True
+    assert message["meta"]["timeout"] is True
+    assert "Франция" in message["text"]
+    assert elapsed < 3.0, elapsed
+    assert not client.get("/api/ai/queue").json()["busy"]
+
+
+def test_advisor_reply_falls_back_within_budget(client, ai_env, monkeypatch):
+    import server.ai.service as ai_service
+
+    monkeypatch.setattr(ai_service, "MESSAGE_BUDGET_SECONDS", 0.4)
+    new_game(client, "DE")
+    ai_env.respond = lambda body, n: {"delay": 2.0, "content": "длинный совет"}
+
+    started = time.time()
+    response = client.post("/api/advisor/ask", json={"question": "Что делать с бюджетом?", "stream": False})
+    elapsed = time.time() - started
+    assert response.status_code == 200, response.text[:300]
+    done = json.loads(response.text.strip().splitlines()[-1])
+    assert done["type"] == "done"
+    assert done["meta"]["fallback"] is True
+    assert done["meta"]["timeout"] is True
+    assert elapsed < 3.0, elapsed

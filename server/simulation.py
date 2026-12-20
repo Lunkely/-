@@ -37,8 +37,99 @@ def _snapshot(state: dict) -> dict:
     }
 
 
+def operational_report(state: dict, completed_projects: list[dict]) -> dict:
+    """Build the practical construction, production and shortage report for the player."""
+    cc = state["player"]
+    cs = state["countries"][cc]
+    buildings = [
+        {
+            "id": b.get("id"), "name": b.get("name") or b.get("type"),
+            "region": (state.get("regions", {}).get(b.get("region")) or {}).get("name", ""),
+            "days_left": max(0, int(b.get("days_left", 0) or 0)),
+            "progress": round(float(b.get("progress", 0.0) or 0.0) * 100),
+            "paused": bool(b.get("paused")),
+        }
+        for b in state.get("buildings", [])
+        if b.get("country") == cc and b.get("status") == "building"
+    ]
+    orders = [
+        {
+            "id": o.get("id"), "name": o.get("name") or o.get("recipe"),
+            "quantity": int(o.get("quantity", 1) or 1),
+            "days_left": max(0, int(o.get("days_left", 0) or 0)),
+        }
+        for o in (state.get("production") or {}).get("orders", [])
+        if o.get("country") == cc and o.get("status") == "active"
+    ]
+    resources: list[dict] = []
+    shortages: list[str] = []
+    try:
+        from .world import world as world_data
+        resource_labels = {
+            key: value.get("name", key)
+            for key, value in world_data.resource_cfg.get("resources", {}).items()
+        }
+    except Exception:
+        resource_labels = {}
+    for key, resource in (cs.get("resources") or {}).items():
+        if not isinstance(resource, dict):
+            continue
+        stock = max(0.0, float(resource.get("stock", 0.0) or 0.0))
+        production_rate = max(0.0, float(resource.get("production", 0.0) or 0.0))
+        consumption = max(0.0, float(resource.get("consumption", 0.0) or 0.0))
+        import_rate = max(0.0, float(resource.get("import", 0.0) or 0.0))
+        if consumption <= production_rate:
+            continue
+        cover_days = stock / consumption if consumption > 0 else None
+        record = {
+            "key": key,
+            "name": resource_labels.get(key, key.replace("_", " ").capitalize()),
+            "stock": round(stock, 3),
+            "production_daily": round(production_rate, 5),
+            "consumption_daily": round(consumption, 5),
+            "import_daily": round(import_rate, 5),
+            "reserve_days": round(cover_days, 1) if cover_days is not None else None,
+        }
+        resources.append(record)
+        if cover_days is not None and cover_days < 14:
+            shortages.append(
+                f"{record['name']}: запас примерно на {cover_days:.0f} дн.; "
+                f"потребность покрывается импортом"
+            )
+    resources.sort(key=lambda r: (r["reserve_days"] if r["reserve_days"] is not None else 10**9))
+    production_state = state.get("production") or {}
+    line_capacity = int(production_state.get("capacity_base", 12)) + int(production_state.get("capacity_bonus", 0))
+    used_lines = len(orders)
+    manpower_base = float(cs.get("reservists", 0.0) or 0.0)
+    if manpower_base <= 0:
+        manpower_base = max(1000.0, float(cs.get("population", 0.0) or 0.0) * 0.005)
+    manpower = max(0.0, manpower_base - float(cs.get("manpower_used", 0.0) or 0.0))
+    if used_lines >= line_capacity:
+        shortages.append("Нет свободных производственных линий.")
+    if manpower < 1000:
+        shortages.append(f"Мало доступного личного состава: {manpower:.0f}.")
+    try:
+        budget = economy.daily_budget(state, cs)
+        daily_balance = float(budget.get("balance", 0.0) or 0.0)
+        if daily_balance < 0 and float(cs.get("cash", 0.0) or 0.0) < abs(daily_balance) * 30:
+            shortages.append("Казны при текущем дефиците может хватить менее чем на месяц.")
+    except (TypeError, ValueError):
+        daily_balance = 0.0
+    return {
+        "completed_buildings": [p for p in completed_projects if p.get("type") == "building"],
+        "completed_orders": [p for p in completed_projects if p.get("type") == "order"],
+        "construction": buildings[:80],
+        "production_orders": orders[:80],
+        "production_lines": {"used": used_lines, "capacity": line_capacity, "free": max(0, line_capacity - used_lines)},
+        "manpower_available": round(manpower),
+        "resource_watch": resources[:12],
+        "shortages": shortages[:20],
+        "daily_budget_balance": round(daily_balance, 4),
+    }
+
+
 def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_date: str | None = None,
-            stop_event_importance: int = 4, cancel_event=None) -> dict:
+            stop_event_importance: int = 4, cancel_event=None, world=None) -> dict:
     """Advance the world day by day. Returns a summary; state is mutated in place.
 
     stop tokens: "event" (significant world/player event), "project" (construction/order finished),
@@ -69,14 +160,17 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
         state["date"] = date_str(state)
 
         # 1. Movement and construction/production.
-        units.simulate_units(state)
+        from . import conflict
+        units.simulate_units(state, world)
+        conflict.step(state, world)
         completed = construction.construction_step(state)
         for b in completed:
             if b.get("country") == state["player"]:
                 project_done.append({"type": "building", "id": b["id"], "name": b["name"], "region": b.get("region_name")})
         tech_done = technology.step(state)
         for t in tech_done:
-            project_done.append(t)
+            if t.get("country") == state["player"]:
+                project_done.append(t)
         finished_orders = production.production_step(state)
         for o in finished_orders:
             if o.get("country") == state["player"]:
@@ -163,6 +257,7 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
         "new_news": new_news,
         "new_journal": new_journal,
         "projects": project_done,
+        "operations": operational_report(state, project_done),
         "events": significant_events[:20],
         "delta": delta,
         "snapshot": end_snapshot,

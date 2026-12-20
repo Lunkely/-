@@ -1,41 +1,29 @@
-/* MERIDIAN 1.0 — 18 informational map layers drawn over the same basemap.
+/* Population density and USGS-derived resource contours over the basemap.
  * Layer data comes from /api/map/data; the overlay keeps the atlas, labels,
  * borders and controls untouched and only adds a translucent thematic tint.
  */
 import { M, el, fmt, get, toast, errorText } from './api.js';
 import { ui, scenario } from './store.js';
 
-const Z_FIELDS_FALLBACK = {
-  cc: 0, population: 1, area: 2, gdp: 3, life: 4, education: 5, healthcare: 6,
-  industry: 7, power: 8, infrastructure: 9, ecology: 10, mood: 11, resources: 12,
-  construction: 13, unemployment: 14,
-};
+const Z_FIELDS_FALLBACK = { cc: 0, population: 1, area: 2 };
 
 const FALLBACK_LAYERS = [
-  { id: 'political', name: 'Политическая карта', short: 'Политическая', kind: 'category' },
-  { id: 'regions', name: 'Административные регионы', short: 'Регионы', kind: 'category' },
-  { id: 'population', name: 'Население', short: 'Население', kind: 'numeric', unit: 'чел.', scale: 'log' },
   { id: 'density', name: 'Плотность населения', short: 'Плотность', kind: 'numeric', unit: 'чел./км²', scale: 'log' },
-  { id: 'economy', name: 'Экономика', short: 'Экономика', kind: 'numeric', unit: 'млрд $', scale: 'log' },
-  { id: 'gdp_regions', name: 'ВВП регионов', short: 'ВВП регионов', kind: 'numeric', unit: 'млрд', scale: 'log' },
-  { id: 'quality', name: 'Уровень жизни', short: 'Уровень жизни', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'industry', name: 'Промышленность', short: 'Промышленность', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'resources', name: 'Ресурсы', short: 'Ресурсы', kind: 'numeric', unit: '0–100', scale: 'log' },
-  { id: 'power', name: 'Электроэнергия', short: 'Электроэнергия', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'transport', name: 'Транспорт', short: 'Транспорт', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'trade', name: 'Торговля', short: 'Торговля', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'relations', name: 'Дипломатические отношения', short: 'Отношения', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'blocs', name: 'Международные союзы', short: 'Союзы', kind: 'category' },
-  { id: 'support', name: 'Политическая поддержка', short: 'Поддержка', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  { id: 'construction', name: 'Строительство', short: 'Строительство', kind: 'numeric', unit: 'объектов', scale: 'linear' },
-  { id: 'ecology', name: 'Экология', short: 'Экология', kind: 'numeric', unit: '0–100', scale: 'linear' },
-  {id:'military',name:'Военные подразделения',short:'Армия',kind:'category'},
+  { id: 'resources', name: 'Полезные ископаемые', short: 'Ресурсы', kind: 'category' },
 ];
 
 const state = {
   active: 'off',
   defs: [],
   data: null,
+  resourceAtlas: null,
+  resourceLoading: false,
+  resourcePromise: null,
+  resourceError: null,
+  resourceId: 'coal',
+  resourcePaths: new Map(),
+  densitySource: null,
+  densityPaths: null,
   loading: false,
   pending: false,
   lastFetch: 0,
@@ -66,6 +54,9 @@ const LAYER_CSS = `
 #mapLayerCtl .ml-swatches{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:4px;max-height:58px;overflow:hidden}
 #mapLayerCtl .ml-swatch{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#c5dbe5;white-space:nowrap}
 #mapLayerCtl .ml-dot{width:9px;height:9px;border-radius:3px;display:inline-block;box-shadow:inset 0 0 0 1px #ffffff33}
+#mapLayerCtl .ml-resource-key{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px}
+#mapLayerCtl .ml-resource-grade{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;color:#c5dbe5;white-space:nowrap}
+#mapLayerCtl .ml-resource-grade i{width:12px;height:9px;border:1px solid;border-radius:4px;display:inline-block}
 #mapLayerCtl .ml-status{font-size:10px;color:#8fb4c4;padding:0 4px}
 @media (max-width:1100px){#mapLayerCtl{max-width:min(430px,calc(100vw - 60px));top:64px}}
 `;
@@ -83,7 +74,7 @@ function layerDefs() {
   for (const def of FALLBACK_LAYERS) byId.set(def.id, { ...def });
   for (const def of base) if (def && def.id) byId.set(def.id, { ...(byId.get(def.id) || {}), ...def });
   for (const def of fromData) if (def && def.id) byId.set(def.id, { ...(byId.get(def.id) || {}), ...def });
-  // Preserve the documented order of the 18 layers.
+  // Keep the map selector limited to the two requested thematic modes.
   return FALLBACK_LAYERS.map(f => byId.get(f.id)).filter(Boolean);
 }
 
@@ -179,69 +170,92 @@ function normalizeValue(value, layer) {
 function drawOverlay(c, visible, k) {
   const id = state.active;
   const data = state.data;
-  if (!data || !id || id === 'off') return;
-  const zones = M.zones || [];
-  const layer = state.defs.find(l => l.id === id) || {};
-  const zoom = Number(M.camera?.zoom || 0);
-  const alpha = zoom < 4.6 ? 0.42 : 0.54;
-  const zFields = data.zone_fields || Z_FIELDS_FALLBACK;
+  if (!id || id === 'off') return;
   c.save();
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
   c.lineJoin = 'round';
-  if(id==='military'){
-    for(const unit of ui.state.units||[]){
-      c.strokeStyle=unit.goal?'#ffc653':'#42ffbd';
-      c.lineWidth=3/k;
-      c.beginPath();c.arc(M.px(unit.lon),M.py(unit.lat),12/k,0,2*Math.PI);c.stroke();
-    }
-    c.restore();return;
-  }
-  for (let i = 0; i < zones.length; i++) {
-    const z = zones[i];
-    if (!z || !z.p) continue;
-    if (typeof visible === 'function' && !visible(z)) continue;
-    const zi = Number.isInteger(z.i) ? z.i : i;
-    const row = data.zones?.[zi];
-    if (!row) continue;
-    let fill;
-    if (id === 'political') {
-      const ctry = data.countries?.[row[zFields.cc ?? 0]];
-      fill = rgba(ctry?.color || '#4f8fb0', alpha);
-    } else if (id === 'regions') {
-      const hue = Math.round(((zi * 137.508) + 17) % 360);
-      fill = `hsla(${hue}, 50%, 46%, ${alpha})`;
-    } else if (id === 'blocs') {
-      const ctry = data.countries?.[row[zFields.cc ?? 0]];
-      fill = rgba(ctry?.org_color || '#5c7482', alpha + 0.04);
-    } else {
-      const val = zoneMetric(id, row, data);
-      fill = rampColor(normalizeValue(val, layer), alpha);
-    }
-    c.fillStyle = fill;
-    c.fill(z.p);
-    c.strokeStyle = 'rgba(8, 20, 27, 0.45)';
-    c.lineWidth = 0.7 / Math.max(0.001, Number(k) || 1);
-    c.stroke(z.p);
-  }
-  if(id==='resources'){
-    for(const [key,areas] of Object.entries(data.basins||{})){
-      if(state.deposit && key!==state.deposit) continue;
-      for(const [lon,lat,km,name] of areas){
-        const r=km*M.N/(40075*Math.cos(lat*Math.PI/180)), x=M.px(lon), y=M.py(lat);
-        c.beginPath();c.arc(x,y,Math.max(r,3/k),0,2*Math.PI);
-        c.fillStyle='#ffde793d';c.fill();c.lineWidth=1.5/k;c.strokeStyle='#ffe197';c.stroke();
-        if(r*k>22 || state.deposit){
-          c.font='bold '+(12/k)+'px Arial';c.textAlign='center';
-          c.strokeStyle='#102032';c.lineWidth=3/k;
-          const label=minerals[key]+' · '+name;
-          c.strokeText(label,x,y);c.fillStyle='#fff5d6';c.fillText(label,x,y);
+  if (id === 'resources') {
+    const resource = state.resourceAtlas?.resources?.find(item => item.id === state.resourceId);
+    if (resource && typeof M.px === 'function' && typeof M.py === 'function') {
+      const color = RESOURCE_COLORS[resource.id] || '#e5c15e';
+      const zoom = Math.max(0.001, Number(k) || 1);
+      for (const [index, band] of (resource.bands || []).entries()) {
+        const key = `${resource.id}:${index}`;
+        let path = state.resourcePaths.get(key);
+        if (!path) {
+          path = new Path2D();
+          for (const ring of band.rings || []) {
+            if (ring.length < 4) continue;
+            const points = ring.map(point => [M.px(point[0]), M.py(point[1])]);
+            if (points.length > 3 && points[0][0] === points.at(-1)[0] && points[0][1] === points.at(-1)[1]) points.pop();
+            if (points.length < 3) continue;
+            const midpoint = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+            const first = midpoint(points.at(-1), points[0]);
+            path.moveTo(first[0], first[1]);
+            for (let i = 0; i < points.length; i++) {
+              const current = points[i];
+              const next = midpoint(current, points[(i + 1) % points.length]);
+              path.quadraticCurveTo(current[0], current[1], next[0], next[1]);
+            }
+            path.closePath();
+          }
+          state.resourcePaths.set(key, path);
         }
+        const alpha = [0.2, 0.36, 0.56][index] ?? 0.56;
+        c.fillStyle = rgba(color, alpha);
+        c.fill(path, 'evenodd');
+        c.strokeStyle = rgba(color, Math.min(0.9, alpha + 0.3));
+        c.lineWidth = (index === 0 ? 0.65 : 0.9) / zoom;
+        c.stroke(path);
       }
     }
+    c.restore();
+    return;
   }
+  if (id !== 'density' || !data) {
+    c.restore();
+    return;
+  }
+
+  if (!state.densityPaths || state.densitySource !== data) {
+    const zones = M.zones || [];
+    const layer = state.defs.find(item => item.id === 'density') || {};
+    const bins = Array.from({ length: 48 }, () => new Path2D());
+    const borders = new Path2D();
+    const counts = Array(48).fill(0);
+    for (let i = 0; i < zones.length; i++) {
+      const zone = zones[i];
+      if (!zone?.p) continue;
+      const zi = Number.isInteger(zone.i) ? zone.i : i;
+      const row = data.zones?.[zi];
+      if (!row) continue;
+      const bin = Math.round(normalizeValue(zoneMetric('density', row, data), layer) * (bins.length - 1));
+      bins[bin].addPath(zone.p);
+      borders.addPath(zone.p);
+      counts[bin]++;
+    }
+    state.densityPaths = { bins, borders, counts };
+    state.densitySource = data;
+  }
+  const alpha = Number(M.camera?.zoom || 0) < 4.6 ? 0.5 : 0.62;
+  for (let i = 0; i < state.densityPaths.bins.length; i++) {
+    if (!state.densityPaths.counts[i]) continue;
+    c.fillStyle = rampColor(i / (state.densityPaths.bins.length - 1), alpha);
+    c.fill(state.densityPaths.bins[i]);
+  }
+  c.strokeStyle = 'rgba(8, 20, 27, 0.45)';
+  c.lineWidth = 0.7 / Math.max(0.001, Number(k) || 1);
+  c.stroke(state.densityPaths.borders);
   c.restore();
 }
+
+const RESOURCE_COLORS = {
+  coal: '#817c71', oil: '#9b6948', gas: '#46a6cb', iron_ore: '#d35e37',
+  copper: '#d77b43', aluminum: '#c5d4dc', uranium: '#8cab47', gold: '#e4b83e',
+  silver: '#b6c4cf', nickel: '#879b69', lithium: '#ba8aca', rare_earth: '#7d70c8',
+  lead: '#77879a', zinc: '#4b9b91', cobalt: '#4969bd',
+};
 
 function populateSelect() {
   if (!state.select) return;
@@ -272,7 +286,6 @@ function swatchRow(swatches) {
   return wrap;
 }
 
-const minerals={coal:'Уголь',oil:'Нефть',gas:'Газ',iron_ore:'Железная руда',copper:'Медь',aluminum:'Бокситы',uranium:'Уран',gold:'Золото',timber:'Лес'};
 function updateLegend() {
   if (!state.legend) return;
   const id = state.active;
@@ -287,16 +300,64 @@ function updateLegend() {
   const def = { ...(state.defs.find(l => l.id === id) || FALLBACK_LAYERS.find(l => l.id === id) || { name: id }), ...rich };
   state.legend.append(el('div', { class: 'ml-name' }, def.name || def.short || id));
   if (def.desc) state.legend.append(el('div', { class: 'ml-desc' }, def.desc));
+  if (id === 'resources') {
+    if (!state.resourceAtlas) {
+      const message = state.resourceLoading ? 'Загрузка геологических данных…' :
+        (state.resourceError ? `Не удалось загрузить: ${state.resourceError}` : 'Геологические данные ещё не загружены');
+      state.legend.append(el('div', { class: 'ml-status' }, message));
+      if (!state.resourceLoading) {
+        const retry = el('button', { type: 'button', onclick: () => { loadResourceAtlas(); } }, 'Загрузить карту ресурсов');
+        state.legend.append(retry);
+      }
+      return;
+    }
+    const resources = state.resourceAtlas.resources || [];
+    if (!resources.length) {
+      state.legend.append(el('div', { class: 'ml-status' }, 'Источник не содержит контуров ресурсов.'));
+      return;
+    }
+    if (!resources.some(item => item.id === state.resourceId)) state.resourceId = resources[0].id;
+    const optionFor = item => {
+      const option = el('option', { value: item.id }, `${item.name} · ${fmt(item.site_count, 0)} точек`);
+      if (item.id === state.resourceId) option.selected = true;
+      return option;
+    };
+    const fuels = resources.filter(item => ['coal', 'oil', 'gas'].includes(item.id));
+    const ores = resources.filter(item => !['coal', 'oil', 'gas'].includes(item.id));
+    const filter = el('select', { 'aria-label': 'Вид полезного ископаемого' },
+      el('optgroup', { label: 'Топливные ресурсы' }, ...fuels.map(optionFor)),
+      el('optgroup', { label: 'Руды и металлы' }, ...ores.map(optionFor)));
+    filter.onchange = () => {
+      state.resourceId = filter.value;
+      updateLegend();
+      M.redraw?.();
+    };
+    state.legend.append(filter);
+    const selected = resources.find(item => item.id === state.resourceId);
+    state.legend.append(el('div', { class: 'ml-desc' },
+      `Атлас: ${resources.length} видов · ${fmt(selected?.site_count, 0)} точек · в регионах: ${fmt(selected?.mapped_site_count, 0)}.`));
+    const color = RESOURCE_COLORS[selected?.id] || '#e5c15e';
+    const bands = selected?.bands || [];
+    const key = el('div', { class: 'ml-resource-key' });
+    for (const [index, band] of bands.entries()) {
+      key.append(el('span', { class: 'ml-resource-grade' },
+        el('i', { style: { background: rgba(color, [0.2, 0.36, 0.56][index] ?? 0.56), borderColor: color } }),
+        band.label || `Уровень ${index + 1}`));
+    }
+    state.legend.append(key);
+    state.legend.append(el('div', { class: 'ml-desc' },
+      'Интенсивность показывает плотность зарегистрированных проявлений, а не процент содержания или подтверждённые запасы.'));
+    state.legend.append(el('div', { class: 'ml-desc' }, state.resourceAtlas.coverage_note || 'Контуры приблизительные.'));
+    state.legend.append(el('a', {
+      href: state.resourceAtlas.source_url, target: '_blank', rel: 'noopener noreferrer',
+      class: 'ml-desc',
+    }, `Источник: USGS MRDS, ${state.resourceAtlas.release_date || 'архив'}`));
+    return;
+  }
   if (!state.data) {
     const msg = state.loading ? 'Загрузка данных слоя…' : (state.error ? 'Не удалось загрузить слой: ' + state.error : 'Нет данных слоя');
     state.legend.append(el('div', { class: 'ml-status' }, msg));
     return;
-  }
-  if(id==='resources'){
-    const filter=el('select',{'aria-label':'Ресурсные зоны'},Object.entries({'':'Все районы',...minerals}).map(([value,n])=>el('option',{value},n)));
-    filter.value=state.deposit||'';
-    filter.onchange=()=>{state.deposit=filter.value;M.redraw()};
-    state.legend.append(filter,el('div',{class:'ml-desc'},'Золотые круги — примерные зоны добычи. Покрытие частичное.'));
   }
   if (Array.isArray(def.swatches) && def.swatches.length) {
     state.legend.append(swatchRow(def.swatches));
@@ -316,6 +377,38 @@ function updateLegend() {
   }
   const bits = [def.legend_low, def.legend_high].filter(Boolean);
   if (bits.length) state.legend.append(el('div', { class: 'ml-desc' }, bits.join(' · ')));
+}
+
+async function loadResourceAtlas() {
+  if (state.resourceAtlas) return state.resourceAtlas;
+  if (state.resourcePromise) return state.resourcePromise;
+  state.resourceLoading = true;
+  state.resourceError = null;
+  updateLegend();
+  state.resourcePromise = (async () => {
+    try {
+      const atlas = await get('/api/map/resources');
+      if (!atlas || !Array.isArray(atlas.resources)) throw new Error('Сервер вернул неполные данные ресурсов');
+      state.resourceAtlas = atlas;
+      state.resourcePaths.clear();
+      if (!state.resourceId || !atlas.resources.some(item => item.id === state.resourceId)) {
+        state.resourceId = atlas.resources[0]?.id || '';
+      }
+      updateLegend();
+      M.redraw?.();
+      return atlas;
+    } catch (e) {
+      state.resourceError = errorText(e);
+      updateLegend();
+      toast(`Карта ресурсов: ${state.resourceError}`);
+      return null;
+    } finally {
+      state.resourceLoading = false;
+      state.resourcePromise = null;
+      updateLegend();
+    }
+  })();
+  return state.resourcePromise;
 }
 
 function stateSignature() {
@@ -385,13 +478,13 @@ export function maybeRefreshMapData() {
     updateLegend();
     return;
   }
-  if (state.active === 'off') return;
+  if (state.active !== 'density') return;
   const sig = stateSignature();
   if (sig !== state.lastSig && !state.loading) {
     clearTimeout(state.timer);
     state.timer = setTimeout(() => {
       state.timer = null;
-      if (state.active !== 'off' && stateSignature() !== state.lastSig) refreshMapData(true);
+      if (state.active === 'density' && stateSignature() !== state.lastSig) refreshMapData(true);
     }, 350);
   }
 }
@@ -402,9 +495,12 @@ export function setMapLayer(id) {
   state.active = next;
   if (state.select && state.select.value !== next) state.select.value = next;
   updateLegend();
-  if (next !== 'off') {
+  if (next === 'density') {
     if (!state.data || state.lastSig !== stateSignature() || Date.now() - state.lastFetch > 8000) refreshMapData(true);
     else { updateLegend(); try { M.redraw?.(); } catch { /* ignore */ } }
+  } else if (next === 'resources') {
+    loadResourceAtlas();
+    M.redraw?.();
   } else {
     updateLegend();
     try { M.redraw?.(); } catch { /* ignore */ }
@@ -437,7 +533,11 @@ export function initMapLayers() {
 }
 
 export function mapLayersState() {
-  return { active: state.active, defs: state.defs, hasData: !!state.data };
+  return {
+    active: state.active,
+    defs: state.defs,
+    hasData: state.active === 'resources' ? !!state.resourceAtlas : !!state.data,
+  };
 }
 
 export function refreshLayerDefs() {

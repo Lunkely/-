@@ -207,9 +207,10 @@ def test_construction_lifecycle(client):
         assert closed["ok"] is True
 
 
-def test_production_orders_and_unit_spawn(client):
+def test_production_orders_add_military_equipment_to_stock(client):
     new_game(client, "DE")
     st = _state(client)
+    units_before = len(st["units"])
     cat = client.get("/api/production/catalog").json()
     assert cat["ok"] is True
     items = cat.get("items") or cat.get("recipes") or []
@@ -230,11 +231,16 @@ def test_production_orders_and_unit_spawn(client):
     cancelled = client.post("/api/production/cancel", json={"order_id": order2["order"]["id"]}).json()
     assert cancelled["ok"] is True
 
-    # Advance until the first order completes; spawned unit appears in state and /api/units.
+    # Completed military production is stored for manual deployment into a formation.
     adv = client.post("/api/game/advance", json={"days": days + 5, "stop": []}).json()
     assert adv["ok"] is True
     units = adv["state"]["units"]
-    assert len(units) >= 1, "military order did not deploy a unit"
+    assert len(units) == units_before, "produced equipment must not create an unassigned unit"
+    item = next(item for item in items if item["recipe"] == recipe)
+    assert adv["state"]["production"]["stock"][item["stock"]] >= o["units_total"]
+    done = next(item for item in adv["state"]["production"]["orders_all"] if item["id"] == o["id"])
+    assert "spawned_units" not in done
+    assert adv["state"]["production"]["model_stock"][recipe][o["model"]] >= o["units_total"]
     u = units[0]
     assert u["country"] == "DE" and u["hp"] > 0
 

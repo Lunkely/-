@@ -181,6 +181,30 @@ function reportPanel(summary) {
     sectionTitle('Завершённые проекты', String(s.projects.length));
     for (const p of s.projects) line(`${p.type === 'order' ? 'Заказ' : 'Объект'}: ${p.name}${p.region ? ' · ' + p.region : ''}${p.quantity ? ' × ' + p.quantity : ''}`, true);
   }
+  const operations = s.operations || {};
+  if (operations.construction?.length) {
+    sectionTitle('Строительство продолжается', String(operations.construction.length));
+    for (const p of operations.construction.slice(0, 10)) {
+      line(`${p.name}${p.region ? ' · ' + p.region : ''} · ${p.progress}% · ${p.paused ? 'пауза' : `${p.days_left} дн.`}`, true);
+    }
+  }
+  if (operations.production_orders?.length) {
+    sectionTitle('Производственные заказы', String(operations.production_orders.length));
+    for (const p of operations.production_orders.slice(0, 10)) line(`${p.name} × ${p.quantity} · ${p.days_left} дн.`, true);
+  }
+  if (operations.production_lines) {
+    const p = operations.production_lines;
+    stat('Линии / личный состав', `${p.used}/${p.capacity} занято · свободно ${p.free} · ${fmt(operations.manpower_available, 0)}`);
+  }
+  if (operations.shortages?.length) {
+    sectionTitle('Риски и нехватка');
+    for (const shortage of operations.shortages) line(shortage, true);
+  }
+  if (s.news_generation) {
+    const g = s.news_generation;
+    stat('Новости хода', `${g.count || 0} · ${g.source === 'ai' ? 'ИИ' : 'контекстный резервный режим'}${g.accepted_by_model ? ` · правдоподобных принято ${g.accepted_by_model}` : ''}`);
+    if (g.warning) note(g.warning);
+  }
   if ((s.events || []).length) {
     sectionTitle('События периода', String(s.events.length));
     for (const e of s.events) {
@@ -197,6 +221,9 @@ function reportPanel(summary) {
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '10px' } });
   b.append(row);
   action(row, 'Продолжить перемотку', () => { ui._reportDismissed = true; ui.lastReport = null; timePanel(); }, 'blue');
+  if ((s.events || []).some(e => e.choices?.length && e.decision_status === 'pending')) {
+    action(row, 'Решить события', () => window.panel(2));
+  }
   action(row, 'Журнал', () => window.MEngine?.journal());
   action(row, 'Откатить ход', async () => {
     const snaps = await loadSnapshots();

@@ -76,9 +76,69 @@ export async function politicsPanel() {
   stat('Стабильность', fmt(e.stability, 1) + '%');
   stat('Доверие / жизнь', `${fmt(e.life, 1)} · инфляция ${fmt(e.inflation, 1)}%`);
   stat('Следующие выборы', `${dateAt(e.election_day)} · через ${Math.max(0, e.election_day - ui.state.day)} дн.`);
+  const politics = e.politics || {};
+  stat('Политическая сила', `${fmt(politics.political_power, 1)} / 200`);
+  const lawSpending = Number(politics.modifiers?.spending || 0);
+  if (lawSpending) stat('Нагрузка законов на бюджет', `${lawSpending > 0 ? '+' : ''}${fmt(lawSpending, 1)}% ВВП`);
   sectionTitle('Рейтинги партий');
   partyBars(e.parties, e.government);
-  note('На выборах правительство формирует лидирующая партия. Поддержка зависит от экономики, бюджета, стабильности и событий. Итоги выборов меняют правительство автоматически по ходу времени.');
+  for (const p of e.parties || []) line(`${p.name} · ${p.ideology || 'идеология не указана'}`, true);
+  if (politics.campaign) {
+    stat('Предвыборная кампания', politics.campaign.party);
+  } else if (e.parties?.length > 1) {
+    const choice = el('select', {'aria-label':'Поддержать партию'},
+      ...e.parties.map(p => el('option', {value:p.name}, p.name)));
+    b.append(choice);
+    note('Одна кампания до выборов. К рейтингу партии при подсчёте голосов прибавится 8 очков до нормализации.');
+    const start = action(b, 'Начать кампанию · 30 силы', async () => {
+      const result = await post('/api/politics/campaign', {party:choice.value});
+      adoptState(result.state);
+      await politicsPanel();
+    }, 'blue');
+    start.disabled = politics.political_power < 30;
+  }
+  sectionTitle('Законы');
+  for (const [law, config] of Object.entries(politics.law_options || {})) {
+    const row = el('div', { style: { display: 'grid', gap: '5px', margin: '8px 0', padding: '7px', border: '1px solid #ffffff18', borderRadius: '6px' } });
+    const current = politics.laws?.[law];
+    const choices = Object.entries(config.choices || {});
+    const select = el('select', { 'aria-label': config.label },
+      ...choices.map(([key, choice]) => el('option', { value: key }, choice.label)));
+    select.value = current || '';
+    const description = el('small', {}, `${config.label} · цена ${config.cost} силы`);
+    const detail = el('small', {});
+    const updateDetail = () => {
+      const choice = config.choices?.[select.value];
+      detail.textContent = `${choice?.description || ''}${select.value === current ? ' · действует' : ''}`;
+    };
+    select.onchange = updateDetail;
+    updateDetail();
+    row.append(description, select, detail);
+    action(row, 'Принять закон', async () => {
+      const res = await post('/api/politics/law', { law, choice: select.value });
+      adoptState(res.state);
+      toast('Закон принят');
+      politicsPanel();
+    }, 'blue');
+    b.append(row);
+  }
+  sectionTitle('Кабинет · назначение министров');
+  for (const [ministry, label] of Object.entries(politics.ministries || {})) {
+    const row = el('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', margin: '6px 0' } });
+    row.append(el('span', {}, `${label}:`));
+    const select = el('select', { 'aria-label': `${label} · партия` },
+      ...(e.parties || []).map(p => el('option', { value: p.name }, p.name)));
+    select.value = politics.cabinet?.[ministry] || e.government || '';
+    row.append(select);
+    action(row, 'Назначить · 20', async () => {
+      const res = await post('/api/politics/cabinet', { ministry, party: select.value });
+      adoptState(res.state);
+      toast('Министр назначен');
+      politicsPanel();
+    });
+    b.append(row);
+  }
+  note('Политическая сила накапливается со временем. Законы и назначения требуют поддержки парламента; выборы обновляют правительство и его кабинет.');
   const row = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
   b.append(row);
   action(row, '‹ Бюджет', () => economyPanel());
@@ -93,10 +153,10 @@ export async function marketPanel() {
   try { m = await get('/api/world/market'); } catch (err) { toast(errorText(err)); return; }
   const b = panelHead('Ресурсы и мировой рынок', `${countryName(m.country)} · ${dateAt(ui.state.day)}`);
   stat('Торговля ресурсами', `${m.resource_trade_daily >= 0 ? '+' : ''}${fmt(m.resource_trade_daily, 3)} / день · всего ${fmt(m.resource_trade_total, 1)} млрд`);
-  const filter=el('select',{'aria-label':'Выбор ресурса'},el('option',{value:''},'Все ресурсы'),m.market.map(r=>el('option',{value:r.key},r.name)));
+  const filter=el('select',{'aria-label':'Выбор ресурса'},m.market.map(r=>el('option',{value:r.key},r.name)));
   b.append(filter);
   const narrow=()=>b.querySelectorAll('[data-resource]').forEach(n=>n.hidden=Boolean(filter.value && filter.value!==n.dataset.resource));
-  filter.value=marketKey;
+  filter.value=m.market.some(r=>r.key===marketKey)?marketKey:(m.market[0]?.key||'');
   filter.onchange=()=>{marketKey=filter.value;narrow()};
   for (const r of m.market || []) {
     const res = m.resources?.[r.key] || {};
@@ -132,7 +192,7 @@ export async function marketPanel() {
       }catch(e){toast(errorText(e))}
     }
     action(controls,'Применить',()=>save(false),'blue');
-    action(controls,'Отменить торговлю',()=>save(true));
+
     if(res.shortage) d.append(el('small',{},'Дефицит за сутки · '+fmt(res.shortage,4)));
     d.dataset.resource=r.key;
     d.append(controls);

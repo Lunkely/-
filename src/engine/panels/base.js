@@ -4,9 +4,65 @@ import { ui, adoptState, countryName, currency } from '../store.js';
 
 export const PANEL_TITLES = [
   'Дипломатия', 'Страны', 'Новости', 'Строительство', 'Армия', 'Экономика',
-  'Настройки', 'Действия', 'Время', 'Ресурсы и рынок', 'Поиск города', 'Сводка',
+  'Настройки', 'Действия', 'Время', 'Ресурсы и рынок', '', 'Сводка',
   'Наука и технологии',
 ];
+
+let windowPosition = null;
+
+function enableWindowDragging(panel, heading) {
+  heading.classList.add('windowHandle');
+  heading.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    const rect = panel.getBoundingClientRect();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    heading.setPointerCapture(event.pointerId);
+    const move = current => {
+      const left = Math.max(0, Math.min(window.innerWidth - Math.min(rect.width, 120), rect.left + current.clientX - startX));
+      const top = Math.max(0, Math.min(window.innerHeight - 48, rect.top + current.clientY - startY));
+      windowPosition = { left, top };
+      panel.style.setProperty('left', left + 'px', 'important');
+      panel.style.setProperty('top', top + 'px', 'important');
+    };
+    const stop = () => {
+      heading.removeEventListener('pointermove', move);
+      heading.removeEventListener('lostpointercapture', stop);
+    };
+    heading.addEventListener('pointermove', move);
+    heading.addEventListener('lostpointercapture', stop);
+  });
+  if (windowPosition) {
+    panel.style.setProperty('left', Math.min(windowPosition.left, window.innerWidth - 120) + 'px', 'important');
+    panel.style.setProperty('top', Math.min(windowPosition.top, window.innerHeight - 48) + 'px', 'important');
+  }
+}
+
+function enableWindowResizing(panel) {
+  const grip = el('div', {class: 'windowResize', title: 'Изменить размер окна'});
+  panel.append(grip);
+  grip.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    const rect = panel.getBoundingClientRect();
+    const startX = event.clientX, startY = event.clientY;
+    grip.setPointerCapture(event.pointerId);
+    const move = current => {
+      const maxWidth = Math.max(240, window.innerWidth - rect.left);
+      const maxHeight = Math.max(180, window.innerHeight - rect.top);
+      const width = Math.min(maxWidth, Math.max(Math.min(320, maxWidth), rect.width + current.clientX - startX));
+      const height = Math.min(maxHeight, Math.max(Math.min(240, maxHeight), rect.height + current.clientY - startY));
+      panel.style.setProperty('width', width + 'px', 'important');
+      panel.style.setProperty('height', height + 'px', 'important');
+      panel.style.setProperty('max-height', maxHeight + 'px', 'important');
+    };
+    const stop = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('lostpointercapture', stop);
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('lostpointercapture', stop);
+  });
+}
 
 export function panelHead(title, subtitle = '') {
   const b = box();
@@ -18,6 +74,8 @@ export function panelHead(title, subtitle = '') {
     onclick: () => window.panel(-1),
   }, '×'), title);
   b.append(h);
+  enableWindowDragging(b, h);
+  enableWindowResizing(b);
   if (subtitle) b.append(el('small', {}, subtitle));
   return b;
 }
@@ -131,7 +189,8 @@ export function partyBars(parties, government) {
   const wrap = el('div');
   for (const p of parties || []) {
     const d = el('div', { style: { margin: '5px 0' } });
-    d.append(el('div', { class: 'stat' }, el('span', {}, (p.name === government ? '● ' : '') + (p.name || '')), el('b', {}, fmt(p.support, 1) + '%')));
+    const party = el('span', {}, (p.name === government ? '● ' : '') + (p.name || ''));
+    d.append(el('div', { class: 'stat' }, party, el('b', {}, fmt(p.support, 1) + '%')));
     const bar = el('div', { style: { height: '5px', borderRadius: '3px', background: '#ffffff14', overflow: 'hidden' } });
     bar.append(el('div', { style: { width: Math.max(0, Math.min(100, Number(p.support) || 0)) + '%', height: '100%', background: p.color || '#5d93a8' } }));
     d.append(bar);

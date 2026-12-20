@@ -17,6 +17,7 @@ ALLOWED_AGREEMENTS = {
     "license": "Лицензирование продукции",
     "aid": "Международная помощь",
     "guarantee": "Дипломатические гарантии",
+    "transit": "Соглашение о транзите",
     "peace": "Мирный договор",
     "union": "Международное объединение",
     "other": "Иное соглашение",
@@ -309,6 +310,8 @@ def confirm_agreement(state: dict, chat_id: str, message_id: str, accept: bool =
         effect_rel += 8.0
     elif ptype == "guarantee":
         effect_rel += 5.0
+    elif ptype == "transit":
+        effect_rel += 3.0
     elif ptype == "union":
         effect_growth += 0.25
         effect_rel += 8.0

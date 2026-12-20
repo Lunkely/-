@@ -1,0 +1,229 @@
+{
+  "DE": {
+    "drone": [
+      ["Luna NG · reconnaissance UAV", "uav", "fleet_DE_drone_luna_ng", ["defense_3"]],
+      ["Heron TP · reconnaissance UAV", "uav", "fleet_DE_drone_heron_tp", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["IRIS-T SLM", "patriot", "fleet_DE_ad_iris_t_slm", ["defense_4"]],
+      ["Patriot PAC-3", "patriot", "fleet_DE_ad_patriot_pac3", ["defense_4"]]
+    ],
+    "launcher": [
+      ["MARS II · mobile rocket launcher", "m270", "fleet_DE_launcher_mars_ii", ["defense_3"]]
+    ],
+    "missile": [
+      ["Taurus KEPD 350", "patriot", "fleet_DE_missile_taurus", ["defense_2"]]
+    ]
+  },
+  "RU": {
+    "drone": [
+      ["Orlan-10 · reconnaissance UAV", "uav", "fleet_RU_drone_orlan10", ["defense_3"]],
+      ["Lancet-3 · loitering munition", "uav", "fleet_RU_drone_lancet3", ["defense_3", "robotics_2"]],
+      ["Geran-2 · one-way UAV", "uav", "fleet_RU_drone_geran2", ["defense_3"]],
+      ["FPV quadcopter · tactical", "uav", "fleet_RU_drone_fpv", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["S-400 Triumf", "patriot", "fleet_RU_ad_s400", ["defense_4"]],
+      ["Buk-M3", "patriot", "fleet_RU_ad_buk_m3", ["defense_4"]],
+      ["Tor-M2", "patriot", "fleet_RU_ad_tor_m2", ["defense_4"]],
+      ["Pantsir-S1", "patriot", "fleet_RU_ad_pantsir_s1", ["defense_4"]]
+    ],
+    "launcher": [
+      ["Iskander-M · mobile launcher", "m270", "fleet_RU_launcher_iskander_m", ["defense_3"]],
+      ["Yars · mobile launch complex", "m270", "fleet_RU_launcher_yars", ["defense_4", "space_2"]]
+    ],
+    "missile_silo": [
+      ["Sarmat · silo-based launch complex", "patriot", "fleet_RU_silo_sarmat", ["defense_4", "space_2"]]
+    ],
+    "missile": [
+      ["9M723 · Iskander-M ballistic missile", "patriot", "fleet_RU_missile_9m723", ["defense_2"]],
+      ["Kalibr · cruise missile", "patriot", "fleet_RU_missile_kalibr", ["defense_2"]],
+      ["RS-24 Yars · strategic missile", "patriot", "fleet_RU_missile_rs24", ["defense_4", "space_2"]]
+    ]
+  },
+  "US": {
+    "drone": [
+      ["RQ-20 Puma · reconnaissance UAV", "uav", "fleet_US_drone_rq20", ["defense_3"]],
+      ["MQ-9 Reaper · remotely piloted aircraft", "uav", "fleet_US_drone_mq9", ["defense_3"]],
+      ["Switchblade 600 · loitering munition", "uav", "fleet_US_drone_switchblade600", ["defense_3", "robotics_2"]]
+    ],
+    "air_defense": [
+      ["Patriot PAC-3", "patriot", "fleet_US_ad_patriot_pac3", ["defense_4"]],
+      ["THAAD", "patriot", "fleet_US_ad_thaad", ["defense_4"]],
+      ["NASAMS", "patriot", "fleet_US_ad_nasams", ["defense_4"]]
+    ],
+    "launcher": [
+      ["M142 HIMARS · mobile launcher", "m270", "fleet_US_launcher_himars", ["defense_3"]],
+      ["M270A2 · mobile rocket launcher", "m270", "fleet_US_launcher_m270a2", ["defense_3"]]
+    ],
+    "missile_silo": [
+      ["LGM-30G Minuteman III · silo complex", "patriot", "fleet_US_silo_minuteman3", ["defense_4", "space_2"]]
+    ],
+    "missile": [
+      ["AGM-158 JASSM-ER", "patriot", "fleet_US_missile_jassm_er", ["defense_2"]],
+      ["Tomahawk Block V", "patriot", "fleet_US_missile_tomahawk_v", ["defense_2"]],
+      ["LGM-30G Minuteman III", "patriot", "fleet_US_missile_minuteman3", ["defense_4", "space_2"]]
+    ]
+  },
+  "CN": {
+    "drone": [
+      ["Wing Loong II · reconnaissance/strike UAV", "uav", "fleet_CN_drone_wing_loong2", ["defense_3"]],
+      ["CH-4 · reconnaissance/strike UAV", "uav", "fleet_CN_drone_ch4", ["defense_3"]],
+      ["ASN-301 · loitering munition", "uav", "fleet_CN_drone_asn301", ["defense_3", "robotics_2"]]
+    ],
+    "air_defense": [
+      ["HQ-9B", "patriot", "fleet_CN_ad_hq9b", ["defense_4"]],
+      ["HQ-16", "patriot", "fleet_CN_ad_hq16", ["defense_4"]]
+    ],
+    "launcher": [
+      ["DF-21D · mobile launcher", "m270", "fleet_CN_launcher_df21d", ["defense_3"]],
+      ["DF-26 · mobile launcher", "m270", "fleet_CN_launcher_df26", ["defense_4"]]
+    ],
+    "missile_silo": [
+      ["DF-5B · silo-based launch complex", "patriot", "fleet_CN_silo_df5b", ["defense_4", "space_2"]],
+      ["DF-41 · silo-based launch complex", "patriot", "fleet_CN_silo_df41", ["defense_4", "space_2"]]
+    ],
+    "missile": [
+      ["DF-21D · anti-ship ballistic missile", "patriot", "fleet_CN_missile_df21d", ["defense_2"]],
+      ["DF-26 · intermediate-range missile", "patriot", "fleet_CN_missile_df26", ["defense_3"]]
+    ]
+  },
+  "TR": {
+    "drone": [
+      ["Bayraktar TB2 · reconnaissance/strike UAV", "uav", "fleet_TR_drone_tb2", ["defense_3"]],
+      ["Bayraktar Akıncı · high-altitude UAV", "uav", "fleet_TR_drone_akinci", ["defense_3"]],
+      ["Kargu-2 · loitering munition", "uav", "fleet_TR_drone_kargu2", ["defense_3", "robotics_2"]]
+    ],
+    "air_defense": [
+      ["Hisar-O+ ", "patriot", "fleet_TR_ad_hisar_o_plus", ["defense_4"]],
+      ["Siper", "patriot", "fleet_TR_ad_siper", ["defense_4"]]
+    ],
+    "launcher": [
+      ["Bora · mobile missile launcher", "m270", "fleet_TR_launcher_bora", ["defense_3"]]
+    ],
+    "missile": [
+      ["Bora · short-range ballistic missile", "patriot", "fleet_TR_missile_bora", ["defense_2"]]
+    ]
+  },
+  "UA": {
+    "drone": [
+      ["Leleka-100 · reconnaissance UAV", "uav", "fleet_UA_drone_leleka100", ["defense_3"]],
+      ["PD-2 · reconnaissance UAV", "uav", "fleet_UA_drone_pd2", ["defense_3"]],
+      ["FPV quadcopter · tactical", "uav", "fleet_UA_drone_fpv", ["defense_3"]],
+      ["RAM II · loitering munition", "uav", "fleet_UA_drone_ram2", ["defense_3", "robotics_2"]]
+    ],
+    "air_defense": [
+      ["S-300 · air-defense system", "patriot", "fleet_UA_ad_s300", ["defense_4"]],
+      ["NASAMS", "patriot", "fleet_UA_ad_nasams", ["defense_4"]],
+      ["Patriot PAC-3", "patriot", "fleet_UA_ad_patriot_pac3", ["defense_4"]],
+      ["IRIS-T SLM", "patriot", "fleet_UA_ad_iris_t_slm", ["defense_4"]]
+    ],
+    "launcher": [
+      ["M142 HIMARS · mobile launcher", "m270", "fleet_UA_launcher_himars", ["defense_3"]],
+      ["Neptune · coastal mobile launcher", "m270", "fleet_UA_launcher_neptune", ["defense_3"]]
+    ],
+    "missile": [
+      ["R-360 Neptune · coastal cruise missile", "patriot", "fleet_UA_missile_neptune", ["defense_2"]],
+      ["Vilkha-M · guided rocket", "patriot", "fleet_UA_missile_vilkha_m", ["defense_2"]]
+    ]
+  },
+  "IR": {
+    "drone": [
+      ["Shahed-136B · long-range loitering munition", "uav", "fleet_IR_drone_shahed136b", ["defense_3"]],
+      ["Mohajer-6 · reconnaissance/strike UAV", "uav", "fleet_IR_drone_mohajer6", ["defense_3"]],
+      ["Ababil-3 · reconnaissance UAV", "uav", "fleet_IR_drone_ababil3", ["defense_3"]],
+      ["FPV quadcopter · tactical", "uav", "fleet_IR_drone_fpv", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["Bavar-373", "patriot", "fleet_IR_ad_bavar373", ["defense_4"]],
+      ["Khordad-15", "patriot", "fleet_IR_ad_khordad15", ["defense_4"]]
+    ],
+    "launcher": [
+      ["Sejjil · mobile missile launcher", "m270", "fleet_IR_launcher_sejjil", ["defense_3"]],
+      ["Shahab-3 · mobile missile launcher", "m270", "fleet_IR_launcher_shahab3", ["defense_3"]]
+    ],
+    "missile": [
+      ["Sejjil · ballistic missile", "patriot", "fleet_IR_missile_sejjil", ["defense_2"]],
+      ["Khorramshahr · ballistic missile", "patriot", "fleet_IR_missile_khorramshahr", ["defense_2"]]
+    ]
+  },
+  "IL": {
+    "drone": [
+      ["Hermes 450 · reconnaissance UAV", "uav", "fleet_IL_drone_hermes450", ["defense_3"]],
+      ["Heron · reconnaissance UAV", "uav", "fleet_IL_drone_heron", ["defense_3"]],
+      ["IAI Harop · loitering munition", "uav", "fleet_IL_drone_harop", ["defense_3", "robotics_2"]]
+    ],
+    "air_defense": [
+      ["Iron Dome", "patriot", "fleet_IL_ad_iron_dome", ["defense_4"]],
+      ["David's Sling", "patriot", "fleet_IL_ad_davids_sling", ["defense_4"]],
+      ["Arrow 3", "patriot", "fleet_IL_ad_arrow3", ["defense_4", "space_2"]]
+    ],
+    "launcher": [
+      ["LORA · mobile missile launcher", "m270", "fleet_IL_launcher_lora", ["defense_3"]]
+    ],
+    "missile": [
+      ["LORA · precision missile", "patriot", "fleet_IL_missile_lora", ["defense_2"]],
+      ["Arrow 3 interceptor", "patriot", "fleet_IL_missile_arrow3", ["defense_4", "space_2"]]
+    ]
+  },
+  "GB": {
+    "drone": [
+      ["Watchkeeper WK450 · reconnaissance UAV", "uav", "fleet_GB_drone_wk450", ["defense_3"]],
+      ["MQ-9 Reaper · remotely piloted aircraft", "uav", "fleet_GB_drone_mq9", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["Sky Sabre", "patriot", "fleet_GB_ad_sky_sabre", ["defense_4"]],
+      ["Land Ceptor · air-defense system", "patriot", "fleet_GB_ad_land_ceptor", ["defense_4"]]
+    ],
+    "missile": [
+      ["Storm Shadow · cruise missile", "patriot", "fleet_GB_missile_storm_shadow", ["defense_2"]]
+    ]
+  },
+  "FR": {
+    "drone": [
+      ["Patroller · reconnaissance UAV", "uav", "fleet_FR_drone_patroller", ["defense_3"]],
+      ["MQ-9 Reaper · remotely piloted aircraft", "uav", "fleet_FR_drone_mq9", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["SAMP/T · air-defense system", "patriot", "fleet_FR_ad_sampt", ["defense_4"]],
+      ["Mistral 3", "patriot", "fleet_FR_ad_mistral3", ["defense_4"]]
+    ],
+    "launcher": [
+      ["M270 LRU · mobile rocket launcher", "m270", "fleet_FR_launcher_lru", ["defense_3"]]
+    ],
+    "missile": [
+      ["SCALP-EG · cruise missile", "patriot", "fleet_FR_missile_scalp", ["defense_2"]]
+    ]
+  },
+  "IN": {
+    "drone": [
+      ["Heron · reconnaissance UAV", "uav", "fleet_IN_drone_heron", ["defense_3"]],
+      ["Searcher Mk II · reconnaissance UAV", "uav", "fleet_IN_drone_searcher2", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["Akash · air-defense system", "patriot", "fleet_IN_ad_akash", ["defense_4"]],
+      ["S-400 · air-defense system", "patriot", "fleet_IN_ad_s400", ["defense_4"]]
+    ],
+    "launcher": [
+      ["BrahMos · mobile coastal launcher", "m270", "fleet_IN_launcher_brahmos", ["defense_3"]]
+    ],
+    "missile": [
+      ["BrahMos · cruise missile", "patriot", "fleet_IN_missile_brahmos", ["defense_2"]]
+    ]
+  },
+  "JP": {
+    "drone": [
+      ["ScanEagle · reconnaissance UAV", "uav", "fleet_JP_drone_scaneagle", ["defense_3"]]
+    ],
+    "air_defense": [
+      ["Type 03 Chu-SAM", "patriot", "fleet_JP_ad_chusam", ["defense_4"]],
+      ["Aegis BMD · air-defense system", "patriot", "fleet_JP_ad_aegis_bmd", ["defense_4"]]
+    ],
+    "launcher": [
+      ["Type 12 · mobile coastal launcher", "m270", "fleet_JP_launcher_type12", ["defense_3"]]
+    ],
+    "missile": [
+      ["Type 12 · guided missile", "patriot", "fleet_JP_missile_type12", ["defense_2"]]
+    ]
+  }
+}

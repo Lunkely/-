@@ -7,6 +7,18 @@ let constructionCatalog = null;
 let constructionCategory = 'Все';
 let factoryTab = 'military';
 
+function deployedCount(units, recipe, model = null) {
+  return units.reduce((total, unit) => {
+    if (Array.isArray(unit.composition) && unit.composition.length) {
+      if (!model && recipe === 'infantry') return total + (Number(unit.personnel) || 0);
+      return total + unit.composition
+        .filter(part => part.kind === recipe && (!model || part.name === model))
+        .reduce((count, part) => count + (Number(part.quantity) || 0), 0);
+    }
+    return total + (unit.kind === recipe && (!model || unit.model === model) ? unit.quantity || 1 : 0);
+  }, 0);
+}
+
 async function loadConstructionCatalog() {
   if (constructionCatalog) return constructionCatalog;
   try { constructionCatalog = (await get('/api/construction/catalog')).items || []; }
@@ -56,6 +68,8 @@ export async function industryPanel() {
     const icon=({road:'↝',hospital:'✚',chemical_plant:'⚗',school:'✎',railway:'⇆',university:'▥'})[it.type] || ({'Промышленность':'⚙','Транспорт':'⇄','Энергетика':'ϟ','Добыча ресурсов':'◆'})[group] || '▣';
     const est = it.estimate || {};
     const row = rowButton(icon+'  '+it.name, (it.type==='road'?'Наземная скорость +30% в 50 км · ':it.type==='chemical_plant'?'Выпуск товаров ↑ · настроение −1…8 вблизи городов · ':'')+`${it.category || ''} · ${money(it.cost_local ?? est.cost ?? it.cost, 2)} · ${it.days_local ?? est.days ?? it.days} дн. · сталь ${fmt(est.steel_need, 1)} · ${fmt(it.jobs, 0)} мест`, () => placementSetup(it.type));
+    const illustration = /офис/i.test(it.name) ? 'office' : /завод/i.test(it.name) ? 'factory' : null;
+    if (illustration) row.prepend(el('img', {class:'buildingArt', src:'/src/art/'+illustration+'.webp', alt:'', loading:'lazy'}));
     row.dataset.buildType = it.type;
     if(it.desc||est.description) row.append(el('small',{},it.desc||est.description));
     grid.append(row);
@@ -70,6 +84,15 @@ async function placementSetup(type) {
   if (!it) return toast('Неизвестный тип объекта');
   ui.buildType = type;
   const b = panelHead('Размещение · ' + it.name, it.desc || '');
+  if (it.resource_options?.length) {
+    const choices = it.resource_options.map(item => [item.key, item.name]);
+    let resource = ui.buildResource;
+    if (!choices.some(([key]) => key === resource)) resource = type === 'mine' ? 'coal' : 'iron_ore';
+    ui.buildResource = resource;
+    select(b, 'Ископаемое', choices, resource, value => { resource = value; ui.buildResource = value; });
+  } else {
+    ui.buildResource = null;
+  }
   const regions = Object.values(ui.state.regions || {}).sort((a, c) => (a.name || '').localeCompare(c.name || '', 'ru'));
   let rid = ui.buildRegion && ui.state.regions[ui.buildRegion] ? ui.buildRegion : regions[0]?.id;
   const sel = select(b, 'Регион', regions.map(r => [r.id, `${r.name} · ${fmt(r.population, 0)} чел.`]), rid, (v) => { rid = v; ui.buildRegion = v; });
@@ -82,23 +105,23 @@ async function placementSetup(type) {
     if (r.centroid) [lon, lat] = r.centroid;
     else if (r.bbox) { lon = (r.bbox[0] + r.bbox[2]) / 2; lat = (r.bbox[1] + r.bbox[3]) / 2; }
     else return toast('Нет координат региона — укажите точку на карте');
-    await placementPanel(type, lon, lat, rid);
+    await placementPanel(type, lon, lat, rid, ui.buildResource);
   }, 'blue');
   action(row, 'Указать точку на карте', () => {
     ui.buildType = type;
     ui.buildRegion = rid;
     const bb = panelHead('Выбор места · ' + it.name, 'Кликните на карте внутри своей страны. Панель закроется после подтверждения.');
-    action(bb, 'Отмена', () => { ui.buildType = null; industryPanel(); });
+    action(bb, 'Отмена', () => { ui.buildType = null; ui.buildResource = null; industryPanel(); });
   });
   action(row, 'Назад', () => { ui.buildType = null; industryPanel(); });
   note('Предпросмотр проверит стоимость, сталь, ограничения и свободное место. Строительство начнётся только после подтверждения.');
 }
 
-export async function placementPanel(type, lon, lat, region) {
+export async function placementPanel(type, lon, lat, region, resource = ui.buildResource) {
   if (!ensureState()) return;
   let res;
   try {
-    res = await post('/api/construction/preview', { building_type: type, lon, lat, region });
+    res = await post('/api/construction/preview', { building_type: type, lon, lat, region, resource });
   } catch (e) {
     toast(errorText(e));
     return placementSetup(type);
@@ -127,16 +150,17 @@ export async function placementPanel(type, lon, lat, region) {
   b.append(row);
   action(row, 'Начать строительство', async () => {
     try {
-      const out = await post('/api/construction/start', { building_type: type, lon, lat, region: p.region, funding: 1.0 });
+      const out = await post('/api/construction/start', { building_type: type, lon, lat, region: p.region, funding: 1.0, resource });
       adoptState(out.state);
       ui.buildType = null;
+      ui.buildResource = null;
       toast('Строительство начато: ' + (out.building?.type_name || p.name));
       industryPanel();
     } catch (e) {
       toast(errorText(e));
     }
   }, 'blue');
-  action(row, 'Отмена', () => { ui.buildType = null; industryPanel(); });
+  action(row, 'Отмена', () => { ui.buildType = null; ui.buildResource = null; industryPanel(); });
 }
 
 export async function buildingPanel(bid) {
@@ -218,8 +242,6 @@ export async function factoryPanel() {
   const b = panelHead('Производство', `${countryName(ui.state.player)} · линии ${p.used || 0}/${p.capacity || 0} · свободно ${p.free || 0}`);
   stat('Личный состав доступен', fmt(p.manpower_available, 0));
   const stock = p.stock || {};
-  const deployed = {};
-  for(const u of ui.state.units||[]) deployed[u.kind]=(deployed[u.kind]||0)+(u.quantity||1);
   const stockBits = Object.entries(stock).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${k}: ${fmt(v, 0)}`);
   if (stockBits.length) stat('Склад', stockBits.join(' · '));
   sectionTitle('Активные заказы', `${(p.orders || []).length}`);
@@ -246,7 +268,11 @@ export async function factoryPanel() {
   const grid=el('div',{class:'catalogGrid'});
   b.append(grid);
   for (const it of items) {
-    const btn=rowButton(`${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · ${deployed[it.recipe]?'в строю '+fmt(deployed[it.recipe],0):'на складе '+fmt(stock[it.stock] || 0, 0)}`, () => orderSetup(it, p));
+    const deployed = deployedCount(ui.state.units || [], it.recipe);
+    const btn=rowButton(`${it.available === false ? '◇ ' : ''}${it.name}${it.units > 1 ? ' · ' + it.units + ' шт.' : ''}`, `${money(it.cost, 2)} · ${it.days} дн. · сталь ${fmt(it.steel, 1)} · людей ${fmt(it.manpower, 0)} · ${deployed?'в строю '+fmt(deployed,0):'на складе '+fmt(stock[it.stock] || 0, 0)}`, () => {
+      if (it.available === false) import('./technology.js').then(m=>m.showFleet(it.recipe));
+      else orderSetup(it, p);
+    });
     btn.dataset.recipe=it.recipe;
     grid.append(btn);
   }
@@ -258,67 +284,87 @@ export async function factoryPanel() {
   note('Заказ занимает производственную линию. Готовая техника поступает на склад и может быть развёрнута в формирования; гражданская продукция идёт в экономику.');
 }
 
-export function orderSetup(it, catalog = ui.state.production, preselected=null) {
+export function orderSetup(it, catalog = ui.state.production, preselected=null, returnTo=factoryPanel) {
   const maxQty = Math.max(1, Math.min(50, Number(catalog.max_quantity) || 50));
   const steelHave = Math.max(0, Number(catalog.steel_available) || 0);
   const steelPrice = Math.max(0, Number(catalog.steel_price) || 0);
   const b = panelHead('Заказ · ' + it.name, `${money(it.cost, 2)} за единицу · ${it.days} дн. на линии`);
   stat('Ресурсы на единицу', `сталь ${fmt(it.steel, 1)} · личный состав ${fmt(it.manpower, 0)}`);
   stat('Сталь на складе', `${fmt(steelHave, 1)} · импорт ${money(steelPrice, 3)} / ед.`);
+  const materials = it.materials || {};
+  const materialResources = catalog.material_resources || {};
+  if (Object.keys(materials).length) {
+    stat('Сырьё на единицу', Object.entries(materials).map(([key, amount]) =>
+      `${key} ${fmt(amount, 3)} · склад ${fmt(materialResources[key]?.stock, 3)}`
+    ).join(' · '));
+  }
   let model=null;
   if(it.variants?.length){
     const variants=it.variants;
     model=preselected||variants.find(v=>v.unlocked)?.name;
     const preview=el('img',{style:{width:'100%',height:'115px',objectFit:'cover',borderRadius:'10px'}});
+    preview.onerror=()=>{preview.hidden=true;};
     const info=el('small',{});
     b.append(info);
     const show=()=>{
       const v=variants.find(v=>v.name===model);
-      preview.src='photos/'+v.photo+'.jpg';
-      info.textContent=model+' · в строю: '+fmt(ui.state.units.filter(u=>u.model===model).reduce((n,u)=>n+(u.quantity||1),0),0)+' · выпущено: '+(catalog.stock_by_model?.[model]||0)+' · темп движения: '+v.pace+' км/день';
+      preview.hidden = !v.photo;
+      if (v.photo) preview.src='photos/'+v.photo+'.jpg';
+      const pace = ['tank','apc','artillery','launcher','aircraft','helicopter','ship'].includes(it.recipe)
+        ? ' · темп движения: '+v.pace+' км/день' : '';
+      info.textContent=model+' · в строю: '+fmt(deployedCount(ui.state.units||[],it.recipe,model),0)+' · на складе: '+fmt(catalog.model_stock?.[it.recipe]?.[model]||catalog.stock_by_model?.[model]||0,0)+pace;
     };
     if(model){show();b.append(preview)}
     select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show()});
     note(it.recipe==='ship'?'Схематический силуэт · игровая последовательность освоения.':'Фотография семейства · стоимость по классу.');
     if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>import('./technology.js').then(m=>m.showFleet(it.recipe)));
   }
-  if(it.military && it.recipe!=='ammo')stat('В строю · вся категория',fmt(ui.state.units.filter(u=>u.kind===it.recipe).reduce((n,u)=>n+(u.quantity||1),0),0));
+  if(it.military && it.recipe!=='ammo')stat('В строю · вся категория',fmt(deployedCount(ui.state.units||[],it.recipe),0));
   else stat('На складе', fmt((ui.state.production?.stock || {})[it.stock] || 0, 0));
   const row = el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '8px' } });
   b.append(row);
   row.append(el('span', {}, 'Количество:'));
   const qty = el('input', { type: 'number', min: 1, max: maxQty, value: 1, style: { width: '70px' } });
   row.append(qty);
+  const factories = el('input', {type:'number', min:1, max:Math.max(1,catalog.free), value:1, style:{width:'70px'}});
+  if (it.military) row.append(el('label', {}, 'Заводы', factories));
   const total = el('b', {}, '');
   row.append(total);
   const quote = (n) => {
     const base = Number(it.cost) * n;
     const steelNeed = Number(it.steel) * n;
     const shortfall = Math.max(0, steelNeed - steelHave);
-    const importCost = shortfall * steelPrice;
-    return { base, steelNeed, shortfall, importCost, total: base + importCost };
+    const steelImportCost = shortfall * steelPrice;
+    const materialImportCost = Object.entries(materials).reduce((sum, [key, perUnit]) => {
+      const resource = materialResources[key] || {};
+      const need = Number(perUnit) * n;
+      return sum + Math.max(0, need - Number(resource.stock || 0)) * Number(resource.price || 0);
+    }, 0);
+    return { base, steelNeed, shortfall, importCost: steelImportCost + materialImportCost,
+      materialImportCost, total: base + steelImportCost + materialImportCost };
   };
   const update = () => {
     const n = Math.max(1, Math.min(maxQty, Number(qty.value) || 1));
     qty.value = n;
     const q = quote(n);
-    total.textContent = `${money(q.total, 2)}${q.importCost > 0 ? ' (вкл. импорт стали ' + money(q.importCost, 2) + ')' : ''} · ${it.days} дн. · сталь ${fmt(q.steelNeed, 1)} · людей ${fmt(Number(it.manpower) * n, 0)}`;
+    total.textContent = `${money(q.total, 2)}${q.importCost > 0 ? ' (сырьевой импорт ' + money(q.importCost, 2) + ')' : ''} · ${Math.ceil(it.days / Math.max(1, Number(factories.value) || 1))} дн. · сталь ${fmt(q.steelNeed, 1)} · людей ${fmt(Number(it.manpower) * n, 0)}`;
   };
   qty.oninput = update;
+  factories.oninput = update;
   update();
   const actions = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' } });
   b.append(actions);
   action(actions, 'Заказать', async () => {
     const n = Math.max(1, Math.min(maxQty, Number(qty.value) || 1));
     try {
-      const out = await post('/api/production/order', { recipe: it.recipe, model, quantity: n });
+      const out = await post('/api/production/order', { recipe: it.recipe, model, quantity: n, factories: Number(factories.value) });
       adoptState(out.state);
       toast('Заказ принят: ' + (out.order?.name || it.name));
-      factoryPanel();
+      returnTo();
     } catch (e) {
       toast(errorText(e));
     }
   }, 'blue');
-  action(actions, 'Назад', () => factoryPanel());
+  action(actions, 'Назад', returnTo);
   note('Стоимость, импорт стали и сроки рассчитаны движком с учётом вашей экономики, оборонного бюджета и загрузки линий.');
 }

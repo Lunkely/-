@@ -12,12 +12,17 @@ import math
 from datetime import date
 from typing import Any
 
+from . import politics
+
 MAX_DAY = 1_000_000
 
 _DEFAULT_LISTS = ("buildings", "units", "chats", "news", "journal", "agreements", "events",
                   "modifiers", "selected", "action_drafts")
 _DEFAULT_DICTS = ("rules", "settings", "production", "stats", "market", "ai_memory")
-_DEFAULT_PRODUCTION = {"lines": [], "stock": {}, "capacity_base": 12, "orders": []}
+_DEFAULT_PRODUCTION = {
+    "lines": [], "stock": {}, "stock_by_model": {}, "stock_by_country": {},
+    "capacity_base": 12, "orders": [],
+}
 _DEFAULT_STATS = {"history": []}
 
 _COUNTRY_NUMERIC = ("population", "gdp", "gdp_usd", "cash", "debt", "stability", "life",
@@ -122,6 +127,18 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
             else:
                 st[key] = []
 
+    for i, agreement in enumerate(st.get("agreements", [])):
+        if not isinstance(agreement, dict) or agreement.get("type") != "transit":
+            continue
+        parties = agreement.get("parties")
+        if (not isinstance(parties, list) or len(parties) < 2
+                or not isinstance(countries, dict)
+                or any(not isinstance(party, str) or party not in countries for party in parties)
+                or len(set(parties)) != len(parties)):
+            errors.append(f"agreements[{i}].parties: для транзита нужны уникальные страны")
+        if not isinstance(agreement.get("status"), str) or not agreement["status"]:
+            errors.append(f"agreements[{i}].status: ожидается статус соглашения")
+
     if isinstance(st.get("production"), dict):
         prod = st["production"]
         for key, default in _DEFAULT_PRODUCTION.items():
@@ -134,6 +151,33 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
             for sk, sv in prod["stock"].items():
                 if not _finite_number(sv):
                     errors.append(f"production.stock.{sk}: должно быть конечным числом")
+        if isinstance(prod.get("stock_by_model"), dict):
+            for model, quantity in prod["stock_by_model"].items():
+                if (not isinstance(model, str) or not model.strip() or not _finite_number(quantity)
+                        or float(quantity) < 0 or float(quantity) > 1_000_000_000
+                        or not float(quantity).is_integer()):
+                    errors.append(f"production.stock_by_model.{model}: целое количество от 0 до 1000000000")
+        if isinstance(prod.get("stock_by_country"), dict):
+            for cc, inventory in prod["stock_by_country"].items():
+                if not isinstance(cc, str) or not isinstance(countries, dict) or cc not in countries:
+                    errors.append(f"production.stock_by_country.{cc}: неизвестная страна")
+                    continue
+                if not isinstance(inventory, dict):
+                    errors.append(f"production.stock_by_country.{cc}: ожидается объект")
+                    continue
+                for field in ("stock", "stock_by_model"):
+                    values = inventory.get(field)
+                    if not isinstance(values, dict):
+                        errors.append(f"production.stock_by_country.{cc}.{field}: ожидается объект")
+                        continue
+                    for key, quantity in values.items():
+                        if (not isinstance(key, str) or not key.strip() or not _finite_number(quantity)
+                                or float(quantity) < 0 or float(quantity) > 1_000_000_000
+                                or not float(quantity).is_integer()):
+                            errors.append(
+                                f"production.stock_by_country.{cc}.{field}.{key}: "
+                                "целое количество от 0 до 1000000000"
+                            )
         if isinstance(prod.get("orders"), list):
             seen_oids: set[str] = set()
             for i, order in enumerate(prod["orders"]):
@@ -159,9 +203,22 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                 if ostatus is not None and not isinstance(ostatus, str):
                     errors.append(f"production.orders[{i}].status: ожидается строка")
                 for field in ("days_left", "total_days", "cost", "quantity", "units_total",
-                              "manpower", "steel", "steel_shortfall", "import_cost", "base_cost"):
+                              "manpower", "steel", "steel_shortfall", "import_cost", "base_cost",
+                              "materials_import_cost"):
                     if field in order and not _finite_number(order[field]):
                         errors.append(f"production.orders[{i}].{field}: должно быть конечным числом")
+                for field in ("materials_need", "materials_shortfall"):
+                    if field in order:
+                        values = order[field]
+                        if not isinstance(values, dict):
+                            errors.append(f"production.orders[{i}].{field}: ожидается объект")
+                        else:
+                            for resource, amount in values.items():
+                                if not isinstance(resource, str) or not _finite_number(amount) or float(amount) < 0:
+                                    errors.append(
+                                        f"production.orders[{i}].{field}.{resource}: "
+                                        "должно быть неотрицательным числом"
+                                    )
                 if "quantity" in order and _finite_number(order["quantity"]):
                     qnum = float(order["quantity"])
                     if qnum != int(qnum) or not (1 <= int(qnum) <= 50):
@@ -199,9 +256,18 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                 continue
             if not isinstance(cs.get("name"), str) or not cs.get("name").strip():
                 errors.append(f"countries.{cc}.name: отсутствует название")
+            if repair:
+                defaults = politics.initial_state(str(cs.get("government") or "Правительство"))
+                for field in ("political_power", "laws", "cabinet"):
+                    if field not in cs:
+                        cs[field] = defaults[field]
             for field in _COUNTRY_NUMERIC:
                 if field in cs and not _finite_number(cs[field]):
                     errors.append(f"countries.{cc}.{field}: должно быть конечным числом")
+            if "political_power" in cs and (
+                not _finite_number(cs["political_power"]) or not 0 <= float(cs["political_power"]) <= 200
+            ):
+                errors.append(f"countries.{cc}.political_power: требуется число от 0 до 200")
             if isinstance(cs.get("spending"), dict):
                 for sk, sv in cs["spending"].items():
                     if not _finite_number(sv):
@@ -210,6 +276,28 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                 for i, party in enumerate(cs["parties"]):
                     if not isinstance(party, dict) or not isinstance(party.get("name"), str):
                         errors.append(f"countries.{cc}.parties[{i}]: некорректная запись")
+            laws = cs.get("laws")
+            if laws is not None:
+                if not isinstance(laws, dict):
+                    errors.append(f"countries.{cc}.laws: ожидается объект")
+                else:
+                    for law, choice in laws.items():
+                        options = politics.LAW_OPTIONS.get(law, {}).get("choices", {})
+                        if not isinstance(choice, str) or choice not in options:
+                            errors.append(f"countries.{cc}.laws.{law}: неизвестный закон")
+            cabinet = cs.get("cabinet")
+            if cabinet is not None:
+                if not isinstance(cabinet, dict):
+                    errors.append(f"countries.{cc}.cabinet: ожидается объект")
+                else:
+                    party_values = cs.get("parties")
+                    party_names = {
+                        item.get("name") for item in party_values
+                        if isinstance(item, dict) and isinstance(item.get("name"), str)
+                    } if isinstance(party_values, list) else set()
+                    for ministry, party in cabinet.items():
+                        if ministry not in politics.MINISTRIES or not isinstance(party, str) or party not in party_names:
+                            errors.append(f"countries.{cc}.cabinet.{ministry}: некорректное назначение")
             resources = cs.get("resources")
             if resources is not None:
                 if not isinstance(resources, dict):
@@ -255,6 +343,10 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
             btype = item.get("type")
             if not isinstance(btype, str) or not btype.strip():
                 errors.append(f"buildings[{i}].type: отсутствует тип объекта")
+            if "resource" in item and (
+                not isinstance(item["resource"], str) or not item["resource"].strip()
+            ):
+                errors.append(f"buildings[{i}].resource: ожидается строковый идентификатор сырья")
             country = item.get("country")
             if not isinstance(country, str) or not country.strip():
                 errors.append(f"buildings[{i}].country: отсутствует страна")
@@ -320,6 +412,83 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
             for field in ("lon", "lat", "hp"):
                 if field in item and not _finite_number(item[field]):
                     errors.append(f"units[{i}].{field}: должно быть конечным числом")
+            goal = item.get("goal")
+            if goal is not None:
+                if not isinstance(goal, dict):
+                    errors.append(f"units[{i}].goal: ожидается объект или null")
+                else:
+                    gx, gy = goal.get("lon", goal.get("x")), goal.get("lat", goal.get("y"))
+                    if (not _finite_number(gx) or not _finite_number(gy)
+                            or not -180 <= float(gx) <= 180 or not -90 <= float(gy) <= 90):
+                        errors.append(f"units[{i}].goal: некорректные координаты")
+                    route_version = goal.get("route_version")
+                    if route_version is not None and (
+                        isinstance(route_version, bool) or not isinstance(route_version, int)
+                        or route_version != 1
+                    ):
+                        errors.append(f"units[{i}].goal.route_version: неизвестная версия маршрута")
+                    for field in ("eta_days", "total_km"):
+                        if field in goal and (
+                            not _finite_number(goal[field]) or float(goal[field]) < 0
+                        ):
+                            errors.append(f"units[{i}].goal.{field}: ожидается неотрицательное число")
+                    path = goal.get("path")
+                    if path is not None:
+                        if not isinstance(path, list) or len(path) > 200_000:
+                            errors.append(f"units[{i}].goal.path: ожидается список точек маршрута")
+                        else:
+                            for j, point in enumerate(path):
+                                if isinstance(point, dict):
+                                    px, py = point.get("lon", point.get("x")), point.get("lat", point.get("y"))
+                                elif isinstance(point, (list, tuple)) and len(point) >= 2:
+                                    px, py = point[0], point[1]
+                                else:
+                                    errors.append(f"units[{i}].goal.path[{j}]: некорректная точка")
+                                    continue
+                                if (not _finite_number(px) or not _finite_number(py)
+                                        or not -180 <= float(px) <= 180 or not -90 <= float(py) <= 90):
+                                    errors.append(f"units[{i}].goal.path[{j}]: координаты вне допустимых границ")
+                                    break
+            for field in ("personnel", "front_priority"):
+                if field not in item:
+                    continue
+                val = item[field]
+                upper = 1000000 if field == "personnel" else 5
+                lower = 0 if field == "personnel" else 0
+                if (not _finite_number(val) or not float(val).is_integer()
+                        or not lower <= float(val) <= upper):
+                    errors.append(f"units[{i}].{field}: целое число от {lower} до {upper}")
+            for field in ("formation_type", "deployment", "border_country", "region"):
+                if field in item and item[field] is not None and not isinstance(item[field], str):
+                    errors.append(f"units[{i}].{field}: ожидается строка")
+            if item.get("formation_type") is not None and item["formation_type"] not in {
+                "mechanized", "armored", "infantry", "artillery", "recon", "reserve",
+            }:
+                errors.append(f"units[{i}].formation_type: неизвестный тип формирования")
+            if item.get("deployment") is not None and item["deployment"] not in {"border", "reserve"}:
+                errors.append(f"units[{i}].deployment: ожидается border или reserve")
+            if "zone" in item and item["zone"] is not None and (
+                isinstance(item["zone"], bool) or not isinstance(item["zone"], int) or item["zone"] < 0
+            ):
+                errors.append(f"units[{i}].zone: ожидается неотрицательный целый номер")
+            composition = item.get("composition")
+            if composition is not None:
+                if not isinstance(composition, list) or len(composition) > 16:
+                    errors.append(f"units[{i}].composition: ожидается список до 16 типов техники")
+                else:
+                    for j, part in enumerate(composition):
+                        label = f"units[{i}].composition[{j}]"
+                        if not isinstance(part, dict):
+                            errors.append(f"{label}: ожидается объект")
+                            continue
+                        if part.get("kind") not in {"tank", "apc", "artillery", "aircraft", "helicopter", "missile", "ship"}:
+                            errors.append(f"{label}.kind: неизвестный тип техники")
+                        if not isinstance(part.get("name"), str) or not part["name"].strip():
+                            errors.append(f"{label}.name: отсутствует название")
+                        quantity = part.get("quantity")
+                        if (not _finite_number(quantity) or float(quantity) < 0
+                                or not float(quantity).is_integer() or float(quantity) > 100000):
+                            errors.append(f"{label}.quantity: целое число от 0 до 100000")
 
     def _valid_day(value: Any) -> bool:
         return _finite_number(value) and float(value).is_integer() and 0.0 <= float(value) <= MAX_DAY
@@ -399,6 +568,14 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
             for sf in ("text", "description", "date_label", "kind", "source"):
                 if sf in rec and rec[sf] is not None and not isinstance(rec[sf], str):
                     errors.append(f"{label}.{sf}: ожидается строка")
+            if "event_id" in rec and rec["event_id"] is not None and not isinstance(rec["event_id"], str):
+                errors.append(f"{label}.event_id: ожидается строка")
+            if "realism_score" in rec and rec["realism_score"] is not None:
+                score = rec["realism_score"]
+                if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
+                    errors.append(f"{label}.realism_score: целое число от 0 до 100")
+            if "has_choices" in rec and not isinstance(rec["has_choices"], bool):
+                errors.append(f"{label}.has_choices: ожидается логическое значение")
 
     _check_records("news", "title", numeric=("day", "importance", "lon", "lat"),
                    require_category=True, require_importance=True, require_day=True, require_date=True)
@@ -429,6 +606,57 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                             lo, hi = EVENTS_EFFECT_BOUNDS[ek]
                             if not lo <= float(evv) <= hi:
                                 errors.append(f"events[{i}].effects.{ek}: вне диапазона {lo:g}..{hi:g}")
+            score = ev.get("realism_score")
+            if score is not None and (
+                isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100
+            ):
+                errors.append(f"events[{i}].realism_score: целое число от 0 до 100")
+            choices = ev.get("choices")
+            if choices is not None:
+                if not isinstance(choices, list) or len(choices) > 3:
+                    errors.append(f"events[{i}].choices: список не более чем из 3 вариантов")
+                else:
+                    decision_bounds = {
+                        "growth": (-0.6, 0.6), "inflation": (-0.6, 0.6),
+                        "stability": (-2.0, 2.0), "life": (-0.5, 0.5),
+                        "support": (-1.5, 1.5), "unemployment": (-0.6, 0.6),
+                    }
+                    for j, choice in enumerate(choices):
+                        label = f"events[{i}].choices[{j}]"
+                        if not isinstance(choice, dict):
+                            errors.append(f"{label}: ожидается объект")
+                            continue
+                        if not isinstance(choice.get("id"), str) or not choice["id"].strip():
+                            errors.append(f"{label}.id: ожидается непустая строка")
+                        if not isinstance(choice.get("title"), str) or not choice["title"].strip():
+                            errors.append(f"{label}.title: ожидается непустая строка")
+                        choice_effects = choice.get("effects", {})
+                        if not isinstance(choice_effects, dict):
+                            errors.append(f"{label}.effects: ожидается объект")
+                        else:
+                            for key, value in choice_effects.items():
+                                if key not in decision_bounds:
+                                    errors.append(f"{label}.effects.{key}: недопустимый эффект")
+                                elif not _finite_number(value):
+                                    errors.append(f"{label}.effects.{key}: должно быть конечным числом")
+                                else:
+                                    lo, hi = decision_bounds[key]
+                                    if not lo <= float(value) <= hi:
+                                        errors.append(f"{label}.effects.{key}: вне диапазона {lo:g}..{hi:g}")
+                        if "relation_delta" in choice and (
+                            not _finite_number(choice["relation_delta"])
+                            or not -3.0 <= float(choice["relation_delta"]) <= 3.0
+                        ):
+                            errors.append(f"{label}.relation_delta: число от -3 до 3")
+                        if "duration" in choice and (
+                            not _valid_day(choice["duration"]) or not 14 <= choice["duration"] <= 180
+                        ):
+                            errors.append(f"{label}.duration: целое число от 14 до 180")
+            if "decision_status" in ev and ev["decision_status"] not in ("none", "pending", "resolved"):
+                errors.append(f"events[{i}].decision_status: недопустимый статус")
+            decision = ev.get("decision")
+            if decision is not None and not isinstance(decision, dict):
+                errors.append(f"events[{i}].decision: ожидается объект")
 
     scripted = st.get("scripted_events")
     if scripted is not None:

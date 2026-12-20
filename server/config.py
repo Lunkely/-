@@ -11,9 +11,15 @@ SERVER_DATA_DIR = ROOT / "server" / "data"
 
 HOTSEAT_COUNTRY = "DE"
 DEFAULT_DATE = "2026-01-01"
-DEFAULT_OLLAMA_URL = os.environ.get("MERIDIAN_OLLAMA_URL", "http://127.0.0.1:11434")
+DEFAULT_OLLAMA_URL = os.environ.get("MERIDIAN_OLLAMA_URL", "http://127.0.0.1:11435")
 MAX_ADVANCE_DAYS = 15000
 FALLBACK_OLLAMA_URLS = ["http://127.0.0.1:11435", "http://127.0.0.1:11434"]
+
+# Chat replies must land well before the player perceives a pause.  The model
+# gets this whole budget (queue wait included); anything slower is replaced by
+# the deterministic country-aware reply instead of stalling the conversation.
+MESSAGE_BUDGET_SECONDS = 8.5
+MESSAGE_MODEL_TIMEOUT_SECONDS = 8.0
 
 DEFAULT_AI_SETTINGS = {
     "url": DEFAULT_OLLAMA_URL,

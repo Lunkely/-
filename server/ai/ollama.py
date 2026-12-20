@@ -13,6 +13,15 @@ from ..config import DEFAULT_AI_SETTINGS, FALLBACK_OLLAMA_URLS
 from ..storage import Storage
 
 
+# Keep the single message model resident.  Swapping models in and out costs
+# ~50 s on this machine, which is incompatible with a 10 s reply budget.
+KEEP_ALIVE = -1
+
+# Compact options for chat replies.  Long contexts and long generations are
+# for batch work, not for an interactive conversation.
+QUICK_OPTIONS = {"num_ctx": 2048, "num_predict": 220}
+
+
 class OllamaError(RuntimeError):
     pass
 
@@ -303,6 +312,45 @@ class OllamaClient:
                 **base,
             }
 
+    async def preload(self, model: str | None = None, timeout: float = 120.0) -> dict:
+        """Warm the configured chat model so the first player reply is fast.
+
+        Deliberately bypasses the generation queue: cold model loading can take
+        ~50 s and must not block an interactive request.  Endpoints that cannot
+        start the model are marked bad for the usual cooldown period.
+        """
+        settings = self.settings()
+        model = model or self.role_model("diplomacy")
+        # Only the configured endpoint: a test/sandbox URL must never trigger
+        # model loading on a real local server.
+        urls = [(settings.get("url") or DEFAULT_AI_SETTINGS["url"]).rstrip("/")]
+        body = {
+            "model": model,
+            "messages": [{"role": "user", "content": "получилось"}],
+            "stream": False,
+            "think": False,
+            "keep_alive": KEEP_ALIVE,
+            "options": {"num_ctx": QUICK_OPTIONS["num_ctx"], "num_predict": 1, "temperature": 0.0},
+        }
+        last_error = ""
+        for url in urls:
+            if self._is_bad(url):
+                continue
+            try:
+                async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
+                    r = await client.post(url.rstrip("/") + "/api/chat", json=body)
+                if r.status_code >= 400:
+                    detail = r.text[:300]
+                    self._mark_bad(url, detail)
+                    last_error = detail
+                    continue
+                self._detected_url = url
+                return {"ok": True, "url": url, "model": model}
+            except Exception as e:
+                self._mark_bad(url, str(e))
+                last_error = str(e)
+        return {"ok": False, "model": model, "error": last_error or "Ollama недоступен"}
+
     # -- cancellation ----------------------------------------------------
     def _register_cancel(self, request_id: str | None) -> tuple[str, asyncio.Event]:
         if request_id:
@@ -422,6 +470,7 @@ class OllamaClient:
                 "messages": messages,
                 "stream": False,
                 "think": bool(s.get("think", False) if think is None else think),
+                "keep_alive": KEEP_ALIVE,
                 "options": self._options(options),
             }
             candidates = self._candidates(first)
@@ -569,6 +618,7 @@ class OllamaClient:
                 "messages": messages,
                 "stream": True,
                 "think": bool(s.get("think", False) if think is None else think),
+                "keep_alive": KEEP_ALIVE,
                 "options": self._options(options),
             }
             candidates = self._candidates(first)

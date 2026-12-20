@@ -28,6 +28,41 @@ def _zero_resources(cs):
             r["trade_value"] = 0.0
 
 
+def test_political_laws_cabinet_and_power(client, game_module):
+    new_game(client, "DE")
+    initial = client.get("/api/economy").json()
+    politics = initial["politics"]
+    assert politics["political_power"] == 50
+    assert politics["laws"]["economic_model"] == "mixed"
+    with game_module.game.lock:
+        cs = game_module.game.require_state()["countries"]["DE"]
+        spending = economy.spending_total(cs)
+        cs["laws"]["welfare"] = "broad"
+        assert economy.spending_total(cs) == pytest.approx(spending + 2)
+        cs["laws"]["welfare"] = "balanced"
+
+    enacted = client.post("/api/politics/law", json={"law": "economic_model", "choice": "market"})
+    assert enacted.status_code == 200 and enacted.json()["politics"]["laws"]["economic_model"] == "market"
+    assert enacted.json()["politics"]["political_power"] == 25
+
+    opposition = next(p["name"] for p in initial["parties"] if p["name"] != initial["government"])
+    appointed = client.post(
+        "/api/politics/cabinet", json={"ministry": "social", "party": opposition}
+    )
+    assert appointed.status_code == 200
+    assert appointed.json()["politics"]["cabinet"]["social"] == opposition
+    assert appointed.json()["politics"]["political_power"] == 5
+
+    before = appointed.json()["politics"]["political_power"]
+    invalid = client.post("/api/politics/law", json={"law": "unknown", "choice": "anything"})
+    assert invalid.status_code >= 400
+    assert client.get("/api/economy").json()["politics"]["political_power"] == before
+
+    advanced = client.post("/api/game/advance", json={"days": 30, "stop": []})
+    assert advanced.status_code == 200
+    assert client.get("/api/economy").json()["politics"]["political_power"] > before
+
+
 def test_resource_modifiers_do_not_compound_and_expire(client, game_module):
     new_game(client, "DE")
     gm = game_module.game
@@ -230,7 +265,7 @@ def test_production_quote_cancel_manpower_sandbox_and_recipes(client, game_modul
         resolve_recipe(st, "DE", None, None, "unknown-model")
 
 
-def test_production_quantity_spawn_and_civilian_stock(client, game_module):
+def test_production_quantity_stocks_military_equipment_and_civilian_output(client, game_module):
     new_game(client, "DE")
     gm = game_module.game
     with gm.lock:
@@ -240,6 +275,7 @@ def test_production_quantity_spawn_and_civilian_stock(client, game_module):
         cs["manpower_used"] = 0.0
         cs["resources"]["steel"]["stock"] = 1000.0
         units_before = len(st["units"])
+        infantry_stock_before = int(st["production"]["stock"].get("infantry", 0))
 
     order = client.post("/api/production/order", json={"recipe": "infantry", "quantity": 3}).json()
     assert order["ok"] is True, order
@@ -253,13 +289,11 @@ def test_production_quantity_spawn_and_civilian_stock(client, game_module):
     assert adv["ok"] is True, adv
     with gm.lock:
         st = gm.require_state()
-        new_units = st["units"][units_before:]
-        assert len(new_units) == 3
-        assert len({u["id"] for u in new_units}) == 3
-        assert len({(u["lon"], u["lat"]) for u in new_units}) == 3
+        assert len(st["units"]) == units_before
+        assert int(st["production"]["stock"]["infantry"]) == infantry_stock_before + 3
+        assert int(st["production"]["stock_by_model"][f"{rec['recipe']}|{rec['model']}"]) == 3
         rec = next(o for o in st["production"]["orders"] if o["id"] == oid)
-        assert rec["status"] == "done" and len(rec.get("spawned_units", [])) == 3
-        assert rec.get("spawned_unit") == rec["spawned_units"][0]
+        assert rec["status"] == "done" and "spawned_units" not in rec
         assert st["countries"]["DE"]["manpower_used"] == 0.0
 
     # Civilian output reaches both the production warehouse and country resources.
@@ -287,6 +321,143 @@ def test_production_quantity_spawn_and_civilian_stock(client, game_module):
         assert cs["manpower_used"] == 0.0
 
 
+def test_equipment_can_be_added_to_a_formation_and_returned_to_stock(client, game_module):
+    new_game(client, "DE")
+    gm = game_module.game
+    catalog = client.get("/api/production/catalog").json()
+    tank = next(item for item in catalog["items"] if item["recipe"] == "tank")
+    model = next(variant["name"] for variant in tank["variants"] if variant["unlocked"])
+    with gm.lock:
+        st = gm.require_state()
+        unit = st["units"][0]
+        unit_id = unit["id"]
+        already_in_unit = sum(part["quantity"] for part in unit.get("composition", [])
+                              if part.get("kind") == "tank" and part.get("name") == model)
+        st["production"]["stock"]["tank"] = 2
+        st["production"]["stock_by_model"][f"tank|{model}"] = 2
+
+    added = client.post("/api/units/equipment/add", json={
+        "unit_id": unit_id, "recipe": "tank", "model": model, "quantity": 2,
+    }).json()
+    assert added["ok"] is True, added
+    unit = next(unit for unit in added["state"]["units"] if unit["id"] == unit_id)
+    tank_part = next(part for part in unit["composition"] if part["kind"] == "tank" and part["name"] == model)
+    assert tank_part["quantity"] == already_in_unit + 2
+    assert added["state"]["production"]["stock"]["tank"] == 0
+    assert added["state"]["production"]["model_stock"]["tank"][model] == 0
+
+    rejected = client.post("/api/units/equipment/add", json={
+        "unit_id": unit_id, "recipe": "tank", "model": model, "quantity": 1,
+    }).json()
+    assert rejected["ok"] is False
+
+    removed = client.post("/api/units/equipment/remove", json={
+        "unit_id": unit_id, "recipe": "tank", "model": model, "quantity": 1,
+    }).json()
+    assert removed["ok"] is True, removed
+    unit = next(unit for unit in removed["state"]["units"] if unit["id"] == unit_id)
+    tank_part = next(part for part in unit["composition"] if part["kind"] == "tank" and part["name"] == model)
+    assert tank_part["quantity"] == already_in_unit + 1
+    assert removed["state"]["production"]["stock"]["tank"] == 1
+    assert removed["state"]["production"]["model_stock"]["tank"][model] == 1
+
+
+def test_country_model_stocks_start_separately_and_legacy_stock_stays_with_player(client, game_module):
+    new_game(client, "DE")
+    state = game_module.game.require_state()
+    inventories = state["production"]["stock_by_country"]
+    assert set(inventories) == set(state["countries"])
+    assert all(bucket["stock"] and bucket["stock_by_model"] for bucket in inventories.values()), [
+        cc for cc, bucket in inventories.items() if not bucket["stock"] or not bucket["stock_by_model"]
+    ]
+
+    german_tank_key = next(key for key in inventories["DE"]["stock_by_model"] if key.startswith("tank|"))
+    german_model = german_tank_key.split("|", 1)[1]
+    before_us = production._model_stock(state, "US", "tank", german_model)
+    before_de = production._model_stock(state, "DE", "tank", german_model)
+    assert before_de > 0
+    production._change_model_stock(state, "DE", "tank", german_model, -1)
+    assert production._model_stock(state, "DE", "tank", german_model) == before_de - 1
+    assert production._model_stock(state, "US", "tank", german_model) == before_us
+
+    legacy = copy.deepcopy(state)
+    legacy["production"].pop("stock_by_country", None)
+    legacy["production"].pop("_legacy_stock_migrated", None)
+    legacy["production"]["stock"] = {"tank": 7}
+    legacy["production"]["stock_by_model"] = {"tank|Leopard 2": 7}
+    migrated = production.catalog_view(legacy, "DE")
+    assert migrated["stock"]["tank"] == 7
+    assert production._model_stock(legacy, "US", "tank", "Leopard 2") == 0
+
+
+def test_modern_drone_production_requires_research_and_consumes_multiple_materials(client, game_module):
+    new_game(client, "DE")
+    gm = game_module.game
+    model = "Luna NG · reconnaissance UAV"
+    with gm.lock:
+        state = gm.require_state()
+        technology = state["countries"]["DE"].setdefault("technology", {})
+        technology.setdefault("researched", []).extend(
+            tech for tech in ("defense_3", "fleet_DE_drone_luna_ng")
+            if tech not in technology.get("researched", [])
+        )
+        cs = state["countries"]["DE"]
+        cs["cash"] = 1000.0
+        cs["resources"]["steel"]["stock"] = 100.0
+        cs["resources"]["aluminum"]["stock"] = 0.01
+        cs["resources"]["electronics"]["stock"] = 0.02
+        cs["resources"]["semiconductors"]["stock"] = 0.001
+
+    catalog = client.get("/api/production/catalog").json()
+    drone = next(item for item in catalog["items"] if item["recipe"] == "drone")
+    assert drone["available"] is True
+    variant = next(item for item in drone["variants"] if item["name"] == model)
+    assert variant["unlocked"] is True
+
+    result = client.post("/api/production/order", json={
+        "recipe": "drone", "model": model, "quantity": 1,
+    }).json()
+    assert result["ok"] is True, result
+    order = result["order"]
+    assert order["materials_need"] == {"aluminum": 0.05, "electronics": 0.12, "semiconductors": 0.015}
+    assert order["materials_shortfall"]["aluminum"] > 0
+    assert order["materials_import_cost"] > 0
+    with gm.lock:
+        resources = gm.require_state()["countries"]["DE"]["resources"]
+        assert resources["aluminum"]["stock"] == 0
+        assert resources["electronics"]["stock"] == 0
+        assert resources["semiconductors"]["stock"] == 0
+
+
+def test_resource_atlas_is_geological_and_mining_uses_its_cells(client):
+    from server.basins import MINERAL_RESOURCES, RESOURCE_ATLAS, yield_at
+
+    new_game(client, "DE")
+    atlas = client.get("/api/map/resources").json()
+    assert atlas["ok"] is True
+    assert atlas["source_url"] == "https://mrdata.usgs.gov/mrds/"
+    assert set(MINERAL_RESOURCES) <= {item["id"] for item in atlas["resources"]}
+    resource_by_id = {item["id"]: item for item in atlas["resources"]}
+    for key in MINERAL_RESOURCES:
+        bands = resource_by_id[key]["bands"]
+        assert [band["level"] for band in bands] == sorted(band["level"] for band in bands)
+        assert len(bands) == 3 and all(band["rings"] for band in bands)
+    silver = next(item for item in atlas["resources"] if item["id"] == "silver")
+    assert silver["site_count"] > 0 and len(silver["bands"]) == 3
+    assert all(band["rings"] for band in silver["bands"])
+    assert any(
+        abs((point[0] + 180) * 2 - round((point[0] + 180) * 2)) > 1e-5
+        for band in silver["bands"] for ring in band["rings"] for point in ring
+    )
+    cell = next(cell for cell in RESOURCE_ATLAS["resources"]
+                if cell["id"] == "silver")["cells"][0]
+    lon = -180 + (cell[0] + 0.25) * RESOURCE_ATLAS["cell_size_degrees"]
+    lat = -90 + (cell[1] + 0.25) * RESOURCE_ATLAS["cell_size_degrees"]
+    factor, _district = yield_at("silver_mine", lon, lat)
+    assert factor > 0
+    assert yield_at("silver_mine", 0, 0)[0] == 0
+
+
 def test_validation_rejects_corrupt_production_and_legacy_orders_still_load(client, game_module):
     new_game(client, "DE")
     exported = client.get("/api/game/export").json()
@@ -307,6 +478,11 @@ def test_validation_rejects_corrupt_production_and_legacy_orders_still_load(clie
     bad_stock["production"]["stock"] = {"tank": "many"}
     r = client.post("/api/game/import", json={"state": bad_stock, "name": "Плохой склад"}).json()
     assert r["ok"] is False and "production.stock" in r["error"]
+
+    bad_model_stock = copy.deepcopy(exported)
+    bad_model_stock["production"]["stock_by_model"] = {"tank|T-90": -1}
+    r = client.post("/api/game/import", json={"state": bad_model_stock, "name": "Плохой модельный склад"}).json()
+    assert r["ok"] is False and "stock_by_model" in r["error"]
 
     bad_quantity = copy.deepcopy(exported)
     bad_quantity["production"]["orders"] = [{**order, "id": "o_badq", "quantity": "много"}]
@@ -369,8 +545,10 @@ def test_market_fallback_ai_per_capita_and_hardened_imports(client, game_module)
             "total_days": 10, "status": "active",
         }]
         before_units = len(probe["units"])
+        stock_before = int(probe["production"].get("stock", {}).get("infantry", 0))
         production.production_step(probe)
-        assert len(probe["units"]) - before_units == production.MAX_ORDER_QUANTITY
+        assert len(probe["units"]) == before_units
+        assert probe["production"]["stock"]["infantry"] - stock_before == production.MAX_ORDER_QUANTITY
 
     bad_market = copy.deepcopy(exported)
     bad_market["market"]["steel"]["price"] = "abc"

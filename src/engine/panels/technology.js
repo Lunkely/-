@@ -30,6 +30,7 @@ const EFFECT_LABELS = {
 
 let selectedTechId = null;
 let selectedBranch = 'all';
+let militaryResearch = false;
 let funding = 1.0;
 let partnerPicks = new Set();
 let partnerCache = {};
@@ -77,9 +78,19 @@ async function afterAction(res) {
 }
 
 export function showFleet(kind) {
+  militaryResearch = true;
   selectedTechId=null;
   selectedBranch='defense';
-  resetGroup(kind);
+  const firstCategory = (ui.state?.production?.items || []).find(item => item.military && item.variants?.length);
+  resetGroup(kind || firstCategory?.recipe || '');
+  return technologyPanel();
+}
+
+export function civilianResearch() {
+  militaryResearch = false;
+  selectedBranch = 'all';
+  selectedTechId = null;
+  resetGroup();
   return technologyPanel();
 }
 
@@ -96,31 +107,37 @@ export async function technologyPanel() {
     action(row, 'Повторить', () => technologyPanel(), 'blue');
     return;
   }
-  const b = panelHead('Наука и технологии',
-    `Исследований: ${d.researched_count} · лицензий: ${d.licenses_count}`);
+  const activeProjects = d.active_projects || (d.active ? [d.active] : []);
+  const b = panelHead(militaryResearch ? 'Военные исследования' : 'Наука и технологии',
+    `Исследований: ${d.researched_count} · проектов: ${activeProjects.length}/${d.max_active_projects || 3} · лицензий: ${d.licenses_count}`);
 
   stat('Научные специалисты', `${fmt(d.specialists, 1)} тыс. чел.`);
   stat('Научная инфраструктура', fmt(d.science_infra, 1));
   stat('Действующие бонусы', bonusSummary(d.bonuses));
 
   /* Active research ------------------------------------------------------ */
-  if (d.active) {
-    sectionTitle('Текущее исследование', d.active.name || d.active.tech || '');
-    const pct = Math.round(Math.max(0, Math.min(1, Number(d.active.progress) || 0)) * 100);
-    b.append(progress(pct));
-    stat('Прогресс', `${pct}% · осталось ${fmt(d.active.days_left, 0)} дн.`);
-    stat('Финансирование',
-      `×${fmt(d.active.funding, 2)} · ${fmt(d.active.daily_cost, 3)} ${d.currency_symbol || ''}/день`);
-    if ((d.active.partners || []).length) {
-      stat('Партнёры проекта', d.active.partners.map(countryLabel).join(' · '));
+  if (activeProjects.length) {
+    sectionTitle('Активные исследования', `${activeProjects.length} из ${d.max_active_projects || 3}`);
+    for (const project of activeProjects) {
+      const box = el('div', {
+        style: { background: '#ffffff08', border: '1px solid #ffffff12', borderRadius: '10px', padding: '7px 9px', marginBottom: '6px' },
+      });
+      b.append(box);
+      box.append(el('div', { class: 'stat' }, el('span', {}, project.name || project.tech), el('b', {}, `${fmt(project.days_left, 0)} дн.`)));
+      const pct = Math.round(Math.max(0, Math.min(1, Number(project.progress) || 0)) * 100);
+      box.append(progress(pct));
+      box.append(el('small', {}, `Прогресс ${pct}% · ×${fmt(project.funding, 2)} · ${fmt(project.daily_cost, 3)} ${d.currency_symbol || ''}/день · вложено ${money(project.spent, 2)}`));
+      if ((project.partners || []).length) {
+        box.append(el('div', { style: { fontSize: '11px', color: '#a9c2cf', marginTop: '3px' } },
+          'Партнёры: ' + project.partners.map(countryLabel).join(' · ')));
+      }
+      const row = el('div', { class: 'row', style: { marginTop: '5px' } });
+      box.append(row);
+      action(row, 'Отменить проект', async () => {
+        const res = await post('/api/technology/cancel', { tech_id: project.tech });
+        await afterAction(res);
+      });
     }
-    stat('Скорость', `×${fmt(d.active.speed, 2)} · вложено ${money(d.active.spent, 2)}`);
-    const row = el('div', { class: 'row', style: { marginTop: '6px' } });
-    b.append(row);
-    action(row, 'Отменить исследование', async () => {
-      const res = await post('/api/technology/cancel', {});
-      await afterAction(res);
-    });
   }
 
   function changeBranch(id) {
@@ -129,7 +146,7 @@ export async function technologyPanel() {
     partnerPicks=new Set();
     technologyPanel();
   }
-  const layout = el('div',{class:'rdLayout'},researchTree(d,ui.state.production?.items||[],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,id=>{
+  const layout = el('div',{class:'rdLayout'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},militaryResearch ? (ui.state.production?.items||[]) : [],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,id=>{
     selectedTechId=id;
     partnerPicks=new Set();
     technologyPanel();
@@ -172,7 +189,7 @@ export async function technologyPanel() {
     detail.append(el('div', { style: { fontSize: '11px', color: '#b7d2dd', marginTop: '4px' } },
       'Эффект: ' + formatEffects(selected.effects)));
 
-    if (selected.status === 'available' && !d.active) {
+    if (selected.status === 'available' && activeProjects.length < (d.max_active_projects || 3)) {
       const setup = el('div', { style: { marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px' } });
       detail.append(setup);
       const fRow = el('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#9ebac7', margin: 0 } });
@@ -231,6 +248,8 @@ export async function technologyPanel() {
         partnerPicks = new Set();
         await afterAction(res);
       }, 'blue');
+    } else if (selected.status === 'available' && activeProjects.length >= (d.max_active_projects || 3)) {
+      note('Достигнут лимит активных исследовательских проектов. Завершите или отмените один из них.');
     } else if (selected.status === 'locked') {
       const reasons = [];
       if ((selected.missing_requires || []).length) {

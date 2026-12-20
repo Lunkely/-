@@ -17,6 +17,31 @@ _CATALOG: dict | None = None
 _CATALOG_KEY: tuple[str, int, int] | None = None
 _BRANCHES = ("energy", "industry", "transport", "medicine", "it", "robotics",
              "agriculture", "communications", "space", "ecology", "materials", "defense")
+MAX_ACTIVE_PROJECTS = 3
+_EQUIPMENT_BRANCH_NAMES = {
+    "infantry": "Пехота",
+    "tank": "Танки",
+    "apc": "БМП и БТР",
+    "artillery": "Артиллерия",
+    "aircraft": "Авиация",
+    "helicopter": "Вертолёты",
+    "ship": "Флот",
+    "drone": "Беспилотные системы",
+    "air_defense": "ПВО",
+    "launcher": "Ракетные комплексы",
+    "missile_silo": "Стратегические комплексы",
+    "missile": "Ракетное вооружение",
+}
+
+
+def _equipment_tier(year: int) -> int:
+    if year < 1990:
+        return 1
+    if year < 2000:
+        return 2
+    if year < 2010:
+        return 3
+    return 4
 
 
 def catalog() -> dict:
@@ -36,28 +61,53 @@ def catalog() -> dict:
         if (not isinstance(data, dict) or not isinstance(data.get("techs"), dict)
                 or not isinstance(data.get("branches"), list) or not data["techs"]):
             raise ValueError("Файл каталога технологий имеет неверную структуру")
-        from .fleet import DATA
+        from .fleet import DATA, row_fields
         # Each variant is a scenario project. Prerequisites are gameplay rules.
         for nation, kinds in DATA.items():
-            for rows in kinds.values():
+            for kind, rows in kinds.items():
                 previous = {}
-                for name, photo, ident in rows:
+                previous_family = {}
+                for row in rows:
+                    fields = row_fields(row)
+                    name, photo, ident = fields["name"], fields["photo"], fields["ident"]
+                    metadata = fields["metadata"]
+                    explicit_requires = fields["requires"]
                     if not ident:
                         continue
-                    requires = [previous.get(photo, "defense_1")]
-                    if name in ("Т-80У", "Т-80БВМ", "Т-90М", "Rafale C", "Rafale M"):
+                    year = metadata.get("year")
+                    family = metadata.get("family")
+                    if explicit_requires is not None:
+                        requires = list(explicit_requires) if isinstance(explicit_requires, (list, tuple)) else [explicit_requires]
+                    elif isinstance(year, int):
+                        requires = [f"defense_{_equipment_tier(year)}"]
+                        if family and family in previous_family:
+                            requires.append(previous_family[family])
+                    else:
+                        requires = [previous.get(photo, "defense_1")]
+                    if not metadata and name in ("Т-80У", "Т-80БВМ", "Т-90М", "Rafale C", "Rafale M"):
                         requires = ["defense_1"]
-                    if name == "Т-80БВМ":
+                    if not metadata and name == "Т-80БВМ":
                         requires = ["fleet_RU_t80_1"]
-                    if name == "Т-90М":
+                    if not metadata and name == "Т-90М":
                         requires = ["fleet_RU_t90_1"]
                     if ident.startswith(f"fleet_{nation}_ship_"):
                         requires = [previous.get("naval","defense_1")] if name!="Проект 20385" else ["defense_1"]
                         previous["naval"] = ident
-                    data["techs"][ident] = dict(id=ident, nation=nation, name=name,
-                        branch="defense", branch_name="Техника", tier=2, requires=requires,
-                        desc="Освоение модели в игровом сценарии. Открывает заказ на производстве.",
-                        cost=1.2, days=150, specialists=2, science_infra=12, effects={})
+                    tier = _equipment_tier(year) if isinstance(year, int) else 2
+                    data["techs"][ident] = dict(
+                        id=ident, nation=nation, name=name, branch="defense",
+                        branch_name=f"Техника · {_EQUIPMENT_BRANCH_NAMES.get(kind, kind)}",
+                        tier=tier, requires=requires,
+                        desc=metadata.get(
+                            "description",
+                            "Освоение модели открывает её производство; игровые характеристики класса абстрагированы.",
+                        ),
+                        cost=1.2 + tier * 0.6, days=120 + tier * 45,
+                        specialists=2 + tier, science_infra=12 + tier * 8,
+                        effects={}, photo=photo, equipment=metadata,
+                    )
+                    if family and isinstance(year, int):
+                        previous_family[family] = ident
                     previous[photo] = ident
         _CATALOG = data
         _CATALOG_KEY = key
@@ -135,6 +185,15 @@ def ensure_country(state: dict, cc: str) -> dict:
     tech.setdefault("researched", [])
     tech.setdefault("licenses", [])
     tech.setdefault("active", None)
+    projects = tech.get("projects")
+    if not isinstance(projects, list):
+        projects = [tech["active"]] if isinstance(tech.get("active"), dict) else []
+    else:
+        projects = [project for project in projects if isinstance(project, dict)]
+        if not projects and isinstance(tech.get("active"), dict):
+            projects = [tech["active"]]
+    tech["projects"] = projects[:MAX_ACTIVE_PROJECTS]
+    tech["active"] = tech["projects"][0] if tech["projects"] else None
     tech.setdefault("funding", 1.0)
     tech.setdefault("started_count", len(tech["researched"]))
     tech.setdefault("completed_count", 0)
@@ -237,12 +296,15 @@ def catalog_view(state: dict, cc: str) -> dict:
     own_lic = set(tech["licenses"])
     spec = specialists_available(state, cs)
     infra = science_infra(state, cs)
-    active = tech.get("active")
-    active_view = None
-    if active:
+    active_projects = []
+    for active in tech["projects"]:
         total_days = max(1, int(active.get("total_days", 1)))
-        active_view = {**active, "progress": round(1.0 - int(active.get("days_left", 0)) / total_days, 4),
-                       "name": (tx(active.get("tech", "")) or {}).get("name", active.get("tech"))}
+        active_projects.append({
+            **active,
+            "progress": round(1.0 - int(active.get("days_left", 0)) / total_days, 4),
+            "name": (tx(active.get("tech", "")) or {}).get("name", active.get("tech")),
+        })
+    active_view = active_projects[0] if active_projects else None
     rows = []
     for tid, t in catalog()["techs"].items():
         if t.get("nation", cc) != cc:
@@ -251,7 +313,7 @@ def catalog_view(state: dict, cc: str) -> dict:
             status = "researched"
         elif tid in own_lic:
             status = "licensed"
-        elif active and active.get("tech") == tid:
+        elif any(project.get("tech") == tid for project in tech["projects"]):
             status = "active"
         else:
             missing = _missing_requires(state, cc, t)
@@ -266,6 +328,7 @@ def catalog_view(state: dict, cc: str) -> dict:
                    "name": t["name"], "desc": t["desc"], "cost": total, "days": days, "daily_cost": daily,
                    "specialists_req": t["specialists"], "infra_req": t["science_infra"],
                    "requires": t.get("requires", []), "effects": t.get("effects", {}),
+                   "photo": t.get("photo"), "equipment": t.get("equipment", {}),
                    "missing_requires": missing, "lacks_specialists": lacks_spec, "lacks_infra": lacks_infra,
                    "status": status}
             rows.append(row)
@@ -275,6 +338,7 @@ def catalog_view(state: dict, cc: str) -> dict:
                      "name": t["name"], "desc": t["desc"], "cost": total, "days": days, "daily_cost": daily,
                      "specialists_req": t["specialists"], "infra_req": t["science_infra"],
                      "requires": t.get("requires", []), "effects": t.get("effects", {}),
+                     "photo": t.get("photo"), "equipment": t.get("equipment", {}),
                      "missing_requires": [], "lacks_specialists": False, "lacks_infra": False,
                      "status": status})
     # License market: techs the player lacks that some country already knows.
@@ -308,6 +372,8 @@ def catalog_view(state: dict, cc: str) -> dict:
         "specialists": spec,
         "science_infra": infra,
         "active": active_view,
+        "active_projects": active_projects,
+        "max_active_projects": MAX_ACTIVE_PROJECTS,
         "bonuses": bonuses(state, cc),
         "orgs": cs.get("orgs", []),
         "license_market": market[:30],
@@ -341,8 +407,10 @@ def start_research(state: dict, cc: str, tech_id: str, funding: float = 1.0,
     if len(raw_partners) > 2:
         raise ValueError("В международном проекте может участвовать не более двух партнёров")
     tech = ensure_country(state, cc)
-    if tech.get("active"):
-        raise ValueError("Уже ведётся исследование — завершите или отмените его")
+    if any(project.get("tech") == tech_id for project in tech["projects"]):
+        raise ValueError("Эта технология уже исследуется")
+    if len(tech["projects"]) >= MAX_ACTIVE_PROJECTS:
+        raise ValueError(f"Одновременно можно вести не более {MAX_ACTIVE_PROJECTS} исследований")
     if has_tech(state, cc, tech_id):
         raise ValueError("Эта технология уже доступна")
     funding = _clamp(funding_num, 0.5, 1.5)
@@ -391,9 +459,11 @@ def start_research(state: dict, cc: str, tech_id: str, funding: float = 1.0,
         "speed": speed,
         "spent": 0.0,
     }
-    tech["active"] = active
+    tech["projects"].append(active)
+    tech["active"] = tech["projects"][0]
     tech["funding"] = funding
-    cs["research"] = {"tech": tech_id, "days_left": days, "total_days": days}
+    cs["research"] = {"tech": tech["active"]["tech"], "days_left": tech["active"]["days_left"],
+                      "total_days": tech["active"]["total_days"]}
     add_journal(state, f"Начато исследование: {t['name']} · {days} дн."
                        + (f" · международный проект с {', '.join(partners_out)}" if partners_out else ""))
     add_news(state, f"{cs['name']} начала исследования: {t['name']}",
@@ -403,14 +473,19 @@ def start_research(state: dict, cc: str, tech_id: str, funding: float = 1.0,
     return catalog_view(state, cc)
 
 
-def cancel_research(state: dict, cc: str) -> dict:
+def cancel_research(state: dict, cc: str, tech_id: str | None = None) -> dict:
     tech = ensure_country(state, cc)
-    active = tech.get("active")
+    active = next((project for project in tech["projects"]
+                   if tech_id is None or project.get("tech") == tech_id), None)
     if not active:
-        raise ValueError("Активное исследование отсутствует")
+        raise ValueError("Активное исследование не найдено")
     t = tx(active.get("tech", "")) or {"name": active.get("tech")}
-    tech["active"] = None
-    state["countries"][cc]["research"] = None
+    tech["projects"].remove(active)
+    tech["active"] = tech["projects"][0] if tech["projects"] else None
+    state["countries"][cc]["research"] = (
+        {"tech": tech["active"]["tech"], "days_left": tech["active"]["days_left"],
+         "total_days": tech["active"]["total_days"]} if tech["active"] else None
+    )
     add_journal(state, f"Исследование отменено: {t.get('name')}")
     return catalog_view(state, cc)
 
@@ -421,9 +496,13 @@ def _complete(state: dict, cc: str, tech_id: str, partners: list[str]) -> None:
         return
     cs = state["countries"][cc]
     tech = ensure_country(state, cc)
-    tech["active"] = None
+    tech["projects"] = [project for project in tech["projects"] if project.get("tech") != tech_id]
+    tech["active"] = tech["projects"][0] if tech["projects"] else None
     tech["funding"] = 1.0
-    cs["research"] = None
+    cs["research"] = (
+        {"tech": tech["active"]["tech"], "days_left": tech["active"]["days_left"],
+         "total_days": tech["active"]["total_days"]} if tech["active"] else None
+    )
     if tech_id not in tech["researched"]:
         tech["researched"].append(tech_id)
     if tech_id in tech["licenses"]:
@@ -513,14 +592,11 @@ def _pay(cs: dict, amount: float) -> None:
 
 
 def step(state: dict) -> list[dict]:
-    """Advance active research by one day. Returns completion records."""
+    """Advance each country's active research projects by one day."""
     done: list[dict] = []
-    cc = state["player"]
-    cs = state["countries"].get(cc)
-    if cs:
+    for cc, cs in state.get("countries", {}).items():
         tech = ensure_country(state, cc)
-        active = tech.get("active")
-        if active:
+        for active in list(tech["projects"]):
             t = tx(active.get("tech", ""))
             if t:
                 partners = [p for p in active.get("partners", []) if p in state["countries"]]
@@ -533,12 +609,19 @@ def step(state: dict) -> list[dict]:
                 active["spent"] = round(float(active.get("spent", 0.0)) + player_cost, 4)
                 sp = float(active.get("speed", 1.0))
                 active["days_left"] = round(float(active.get("days_left", 0.0)) - sp, 4)
-                cs["research"] = {"tech": active["tech"], "days_left": max(0, int(math.ceil(active["days_left"]))),
-                                  "total_days": active["total_days"], "progress": round(1.0 - active["days_left"] / max(1.0, float(active["total_days"])), 4)}
                 if active["days_left"] <= 0:
                     tech_id = active["tech"]
                     _complete(state, cc, tech_id, partners)
-                    done.append({"type": "technology", "id": tech_id, "name": t["name"]})
+                    done.append({"type": "technology", "id": tech_id, "name": t["name"], "country": cc})
+        tech["active"] = tech["projects"][0] if tech["projects"] else None
+        cs["research"] = (
+            {"tech": tech["active"]["tech"],
+             "days_left": max(0, int(math.ceil(float(tech["active"].get("days_left", 0))))),
+             "total_days": tech["active"].get("total_days", 1),
+             "progress": round(1.0 - float(tech["active"].get("days_left", 0))
+                               / max(1.0, float(tech["active"].get("total_days", 1))), 4)}
+            if tech["active"] else None
+        )
     return done
 
 

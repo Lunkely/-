@@ -67,12 +67,10 @@ section .budgetLine{padding:8px 11px;border-radius:10px;background:#253947}
 <div id="loading" style="position:absolute;top:48%;width:100%;text-align:center">Меридиан · Загружаем атлас…</div><script>
 const c=map.getContext('2d'),$=s=>document.querySelector(s),box=$('section'),side=$('aside')
 let z=.49,X=2050,Y=2600,drag,active=-1
-const teams=['Франция','Польша','Австрия','Нидерланды','Чехия','Дания','Бельгия','Швейцария','Италия','Великобритания'],titles=['Чаты','Страны','Новости','Управление','Армия','Экономика','Настройки','Действия','Пропустить время','Запасы','Поиск города','Цели развития']
+const teams=['Франция','Польша','Австрия','Нидерланды','Чехия','Дания','Бельгия','Швейцария','Италия','Великобритания'],titles=['Чаты','Страны','Новости','Управление','Армия','Экономика','Настройки','Действия','Пропустить время','Запасы','','Цели развития']
 let s=JSON.parse(localStorage.meridian1||'null')||{day:0,cash:284,steel:120,stock:[0,0,0,0,0,0,0],queue:[],trade:[],pact:[],news:['Правительство утвердило бюджет. Выберите первый проект.'],chat:[],units:[[2080,2490],[2430,2430]],labels:true}
 const btn=(t,a)=>'<button onclick="'+a+'">'+t+'</button>'
 $('nav').innerHTML=["<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\" />\n  <path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" />\n  <path d=\"M2 12h20\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15 18h-5\" />\n  <path d=\"M18 14h-8\" />\n  <path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\" />\n  <rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 16h.01\" />\n  <path d=\"M16 16h.01\" />\n  <path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\" />\n  <path d=\"M8 16h.01\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m11 17 2 2a1 1 0 1 0 3-3\" />\n  <path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\" />\n  <path d=\"m21 3 1 11h-2\" />\n  <path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\" />\n  <path d=\"M3 4h8\" />\n</svg>\n", "<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" />\n  <circle cx=\"12\" cy=\"12\" r=\"3\" />\n</svg>\n"].map((v,i)=>'<button title="'+titles[i]+'" aria-label="'+titles[i]+'" onclick="panel('+i+')">'+v+'</button>').join('')
-$('nav').insertAdjacentHTML('beforeend',btn('<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"10\" cy=\"10\" r=\"7\"/><path d=\"M15 15L22 22\"/></svg>','panel(10)'))
-$('nav').lastChild.title='Поиск города'
 const cityWorker=new Worker('city6.js')
 let detail=null,previous=null,cityId=0,cityKey='',cityTimer,started=0,lastSent=-1000,retryAt=0
 const recent=new Map()
@@ -267,7 +265,7 @@ function icon(k){
 let selected=new Set(),hits=[],press,openIds=[],noticeTimer
 function toast(t){let n=el('message');n.textContent=t;n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.hidden=true,4200)}
 const chosen=()=>s.forces.filter(u=>selected.has(u.id)&&!u.enemy)
-const cell=(x,y)=>ground?.[Math.floor((90-y)*30)*10800+Math.floor(((x+540)%360)*30)]||0
+const cell=(x,y)=>ground?.[Math.floor((90-y)*40)*14400+Math.floor(((x+540)%360)*40)]||0
 const km=(a,b)=>111.2*Math.hypot((b.x-a.x)*Math.cos((a.y+b.y)*Math.PI/360),b.y-a.y)
 function speed(u,f){
  if(aircraft(u.k))return catalog[u.k][1]==='Самолёты'?640:290
@@ -285,13 +283,20 @@ function brief(u){
  return (t?'В пути'+' · '+Math.ceil(km(u,t))+' км':'На месте')+' · '+Math.round(speed(u,cell(u.x,u.y)))+' км/день'
 }
 function drawForces(x,y){
- let groups=[]
+ const groups=[],buckets=new Map(),cellSize=Z>7.25?75:30,occupied=new Set()
+ for(const unit of s.forces)if(!unit.enemy)occupied.add(`${Math.round(unit.x*1000)}:${Math.round(unit.y*1000)}`)
  for(let u of s.forces){
- let a=x(u.x),b=y(u.y);if(u.enemy&&s.forces.some(v=>!v.enemy&&km(u,v)<.1))b+=36
- let g=groups.find(t=>t.enemy===!!u.enemy&&Math.hypot(a-t.a,b-t.b)<(Z>7.25?75:30))
- if(!g){g={a,b,enemy:!!u.enemy,units:[]};groups.push(g)}
+ let a=x(u.x),b=y(u.y)
+ if(a<-35||b<-35||a>innerWidth+margin*2+35||b>innerHeight+margin*2+35)continue
+ if(u.enemy&&occupied.has(`${Math.round(u.x*1000)}:${Math.round(u.y*1000)}`))b+=36
+ const gx=Math.floor(a/cellSize),gy=Math.floor(b/cellSize)
+ let g=null
+ for(let ix=gx-1;ix<=gx+1&&!g;ix++)for(let iy=gy-1;iy<=gy+1&&!g;iy++){
+  g=(buckets.get(ix+':'+iy)||[]).find(t=>t.enemy===!!u.enemy&&Math.hypot(a-t.a,b-t.b)<cellSize)
+ }
+ if(!g){g={a,b,enemy:!!u.enemy,units:[]};groups.push(g);const key=gx+':'+gy;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(g)}
  g.units.push(u)
- if(u.goal){
+ if(u.goal&&(Z>7||selected.has(u.id))){
  let p=x(u.goal.x),q=y(u.goal.y)
  c.save();c.strokeStyle=u.goal.attack?'#be352c':'#094675';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(a,b);for(let wp of u.goal.path||[])c.lineTo(x(wp.x),y(wp.y));c.lineTo(p,q);c.stroke();c.setLineDash([]);c.fillStyle=u.goal.attack?'#d6474177':'#0e7ab568';c.beginPath();c.arc(p,q,12,0,Math.PI*2);c.fill();c.stroke();c.restore()
  }}
@@ -386,7 +391,7 @@ function armyMenu(){
  })
 }
 function sub(title){box.innerHTML=btn('‹ Армия','panel(4)')+'<h2>'+title+'</h2>'}
-let dat={},zones=[],rails=[],sites=[],regionChoice=null,building=null,plantHits=[],activeCountry='DE'
+let dat={},zones=[],rails=[],sites=[],regionChoice=null,building=null,plantHits=[],activeCountry='DE',regionBuckets=[]
 const fields=['Гражданский завод','Магистраль','Шахта','Танки','Поезда','Ракеты','Зенитные установки','Военный завод','Больница','Офисный центр','Электростанция','Железнодорожный узел','Ракетная шахта','Университет']
 const reasons=['+2% к промышленному выпуску','Ускоряет движение в регионе','+1 тыс. т стали в день','','','','','+1 линия производства','Улучшает качество жизни','Увеличивает ВВП','+2 к запасу мощности','Ускоряет выпуск техники','Стационарный объект · 1 ракета','Ускоряет рост экономики']
 const def=[0,1,2,7,8,9,10,11,12,13]
@@ -402,9 +407,57 @@ function geoLine(rings,cc,name){
  }
  return {p,l,r,t,b,cc,name}
 }
+function clipBorderSegment(x0,y0,x1,y1,l,t,r,b){
+ const dx=x1-x0,dy=y1-y0,p=[-dx,dx,-dy,dy],q=[x0-l,r-x0,y0-t,b-y0]
+ let low=0,high=1
+ for(let i=0;i<4;i++){
+  if(p[i]===0){if(q[i]<0)return null;continue}
+  const ratio=q[i]/p[i]
+  if(p[i]<0)low=Math.max(low,ratio);else high=Math.min(high,ratio)
+  if(low>high)return null
+ }
+ return [x0+low*dx,y0+low*dy,x0+high*dx,y0+high*dy]
+}
+function indexRegionBorders(regionData){
+ const cols=32,rows=16,cellW=N/cols,cellH=N/rows,buckets=new Map()
+ for(const [, , rings] of regionData)for(const ring of rings){
+  if(ring.length<2)continue
+  for(let i=0;i<ring.length;i++){
+   const [lon0,lat0]=ring[i],[lon1,lat1]=ring[(i+1)%ring.length]
+   const x0=px(lon0),y0=py(limit(lat0,-85.05,85.05)),x1=px(lon1),y1=py(limit(lat1,-85.05,85.05))
+   if(x0===x1&&y0===y1)continue
+   const xMin=limit(Math.floor(Math.min(x0,x1)/cellW),0,cols-1),xMax=limit(Math.floor(Math.max(x0,x1)/cellW),0,cols-1)
+   const yMin=limit(Math.floor(Math.min(y0,y1)/cellH),0,rows-1),yMax=limit(Math.floor(Math.max(y0,y1)/cellH),0,rows-1)
+   for(let ix=xMin;ix<=xMax;ix++)for(let iy=yMin;iy<=yMax;iy++){
+    const l=ix*cellW,r=(ix+1)*cellW,t=iy*cellH,b=(iy+1)*cellH
+    const segment=clipBorderSegment(x0,y0,x1,y1,l,t,r,b)
+    if(!segment)continue
+    const key=ix+':'+iy
+    let bucket=buckets.get(key)
+    if(!bucket){bucket={p:new Path2D(),l,r,t,b};buckets.set(key,bucket)}
+    bucket.p.moveTo(segment[0],segment[1]);bucket.p.lineTo(segment[2],segment[3])
+   }
+  }
+ }
+ regionBuckets=[...buckets.values()]
+}
+let regionSpatialBuckets=new Map()
+function indexRegionZones(){
+ const cols=64,rows=32,cellW=N/cols,cellH=N/rows,buckets=new Map()
+ for(const zone of zones){
+  const xMin=limit(Math.floor(zone.l/cellW),0,cols-1),xMax=limit(Math.floor(zone.r/cellW),0,cols-1)
+  const yMin=limit(Math.floor(zone.t/cellH),0,rows-1),yMax=limit(Math.floor(zone.b/cellH),0,rows-1)
+  for(let ix=xMin;ix<=xMax;ix++)for(let iy=yMin;iy<=yMax;iy++){
+   const key=ix+':'+iy
+   if(!buckets.has(key))buckets.set(key,[])
+   buckets.get(key).push(zone)
+  }
+ }
+ regionSpatialBuckets=buckets
+}
 async function loadRegions(){
  let res=await fetch('regions.gz'),g=await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
- dat=g[0];zones=g[1].map(([cc,n,r],i)=>({...geoLine(r,cc,n),i}));rails=g[2].map(a=>geoLine([a]));sites=g[3]
+ dat=g[0];zones=g[1].map(([cc,n,r],i)=>({...geoLine(r,cc,n),i}));indexRegionBorders(g[1]);indexRegionZones();rails=g[2].map(a=>geoLine([a]));sites=g[3]
  for(let cc of Object.keys(dat)){
  let n=regions[cc]?.[0]||dat[cc].name
  dat[cc].name=n
@@ -425,7 +478,11 @@ async function loadRegions(){
 }
 const latOf=y=>Math.atan(Math.sinh((.5-y/N)*2*Math.PI))/rad
 const testCtx=document.createElement('canvas').getContext('2d')
-function zoneAt(x,y){let a=px(x),b=py(y);return zones.find(v=>v.l<=a&&v.r>=a&&v.t<=b&&v.b>=b&&testCtx.isPointInPath(v.p,a,b))}
+function zoneAt(x,y){
+ let a=px(x),b=py(y),cols=64,rows=32
+ let ix=limit(Math.floor(a/N*cols),0,cols-1),iy=limit(Math.floor(b/N*rows),0,rows-1)
+ return (regionSpatialBuckets.get(ix+':'+iy)||[]).find(v=>v.l<=a&&v.r>=a&&v.t<=b&&v.b>=b&&testCtx.isPointInPath(v.p,a,b))
+}
 let railBuckets=[];
 function indexRails(){
  const cells=new Map();
@@ -438,9 +495,26 @@ function indexRails(){
  railBuckets=[...cells.values()];
 }
 function infrastructure(visible,k){
+ for(const battle of Object.values(s.conflicts || {})){
+  const zone=zones[battle.zone]
+  if(!zone || !visible(zone))continue
+  c.save()
+  c.fillStyle=battle.controlled?'#167a6c70':'#b3483444'
+  c.fill(zone.p)
+  c.strokeStyle=battle.controlled?'#99edcf':'#ffae80'
+  c.lineWidth=1.5/k
+  c.stroke(zone.p)
+  c.restore()
+ }
+ if(Z>=3){
+  c.save();c.lineJoin='round';c.lineCap='round';c.lineWidth=.55/k;c.strokeStyle='#000';c.globalAlpha=.48
+  const borders=new Path2D()
+  for(const bucket of regionBuckets)if(visible(bucket))borders.addPath(bucket.p)
+  c.stroke(borders)
+  c.restore()
+ }
  if(Z<5)return
- c.save();c.lineWidth=.85/k;c.strokeStyle='#1a2b38';c.globalAlpha=fade(5,7)*.4;c.setLineDash([4/k,4/k])
- for(let z of zones)if(visible(z))c.stroke(z.p)
+ c.save()
  c.setLineDash([])
  for(const z of zones)if(z.cc==='UA'&&visible(z)&&['Донецкая область','Луганская область','Херсонская область','Запорожская область'].includes(z.name)){
   c.save();c.globalAlpha=.86;c.strokeStyle='#ffb572';c.setLineDash([3/k,4/k]);c.lineWidth=1.8/k;c.stroke(z.p);c.restore()
@@ -450,7 +524,7 @@ function infrastructure(visible,k){
  }
  if(regionChoice){c.fillStyle='#ffdb71';c.globalAlpha=.22;c.fill(regionChoice.p);c.globalAlpha=.92;c.strokeStyle='#dda32b';c.lineWidth=2/k;c.stroke(regionChoice.p)}
  if(Z>6){
- c.strokeStyle='#121617';c.lineWidth=(.88+fade(9,13)*.65)/k;c.globalAlpha=.82*fade(6,8)
+ c.strokeStyle='#121617';c.lineWidth=.72/k;c.globalAlpha=.72*fade(6,8)
  if(!railBuckets.length && rails.length)indexRails();for(const group of railBuckets)if(visible(group))for(let r of group.lines)if(visible(r))c.stroke(r.p)
  }
  c.restore()
@@ -462,7 +536,7 @@ function plantLayer(x,y,w,h){
  let u=x(a),v=y(b)
  if(u<0||u>w||v<0||v>h)return
  c.fillStyle=site?.end?'#f8faf8':kind===12?'#f69981':kind===7||kind===0?'#ffdc35':'#9af1da'
- c.strokeStyle='#2a3239';c.lineWidth=1.6;c.fillRect(u-5,v-5,10,10);c.strokeRect(u-5,v-5,10,10)
+ c.strokeStyle='#182127';c.lineWidth=1.6;c.beginPath();c.arc(u,v,5.2,0,Math.PI*2);c.fill();c.stroke()
  if(Z>12){c.font='11px Arial';c.textAlign='left';c.fillStyle='#17272c';c.fillText(name,u+9,v+4)}
  plantHits.push({u:u-margin,v:v-margin,name,site,a,b})
  }
@@ -642,21 +716,21 @@ function drill(o){
 }
 function route(u,to){
  if(aircraft(u.k)||km(u,to)<5)return []
- let ix=p=>Math.floor((p.x+180)*30),iy=p=>Math.floor((90-p.y)*30),from=iy(u)*10800+ix(u),end=iy(to)*10800+ix(to)
+ let ix=p=>Math.floor((p.x+180)*40),iy=p=>Math.floor((90-p.y)*40),from=iy(u)*14400+ix(u),end=iy(to)*14400+ix(to)
  let heap=[],costs=new Map([[from,0]]),parent=new Map(),ratio=Math.max(.15,Math.cos(u.y*rad))
  function push(item){let i=heap.length;heap.push(item);while(i){let j=(i-1)>>1;if(heap[j][0]<=item[0])break;heap[i]=heap[j];i=j}heap[i]=item}
  function pop(){let root=heap[0],q=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=q[0])break;heap[i]=heap[j];i=j}heap[i]=q}return root}
  push([0,from,0])
- for(let loops=0;heap.length&&loops<50000;loops++){
+ for(let loops=0;heap.length&&loops<200000;loops++){
  let [,v,g]=pop();if(g>costs.get(v))continue
  if(v===end){
- let points=[];while(v!==from){points.push({x:(v%10800+.5)/30-180,y:90-(Math.floor(v/10800)+.5)/30});v=parent.get(v)}
+ let points=[];while(v!==from){points.push({x:(v%14400+.5)/40-180,y:90-(Math.floor(v/14400)+.5)/40});v=parent.get(v)}
  return points.reverse()}
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
- let q=v+dy*10800+dx,f=ground[q];if(!(f&4))continue
+ let q=v+dy*14400+dx,f=ground[q];if(!(f&4)||(f&32))continue
  let next=g+Math.hypot(dx*ratio,dy)*(f&8?1:2.6)*(f&1?1.3:1)*(f&2?1.55:1)
  if(next>=(costs.get(q)??Infinity))continue
- costs.set(q,next);parent.set(q,v);push([next+Math.hypot((q%10800-end%10800)*ratio,Math.floor(q/10800)-Math.floor(end/10800)),q,next])
+ costs.set(q,next);parent.set(q,v);push([next+Math.hypot((q%14400-end%14400)*ratio,Math.floor(q/14400)-Math.floor(end/14400)),q,next])
  }}
  return null
 }
@@ -720,7 +794,7 @@ function armorPhoto(u,v,Z,unit){
  c.filter='grayscale(100%) sepia(27%) contrast(1.14)'
  let sw=leopard.naturalWidth,sh=leopard.naturalHeight,cut=Math.min(sh,sw*75/144)
  c.drawImage(leopard,0,(sh-cut)*(i===0?.76:.5),sw,cut,-72,-99,144,75)
- c.filter='none';c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':(unit.quantity?unit.quantity+' × ':'')+(unit.tag||nameOf(unit)).toUpperCase().split(' · ')[0]),-68,-9,113)
+ c.filter='none'; c.fillStyle='#343332';c.font='bold 12px monospace';c.textAlign='left';c.fillText((unit.enemy?'УЧЕНИЯ':(unit.quantity>1?unit.quantity+' × ':'')+(unit.tag||nameOf(unit)).toUpperCase().split(' · ')[0]),-68,-9,113)
  const cc=unit.country
  if(cc){
    const flags=armorPhoto.flags??=new Map()
@@ -786,7 +860,10 @@ function draw(){plantHits=[];hits=[];
  used.push([u,v,r]);c.globalAlpha=alpha;c.fillStyle=color;c.fillText(n,u,v-3);c.globalAlpha=1}
  if(s.labels){
  countryNames(left,top,size,w,h,used)
- for(let [p,a,b,n] of places){
+ for(let [p,a,b,n,en] of places){
+ const isBaikonur=['байконур','baikonur'].includes(String(n||'').trim().toLowerCase())
+  || ['байконур','baikonur'].includes(String(en||'').trim().toLowerCase())
+ if(isBaikonur&&Z<10.2)continue
  let min=p>1800000?3.5:p>400000?4.7:5.6
  if(Z<min)break
  label(a,b,n,p>600000?15:p>180000?13:11,'#13222ae0',fade(min,min+1))}
@@ -796,13 +873,6 @@ drawForces(x,y)
 }
 }
 init().catch(e=>{$('#loading').textContent='Не удалось открыть карту. Обновите страницу.';console.error(e)})
-function searchCities(){
- let q=$('#query').value.toLowerCase().trim(),list=$('#find')
- list.replaceChildren()
- let matches=places.filter(([p,x,y,n,en])=>q?[n,en].some(t=>t.toLowerCase().startsWith(q)):p>1000000&&['Berlin','New York City','Tokyo','Sydney','Cairo','Rio de Janeiro'].includes(en))
- for(let [p,x,y,n,en,cc] of matches.slice(0,10)){let b=document.createElement('button');b.textContent=n+' · '+cc;b.onclick=()=>{panel(-1);view.setView([y,x],p>3000000?11.3:p>500000?12.2:13.3)};list.append(b)}
- if(!list.childElementCount)list.textContent='Попробуйте название латиницей'
-}
 function toggle(){side.style.display=side.style.display=='none'?'flex':'none'}
 function dateAt(d){return new Date(Date.UTC(2024,5,1+d)).toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}
 function refresh(){
@@ -822,7 +892,6 @@ document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('curre
 if(i<0)return
 let line=t=>{let d=document.createElement('div');d.textContent=t;box.append(d)}
 if(i==0){chatView();return}
-if(i==10){box.innerHTML+='<input id="query" placeholder="Город от 50 тыс. жителей" oninput="searchCities()"><div id="find"></div>'+btn('Весь мир','view.setView([12,0],Math.max(1,Math.log2(innerWidth/256)));panel(-1)')+btn('Вернуться в Германию','view.setView([51.5,10.4],6.5);panel(-1)');searchCities();$('#query').focus()}
 if(i==1)countries()
 if(i==11)missions()
 if(i==2){line('Мировая лента · сценарные новости до подключения ИИ');if(!s.bulletins.length)line('Пока нет публикаций. Выпуски раз в 90 дней.');s.bulletins.forEach(line)}

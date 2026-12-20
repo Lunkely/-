@@ -16,7 +16,7 @@ from .simulation import advance as sim_advance
 from .storage import Storage
 from .validation import ensure_compatible_snapshot, validate_state
 from .world import WorldData, build_new_state
-from . import scenarios as scenario_system
+from . import scenarios as scenario_system, production
 
 VALID_SCENARIOS = ("world2026", "world2024", "world2027")
 _PLAYER_RE = re.compile(r"^[A-Z]{2,6}$")
@@ -169,6 +169,7 @@ class GameManager:
                     for key, value in clean_rules.items():
                         if key in st["rules"]:
                             st["rules"][key] = value
+            production.initialize_country_reserves(st)
             sid = self._new_save_id()
             p = st["countries"][cc]
             save_name = clean_name or f"{p['name']} · {st['date']}"
@@ -283,7 +284,8 @@ class GameManager:
             backup = copy.deepcopy(st)
             try:
                 summary = sim_advance(st, days=days, stop=stop, target_date=target_date,
-                                      stop_event_importance=stop_event_importance, cancel_event=self._cancel_event)
+                                      stop_event_importance=stop_event_importance, cancel_event=self._cancel_event,
+                                      world=self.world)
             except Exception:
                 # Keep the in-memory state consistent with the last saved state if
                 # an unexpected simulation error interrupts the jump.
@@ -293,7 +295,7 @@ class GameManager:
             st["summary"] = {
                 key: summary.get(key) for key in (
                     "days", "from_day", "to_day", "from_date", "to_date", "from_label", "to_label",
-                    "stop_reason", "stop_detail", "delta", "snapshot", "stats",
+                    "stop_reason", "stop_detail", "delta", "snapshot", "stats", "operations",
                 )
             }
             st["summary"]["projects"] = list(summary.get("projects") or [])[-100:]
@@ -413,6 +415,7 @@ class GameManager:
                 warnings.append(f"playerCountry «{cc}» не найден, выбрана Германия (DE)")
                 cc = "DE"
             st = build_new_state(self.world, cc, "world2026", "normal", {})
+            production.initialize_country_reserves(st)
             cs = st["countries"][cc]
             pol_raw = legacy.get("policy")
             if pol_raw is not None and not isinstance(pol_raw, dict):
@@ -464,7 +467,7 @@ class GameManager:
                 else:
                     d = int(day_num)
                     if d > 0:
-                        sim_advance(st, days=d)
+                        sim_advance(st, days=d, world=self.world)
                     st["legacy"] = {"imported_from": "0.11", "legacy_day": d, "warnings": warnings}
             if "legacy" not in st:
                 st["legacy"] = {"imported_from": "0.11", "legacy_day": 0, "warnings": warnings}

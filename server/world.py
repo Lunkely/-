@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import ROOT, SERVER_DATA_DIR
+from . import politics
 
 # ---------------------------------------------------------------------------
 # Geography helpers
@@ -69,6 +70,14 @@ def _load_json(name: str, default: Any) -> Any:
     return json.loads(path.read_text("utf-8"))
 
 
+def _load_gzip_json(name: str, default: Any) -> Any:
+    path = SERVER_DATA_DIR / name
+    if not path.exists():
+        return default
+    with gzip.open(path, "rt", encoding="utf-8") as source:
+        return json.load(source)
+
+
 CONTINENTS: dict[str, str] = {
     "DE": "Европа", "FR": "Европа", "IT": "Европа", "ES": "Европа", "GB": "Европа",
     "PL": "Европа", "UA": "Европа", "NL": "Европа", "BE": "Европа", "SE": "Европа",
@@ -117,9 +126,21 @@ class WorldData:
         self.zones_by_cc: dict[str, list[int]] = defaultdict(list)
         self.places: list[list] = []
         self.places_by_cc: dict[str, list[list]] = defaultdict(list)
+        self.places_by_zone: dict[int, list[list]] = defaultdict(list)
         self.extra: dict[str, dict] = _load_json("countries_extra.json", {})
         self.politics: dict[str, dict] = _load_json("politics.json", {})
         self.resource_cfg: dict = _load_json("resources.json", {})
+        self.resource_atlas: dict = _load_gzip_json("resource_atlas.json.gz", {})
+        self.resource_sites_by_zone: dict[int, dict[str, int]] = defaultdict(dict)
+        self.resource_sites_by_country: dict[str, dict[str, int]] = defaultdict(dict)
+        for resource, rows in (self.resource_atlas.get("zone_sites") or {}).items():
+            for zone, count in rows:
+                self.resource_sites_by_zone[int(zone)][resource] = int(count)
+        for resource, countries in (self.resource_atlas.get("country_sites") or {}).items():
+            for cc, count in countries.items():
+                self.resource_sites_by_country[cc][resource] = int(count)
+        self.zone_bucket_size = 2.0
+        self.zone_buckets: dict[tuple[int, int], list[int]] = defaultdict(list)
         self._load()
 
     # -- loading ---------------------------------------------------------
@@ -164,6 +185,14 @@ class WorldData:
             }
             self.zones.append(zone)
             self.zones_by_cc[cc].append(i)
+            cell_size = self.zone_bucket_size
+            x0 = max(0, min(int(360 / cell_size) - 1, int((bbox[0] - 0.01 + 180) // cell_size)))
+            x1 = max(0, min(int(360 / cell_size) - 1, int((bbox[2] + 0.01 + 180) // cell_size)))
+            y0 = max(0, min(int(180 / cell_size) - 1, int((bbox[1] - 0.01 + 90) // cell_size)))
+            y1 = max(0, min(int(180 / cell_size) - 1, int((bbox[3] + 0.01 + 90) // cell_size)))
+            for bx in range(x0, x1 + 1):
+                for by in range(y0, y1 + 1):
+                    self.zone_buckets[(bx, by)].append(i)
         self.places = json.loads((ROOT / "places.json").read_text("utf-8"))
         for p in self.places:
             cc = p[5] if len(p) > 5 else None
@@ -182,11 +211,16 @@ class WorldData:
     def zone_at(self, lon: float, lat: float, cc: str | None = None) -> int | None:
         """Return zone index containing the point. Optional country filter."""
         lon = ((lon + 180) % 360) - 180
-        candidates = self.zones_by_cc.get(cc, []) if cc else range(len(self.zones))
+        cell_size = self.zone_bucket_size
+        bx = max(0, min(int(360 / cell_size) - 1, int((lon + 180) // cell_size)))
+        by = max(0, min(int(180 / cell_size) - 1, int((lat + 90) // cell_size)))
+        candidates = self.zone_buckets.get((bx, by), ())
         best = None
         best_dist = 1e18
         for i in candidates:
             z = self.zones[i]
+            if cc and z["cc"] != cc:
+                continue
             l, b, r, t = z["bbox"]
             if not (l - 0.01 <= lon <= r + 0.01 and b - 0.01 <= lat <= t + 0.01):
                 continue
@@ -208,6 +242,7 @@ class WorldData:
                 zi = self.zone_at(lon, lat, cc)
                 if zi is None:
                     continue
+                self.places_by_zone[zi].append(p)
                 self.zones[zi]["cities"].append([name, float(pop)])
 
     # -- per-country scenario profile ------------------------------------
@@ -386,6 +421,7 @@ def _make_regions(world: WorldData, cc: str, profile: dict) -> dict[str, dict]:
             "ecology": round(max(20.0, min(100.0, 62 + (h - 0.5) * 22)), 1),
             "mood": round(max(5.0, min(95.0, profile["gov_support"] + (h2 - 0.5) * 20)), 1),
             "autonomy": 0,
+            "resource_sites": dict(world.resource_sites_by_zone.get(zi, {})),
             "industry": round(max(5.0, min(95.0, 22.0 + profile["gdp_per_capita"] / 1300.0 + (h2 - 0.5) * 18.0)), 1),
             "priority": "balanced",
             "funding": 1.0,
@@ -456,6 +492,7 @@ def _make_country_state(world: WorldData, cc: str, player: bool) -> dict:
         "gov_leader": p["gov_leader"],
         "government": gov_party,
         "parties": parties,
+        **politics.initial_state(gov_party),
         "election_day": election,
         "religions": p["religions"],
         "industries": p["industries"],
@@ -491,13 +528,21 @@ def make_initial_resources(world: WorldData, cc: str, gdp_usd: float, population
     pop_share = max(0.0, population) / 8_100_000_000.0
     out: dict[str, dict] = {}
     for key, info in base.items():
-        weights = producers.get(key, {})
-        total_w = sum(float(v) for v in weights.values()) or 1.0
-        share = float(weights.get(cc, 0.0)) / total_w
-        if share > 0:
+        geological = world.resource_sites_by_country.get(cc, {})
+        if key in (world.resource_atlas.get("country_sites") or {}):
+            total_sites = sum(
+                int(country.get(key, 0)) for country in world.resource_sites_by_country.values()
+            )
+            share = int(geological.get(key, 0)) / total_sites if total_sites else 0.0
             prod = info.get("world_production", 1000.0) * share
         else:
-            prod = 0 if key in ("gold","uranium") else info.get("world_production", 1000.0) * 0.0025 * (0.4 + _hash01(cc + key))
+            weights = producers.get(key, {})
+            total_w = sum(float(v) for v in weights.values()) or 1.0
+            share = float(weights.get(cc, 0.0)) / total_w
+            if share > 0:
+                prod = info.get("world_production", 1000.0) * share
+            else:
+                prod = 0 if key in ("gold", "uranium") else info.get("world_production", 1000.0) * 0.0025 * (0.4 + _hash01(cc + key))
         cons = info.get("world_production", 1000.0) * (
             gdp_share * info.get("gdp_weight", 0.2) + pop_share * info.get("pop_weight", 0.05)
         )
@@ -619,6 +664,8 @@ def build_new_state(world: WorldData, player_cc: str, scenario: str = "world2026
         "production": {
             "lines": [],
             "stock": {},
+            "stock_by_model": {},
+            "stock_by_country": {},
             "capacity_base": 12,
             "orders": [],
         },

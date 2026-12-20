@@ -34,13 +34,14 @@ _BUILDING_NUMERIC = ("lon", "lat", "start_day", "end_day", "days_left", "total_d
                      "cancelled_day", "closed_day", "materials_cost", "speed_surcharge",
                      "steel_shortfall", "total_cost")
 _RESOURCE_NUMERIC = ("production", "consumption", "stock", "price", "import", "export", "trade_value")
-_ACTION_KINDS = {"build", "budget", "produce", "diplomacy", "cancel_build", "none"}
+_ACTION_KINDS = {"build", "budget", "produce", "diplomacy", "cancel_build", "campaign", "none"}
 _ACTION_PRIORITIES = {"low", "normal", "high"}
 _ACTION_FIELDS = {
     "build": {"building_type", "region", "count"},
     "budget": {"field", "value", "mode"},
     "produce": {"recipe", "model", "quantity"},
     "diplomacy": {"country", "message"},
+    "campaign": {"order"},
     "cancel_build": {"building_id", "query"},
     "none": {"reason"},
 }
@@ -799,7 +800,10 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                     errors.append(f"{alabel}: недопустимые поля {', '.join(extra)}")
                 if "priority" in a and a.get("priority") not in _ACTION_PRIORITIES:
                     errors.append(f"{alabel}.priority: допустимо low|normal|high")
-                if kind == "build":
+                if kind == "campaign":
+                    if not isinstance(a.get("order"), str) or not 1 <= len(a["order"]) <= 180:
+                        errors.append(f"{alabel}.order: неверный приказ")
+                elif kind == "build":
                     if not isinstance(a.get("building_type"), str) or not a["building_type"].strip():
                         errors.append(f"{alabel}.building_type: отсутствует тип объекта")
                     if "region" in a and not isinstance(a.get("region"), str):

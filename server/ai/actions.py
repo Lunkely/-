@@ -20,13 +20,14 @@ from ..production import (catalog as production_catalog, resolve_recipe, create_
                           estimate_order, order_quote)
 from .. import production as production_mod
 from ..world import world
+from .. import orders
 
 NUMBER_WORDS = {
     "один": 1, "одну": 1, "одна": 1, "два": 2, "две": 2, "три": 3, "четыре": 4, "пять": 5,
     "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "пару": 2, "несколько": 3,
 }
 
-ALLOWED_ACTION_KEYS = {"build", "budget", "produce", "diplomacy", "cancel_build", "none"}
+ALLOWED_ACTION_KEYS = {"build", "budget", "produce", "diplomacy", "cancel_build", "campaign", "none"}
 ACTION_PRIORITIES = ("low", "normal", "high")
 _PRIORITY_RANK = {"high": 0, "normal": 1, "low": 2}
 _BUDGET_FIELDS = ("tax", "social", "health", "edu", "def", "infra", "science")
@@ -49,6 +50,7 @@ ACTION_FIELDS: dict[str, set[str]] = {
     "budget": {"field", "value", "mode"},
     "produce": {"recipe", "model", "quantity"},
     "diplomacy": {"country", "message"},
+    "campaign": {"order"},
     "cancel_build": {"building_id", "query"},
     "none": {"reason"},
 }
@@ -275,6 +277,8 @@ def rule_parse(state: dict, text: str) -> list[dict]:
 
 
 def _rule_one(state: dict, part: str, lowp: str) -> dict | None:
+    if orders.PREFIX.match(part):
+        return {"action": "campaign", "order": part}
     # Diplomacy
     if any(w in lowp for w in ("переговор", "предлож", "напиши", "свяжись", "сообщи", "спроси")):
         cc = find_country(part, state)
@@ -392,7 +396,9 @@ def normalize_action(raw: Any, state: dict | None = None) -> dict | None:
     pr_raw = _str_bounded(raw.get("priority"), 20).lower()
     priority = pr_raw if pr_raw in ACTION_PRIORITIES else "normal"
     a: dict[str, Any] = {"action": kind, "priority": priority}
-    if kind == "build":
+    if kind == "campaign":
+        a["order"] = _str_bounded(raw.get("order"), 180)
+    elif kind == "build":
         btype = _str_bounded(raw.get("building_type") if raw.get("building_type") is not None
                              else raw.get("buildingType"), 80)
         if state is not None and btype and btype not in building_catalog():
@@ -663,6 +669,7 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
             return "Приказ не распознан"
         return kind
 
+    campaign_state = None
     for orig_idx, a in ordered:
         kind = a.get("action")
         item: dict[str, Any] = {
@@ -671,7 +678,12 @@ def preview_actions(state: dict, actions: list[dict]) -> list[dict]:
             "raw": copy.deepcopy(a), "status": "ok", "message": "", "details": {},
         }
         try:
-            if kind == "build":
+            if kind == "campaign":
+                if campaign_state is None:
+                    campaign_state = copy.deepcopy(state)
+                item["label"] = "Штаб"
+                item["message"] = orders.resolve(campaign_state, a["order"], world)
+            elif kind == "build":
                 btype = a.get("building_type")
                 cat = building_catalog()
                 if not btype or btype not in cat:
@@ -923,7 +935,9 @@ def execute_actions(state: dict, actions: list[dict]) -> list[dict]:
             "message": "", "details": {},
         }
         try:
-            if kind == "build":
+            if kind == "campaign":
+                res["message"] = orders.resolve(state, a["order"], world)
+            elif kind == "build":
                 btype = a.get("building_type")
                 cat = building_catalog()
                 if not btype or btype not in cat:

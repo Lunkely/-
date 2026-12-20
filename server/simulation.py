@@ -161,6 +161,11 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
 
         # 1. Movement and construction/production.
         from . import conflict
+        # The night leading into this date precedes daytime movement.
+        from .orders import dispatch
+        for battle in state.get("conflicts", {}).values():
+            if battle.get("pending", {}).get("night"):
+                dispatch(state, battle, world)
         units.simulate_units(state, world)
         conflict.step(state, world)
         completed = construction.construction_step(state)

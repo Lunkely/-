@@ -94,6 +94,10 @@ export async function dossierPanel(cc, zone = null) {
     const controls = el('div', {class:'campaignControls'});
     b.append(controls);
     controls.append(el('strong', {}, zone.name));
+    const homes = ui.state.damaged_homes?.[zone.i];
+    if (homes) controls.append(el('small', {}, 'Повреждено домов · ' + homes + ' (игровая оценка)' +
+      (battle ? '' : ' · идёт восстановление')));
+    if (battle?.pending) controls.append(el('small', {}, battle.pending.label));
     async function command(action, model) {
       const result = await post('/api/conflict', {action, model, zone:zone.i});
       adoptState(result.state);

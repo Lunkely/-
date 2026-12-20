@@ -161,6 +161,15 @@ export async function armyPanel() {
   const b = panelHead('Вооружённые силы');
   const top = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' } });
   b.querySelector('h2').append(flag(ui.state.player,ui.state.player_country.flag));
+  const staff = ui.state.player_country.special_groups || [];
+  const scheduled = Object.values(ui.state.conflicts || {}).filter(x => x.pending);
+  if (staff.length || scheduled.length) {
+    const box = el('div',{style:{padding:'10px',borderLeft:'2px solid #72c8bc',background:'#152633',marginBottom:'10px'}});
+    box.append(el('strong',{},'Штаб'));
+    for (const g of staff) box.append(el('div',{},g.kind+' «'+g.name+'» · '+(g.office ? 'Офис '+g.office : 'Без офиса')));
+    for (const x of scheduled) box.append(el('div',{},x.pending.label));
+    b.append(box);
+  }
   const totals=new Map();
   let totalPersonnel=0;
   for(const u of units) {

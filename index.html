@@ -495,6 +495,9 @@ function indexRails(){
  railBuckets=[...cells.values()];
 }
 function infrastructure(visible,k){
+ c.save();c.fillStyle='#769bd3';c.globalAlpha=.64*(1-fade(8,12))
+ for(const z of zones)if(z.cc==='UA'&&visible(z))c.fill(z.p)
+ c.restore()
  for(const battle of Object.values(s.conflicts || {})){
   const zone=zones[battle.zone]
   if(!zone || !visible(zone))continue
@@ -830,7 +833,7 @@ function draw(){plantHits=[];hits=[];
  let fraction=Z-Math.floor(Z)
  fraction=fraction*fraction*(3-2*fraction)
  for(let level=0;level<2;level++){
- let opacity=(level?fraction:1-fraction)*.21*(1-fade(10,14))
+ let opacity=(level?fraction:1-fraction)*.21*fade(7,9)*(1-fade(10,14))
  if(opacity<.002)continue
  c.globalAlpha=opacity
  surface.setTransform(new DOMMatrix().scale(N/(2**(Math.floor(Z)+level)*256)))

@@ -104,6 +104,8 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
         "buildings": construction.list_buildings(state, cc),
         "production": {**production.catalog_view(state, cc), "orders_all": orders[-80:]},
         "units": player_units,
+        "damaged_homes": {str(r["zone"]): r["damaged_homes"] for r in state["regions"].values()
+                          if r.get("damaged_homes") and "zone" in r},
         "conflicts": {zone: {k: v for k, v in entry.items() if k != "return_points"}
                       for zone, entry in state.get("conflicts", {}).items()},
         "chats": diplomacy.list_chats(state, cc),

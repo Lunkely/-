@@ -520,6 +520,14 @@ export async function actionsPanel() {
     id: 'actionText', placeholder: 'Например: Постройте больницу в Баварии и увеличьте расходы на образование на 1',
     style: { minHeight: '96px' },
   });
+  const help = el('details', {style:{marginBottom:'8px'}});
+  help.append(el('summary',{},'Приказы штаба · примеры'));
+  for (const text of ['Создай ЧВК Патриоты', 'Создай кибербатальон Связь', 'Назначь офис Связь',
+                      'Объяви войну [страна]', 'Заключи мир с [страна]', 'Восстанови жильё в [страна]']) {
+    help.append(el('div',{},text));
+  }
+  help.append(el('small',{},'Каждой группе нужен свободный офис. ЧВК даёт +1 к прогрессу, кибербатальон снижает сопротивление на 0,5. Бонусы одного типа не суммируются.'));
+  b.append(help);
   ta.value = ui.actionText || '';
   function editText(text) {
     ta.value = text;
@@ -634,7 +642,9 @@ export async function actionsPanel() {
       return inp;
     };
     mkSelect('priority', [['high', 'приоритет: высокий'], ['normal', 'приоритет: обычный'], ['low', 'приоритет: низкий']], a.priority || 'normal');
-    if (a.action === 'build') {
+    if (a.action === 'campaign') {
+      mkInput('order', {type:'text',maxLength:180,style:{flex:'1'}});
+    } else if (a.action === 'build') {
       const cat = ui.actionCapabilities?.buildings || [];
       const bopts = cat.length ? cat.map(x => [x.type, x.name]) : [[a.building_type || '', a.building_type || 'объект']];
       mkSelect('building_type', bopts, a.building_type || '');
@@ -1013,6 +1023,7 @@ export async function actionsPanel() {
 
 function actionLabel(p) {
   const a = p.raw || {};
+  if (p.action === 'campaign') return 'Штаб · ' + a.order;
   if (p.action === 'build') return `Строительство: ${a.building_type || 'объект'}`;
   if (p.action === 'produce') return `Производство: ${a.recipe || 'заказ'}`;
   if (p.action === 'budget') return `Бюджет: ${a.field || ''}`;

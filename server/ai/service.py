@@ -548,7 +548,7 @@ async def parse_order(ai: OllamaClient, state: dict, text: str, use_ai: bool = T
     rules = rule_parse(state, text)
     rules_meaningful = [a for a in rules if a.get("action") != "none"]
     settings = ai.settings()
-    if use_ai and settings.get("ai_enabled", True):
+    if use_ai and settings.get("ai_enabled", True) and not any(a["action"] == "campaign" for a in rules):
         try:
             res = await ai.chat(action_messages(state, text), model=ai.role_model("diplomacy"), priority=3,
                                 request_id=request_id, label="Разбор приказа",

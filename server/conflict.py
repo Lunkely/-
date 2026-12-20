@@ -5,7 +5,7 @@ from .lifecycle import add_news, add_journal
 GROUND = {"infantry", "tank", "apc", "artillery"}
 
 
-def command(state, zone, action, model="", world=None):
+def command(state, zone, action, model="", world=None, *, count=1):
     player = state["player"]
     region = next((r for r in state["regions"].values() if r.get("zone") == zone), None)
     if not region or region["country"] == player:
@@ -57,14 +57,24 @@ def command(state, zone, action, model="", world=None):
             for u in state["units"]
         ):
             raise ValueError("Для поддержки требуется формирование в регионе")
-        stock = production._inventory(state, player)["stock"]
+        inventory = production._inventory(state, player)
+        stock = inventory["stock"]
         resource = production.catalog()["items"][action]["stock"]
-        if stock.get(resource, 0) < 1 or production._model_stock(state, player, action, model) < 1:
-            raise ValueError("Нет выбранной модели на складе")
-        production._change_model_stock(state, player, action, model, -1)
-        stock[resource] -= 1
+        models = [model] if model else [key.split("|", 1)[1] for key in inventory["stock_by_model"]
+                                       if key.startswith(action + "|")]
+        available = {m: production._model_stock(state, player, action, m) for m in models}
+        if not 1 <= count <= 100 or stock.get(resource, 0) < count or sum(available.values()) < count:
+            raise ValueError("Недостаточно техники выбранной модели на складе")
+        remaining = count
+        for name, amount in available.items():
+            used = min(remaining, amount)
+            if used:
+                production._change_model_stock(state, player, action, name, -used)
+                remaining -= used
+        stock[resource] -= count
         battle["support_day"] = state["day"]
-        title = "Поддержка на один ход · " + model
+        battle["support_count"] = count
+        title = f"Поддержка на один ход · {model or resource} × {count}"
     else:
         raise ValueError("Неизвестное действие")
     add_journal(state, title)
@@ -80,10 +90,20 @@ def step(state, world):
     for key in list(recovering):
         if key in battles or key not in regions:
             continue
-        repair = min(0.2, recovering[key])
+        if recovering[key] <= 1e-8:
+            del recovering[key]
+            continue
+        repair = min(0.8 if regions[key].get("repair_until", -1) >= state["day"] else 0.2, recovering[key])
         regions[key]["infrastructure"] = min(100, regions[key]["infrastructure"] + repair)
+        region = regions[key]
+        homes = region.get("damaged_homes", 0)
+        if homes:
+            remaining = max(0, homes - max(1, round(homes * repair / recovering[key])))
+            region["damaged_homes"] = remaining
+            if not remaining:
+                add_journal(state, "Восстановлен жилой фонд · " + region["name"])
         recovering[key] -= repair
-        if recovering[key] <= 0:
+        if recovering[key] <= 1e-8:
             del recovering[key]
     if not battles:
         return
@@ -93,20 +113,32 @@ def step(state, world):
             zone = world.zone_at(unit["lon"], unit["lat"])
             if str(zone) in battles and unit.get("hp", 100) > 10:
                 forces.setdefault(str(zone), []).append(unit)
+    from .orders import dispatch
+    offices = {b["id"] for b in state.get("buildings", []) if b.get("status") == "active"
+               and b.get("country") == player and b.get("type") == "office_center"}
+    active = {g["kind"] for g in state["countries"][player].get("special_groups", [])
+              if g.get("office") in offices}
     for key, battle in battles.items():
+        dispatch(state, battle, world)
         region = regions[key]
         troops = forces.get(key, [])
         held = battle["controlled"]
         if not troops:
             battle["progress"] = max(0, battle["progress"] - 5)
         elif not held:
-            support = battle.get("support_day") == state["day"] - 1
-            gain = min(12, sum(u.get("hp", 100) / 25 for u in troops)) + (6 if support else 0)
-            resistance = battle.get("resistance", 1)
+            support = battle.get("support_day") in (state["day"], state["day"] - 1)
+            if support:
+                battle.pop("support_day")
+            bonus = min(12, 5 + battle.get("support_count", 1)) if support else 0
+            gain = min(12, sum(u.get("hp", 100) / 25 for u in troops)) + bonus + int("ЧВК" in active)
+            resistance = battle.get("resistance", 1) - 0.5 * ("Кибербатальон" in active)
             battle["progress"] = min(100, round(battle["progress"] + max(0.5, gain - resistance), 1))
             for unit in troops:
                 unit["hp"] = max(10, unit.get("hp", 100) - 2)
             damage = min(region["infrastructure"], 1 if support else 0.4)
+            # Scenario estimates, not coordinates or a census of individual houses.
+            if damage > 0:
+                region["damaged_homes"] = region.get("damaged_homes", 0) + round(damage * 10)
             region["infrastructure"] -= damage
             recovering[key] = recovering.get(key, 0) + damage
             battle["damage"] = round(battle["damage"] + damage, 1)

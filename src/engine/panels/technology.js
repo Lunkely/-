@@ -146,7 +146,8 @@ export async function technologyPanel() {
     partnerPicks=new Set();
     technologyPanel();
   }
-  const layout = el('div',{class:'rdLayout'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},militaryResearch ? (ui.state.production?.items||[]) : [],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,id=>{
+  const layout = el('div',{class:'rdLayout'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},militaryResearch ? (ui.state.production?.items||[]) : [],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,(id,branch)=>{
+    if(branch)selectedBranch=branch;
     selectedTechId=id;
     partnerPicks=new Set();
     technologyPanel();
@@ -267,7 +268,7 @@ export async function technologyPanel() {
       const row = el('div', { class: 'row', style: { marginTop: '5px' } });
       detail.append(row);
       action(row, 'Отменить исследование', async () => {
-        const res = await post('/api/technology/cancel', {});
+        const res = await post('/api/technology/cancel', {tech_id:selected.id});
         await afterAction(res);
       });
     }

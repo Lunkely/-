@@ -77,7 +77,9 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
     visible_events = pending_events + [
         event for event in all_events if event.get("id") not in pending_event_ids
     ][:max(0, 60 - len(pending_events))]
-    all_news = state.get("news", [])
+    # Keep historical items in the save, but never mix them into the current turn.
+    start = (state.get("summary") or {}).get("from_day")
+    all_news = [n for n in state.get("news", []) if start is None or n.get("day", -1) > start]
     pending_news = [
         item for item in all_news if item.get("event_id") in pending_event_ids
     ]
@@ -117,6 +119,8 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
         "market": state.get("market", {}),
         "modifiers": active_mods,
         "snapshots": snapshots or [],
+        "can_undo_turn": bool(state.get("turn_undo")) and any(
+            s["id"] == state.get("turn_undo") for s in snapshots or []),
         "stats": {
             **economy.snapshot_stats(state),
             "history": (state.get("stats", {}).get("history") or [])[-120:],

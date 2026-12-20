@@ -279,8 +279,9 @@ class GameManager:
             st = self.require_state()
             self._cancel_event.clear()  # Keep cancellation requests made during snapshot compression.
             # Checkpoint before advancing so the player can undo any jump (even within the same day).
+            undo_id = None
             if self._save_id:
-                self.storage.add_snapshot(self._save_id, st, f"Перед ходом · {st['date']}")
+                undo_id = self.storage.add_snapshot(self._save_id, st, f"Перед ходом · {st['date']}")
             backup = copy.deepcopy(st)
             try:
                 summary = sim_advance(st, days=days, stop=stop, target_date=target_date,
@@ -298,6 +299,8 @@ class GameManager:
                     "stop_reason", "stop_detail", "delta", "snapshot", "stats", "operations",
                 )
             }
+            if summary["days"] and undo_id:
+                st["turn_undo"] = undo_id
             st["summary"]["projects"] = list(summary.get("projects") or [])[-100:]
             st["summary"]["events"] = list(summary.get("events") or [])[:30]
             st["summary"]["new_news"] = list(summary.get("new_news") or [])[:80]
@@ -333,16 +336,21 @@ class GameManager:
             raise ValueError("Некорректное число шагов отката")
         return snaps[steps]
 
-    def rollback(self, snapshot_id: str | None = None, steps: int | None = None) -> dict:
+    def rollback(self, snapshot_id: str | None = None, steps: int | None = None, *, last_turn=False) -> dict:
         with self.lock:
             cur = self.require_state()
             if not self._save_id:
                 raise ValueError("Нет сохранения")
+            if last_turn:
+                snapshot_id = cur.get("turn_undo")
+                if not snapshot_id:
+                    raise ValueError("Нет хода для отмены")
             target = self._snapshot_for_rollback(snapshot_id, steps)
             loaded = self.storage.load_snapshot(target["id"], save_id=self._save_id)
             if loaded is None:
                 raise ValueError("Снимок не найден")
             st = ensure_compatible_snapshot(loaded, cur, context="снимок")
+            st.pop("turn_undo", None)
             add_journal(st, f"Откат к {target.get('date')} ({target.get('label')})", kind="time")
             save_name = (self.storage.save_meta(self._save_id) or {}).get("name") or "Игра"
             self.storage.save_game(self._save_id, save_name, st, make_current=True)

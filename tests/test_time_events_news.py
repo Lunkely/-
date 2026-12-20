@@ -231,7 +231,9 @@ def test_scripted_scenario_events_apply_once_and_survive_save_load_rollback(clie
     lst = loaded["state"]
     assert lst["day"] == 3
     assert any(e["title"] == "Сценарный кризис" for e in lst["events"])
-    assert any(n["title"] == "Сценарный кризис" for n in lst["news"])
+    # Reloading restores the archive, but the last turn's feed excludes earlier stories.
+    assert not any(n["title"] == "Сценарный кризис" for n in lst["news"])
+    assert {n["id"] for n in lst["news"]} == {n["id"] for n in adv2["state"]["news"]}
     assert any(m["source"] == "event:Модификатор для отката" for m in lst["modifiers"])
     assert lst["summary"]["days"] == 1
     with gm.lock:
@@ -304,7 +306,9 @@ def test_budget_stop_and_new_items_when_news_and_journal_are_full(client, game_m
     assert "Казна исчерпана" in (summ["stop_detail"] or "")
     assert "заём" in (summ["stop_detail"] or "")
     # The client view returns compact slices, so verify caps and ids on the raw GameState.
-    assert len(adv["state"]["news"]) == 100 and len(adv["state"]["journal"]) == 100
+    assert len(adv["state"]["journal"]) == 100
+    assert {n["id"] for n in adv["state"]["news"]} == {n["id"] for n in summ["new_news"]}
+    assert not seed_news_ids.intersection(n["id"] for n in adv["state"]["news"])
     with gm.lock:
         st = gm.require_state()
         assert len(st["news"]) == 400

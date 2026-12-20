@@ -30,7 +30,6 @@ const PANEL_TITLES = {
 /* Styles                                                                     */
 /* ------------------------------------------------------------------------- */
 const CSS = `
-.windowResize{position:absolute;right:2px;bottom:2px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,transparent 55%,#86a6b3 56%,transparent 64%,transparent 74%,#86a6b3 75%,transparent 84%)}
 
 section,.rdView,.rdDetails{scrollbar-width:none!important}
 section::-webkit-scrollbar,.rdView::-webkit-scrollbar,.rdDetails::-webkit-scrollbar{display:none}

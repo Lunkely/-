@@ -284,7 +284,7 @@ function chromePath() {
     assert((await page.locator('section').innerText()).includes('Действующие бонусы'));
 
     await page.locator('.rdTabs button[title=Энергетика]').click();
-    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 5, null, { timeout: 10000 });
+    await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length === 55, null, { timeout: 10000 });
     await page.locator('.rdTabs button[title=Обзор]').click();
     await page.waitForFunction(() => document.querySelectorAll('section button[data-tech-id]').length >= 55, null, { timeout: 10000 });
 
@@ -551,6 +551,14 @@ function chromePath() {
   await step('перемотка времени, итоги и откат', async () => {
     await page.evaluate(() => window.panel(8));
     await page.waitForSelector('#advanceBtn');
+    assert.strictEqual(await page.locator('.windowResize').count(),0);
+    assert(!(await page.locator('section').innerText()).includes('Точки сохранения'));
+    const boxBefore=await page.locator('section').boundingBox();
+    await page.mouse.move(boxBefore.x+boxBefore.width-3,boxBefore.y+60);
+    await page.mouse.down();
+    await page.mouse.move(boxBefore.x+boxBefore.width+55,boxBefore.y+60);
+    await page.mouse.up();
+    assert((await page.locator('section').boundingBox()).width > boxBefore.width+40);
     await page.locator('#timePresets button[data-days="7"]').click();
     await page.waitForTimeout(300);
     await page.locator('#advanceBtn').click();
@@ -563,10 +571,11 @@ function chromePath() {
   });
 
   await step('альтернативная ветвь истории', async () => {
-    await page.evaluate(() => window.panel(8));
-    await page.waitForTimeout(800);
+    assert.strictEqual(await page.locator('section button:has-text("Откатить ход")').count(),0);
+    await page.evaluate(() => window.openMenu('saves'));
+    await page.waitForSelector('.mm-save-row');
     promptAnswers.push('UI-ветвь');
-    await page.locator('section button', { hasText: 'Новая ветвь истории' }).click();
+    await page.locator('.mm-actions button', { hasText: 'Новая ветвь истории' }).click();
     await page.waitForFunction(() => MERIDIAN.ui.state.branch_info, null, { timeout: 15000 });
     await page.waitForTimeout(500);
     const bi = await page.evaluate(() => MERIDIAN.ui.state.branch_info);
@@ -631,6 +640,7 @@ function chromePath() {
     await page.waitForTimeout(400);
 
     await page.evaluate(() => window.panel(8));
+    await page.locator('#timeStops summary').click();
     await page.waitForSelector('#timeStops input[type=checkbox]');
     const eventCb = page.locator('#timeStops label', { hasText: 'Важные события' }).locator('input');
     if (!(await eventCb.isChecked())) await eventCb.check();
@@ -640,15 +650,15 @@ function chromePath() {
     await page.waitForFunction(() => (document.querySelector('section h2')?.innerText || '').includes('Итоги перемотки'), null, { timeout: 60000 });
     const report = await page.locator('section').innerText();
     assert.strictEqual(await page.evaluate(() => MERIDIAN.ui.state.day), 1, 'event did not stop advance');
-    assert(report.includes('остановка: UI-событие перемотки'), report.slice(0, 500));
+    assert(report.includes('Остановка · UI-событие перемотки'), report.slice(0, 500));
     assert(report.includes('UI-событие перемотки'), 'event title missing in summary');
-    assert(/новые публикации/i.test(report), 'new publications block missing in summary');
+    assert(/новости хода/i.test(report), 'new publications block missing in summary');
 
     await page.evaluate(() => window.panel(2));
     await page.waitForFunction(() => (document.querySelector('section h2')?.innerText || '').includes('Новости мира'), null, { timeout: 10000 });
     const newsText = await page.locator('section').innerText();
-    assert(/активные эффекты событий/i.test(newsText), newsText.slice(0, 500));
-    assert(newsText.includes('UI-проверка эффектов'), newsText.slice(0, 500));
+    assert(!/активные эффекты событий/i.test(newsText), newsText.slice(0, 500));
+    assert(!newsText.includes('UI-проверка эффектов'), newsText.slice(0, 500));
     assert(newsText.includes('UI-событие перемотки'), newsText.slice(0, 500));
   });
 
@@ -760,6 +770,7 @@ function chromePath() {
     await page.locator('#customDays').fill('15000');
     await page.locator('#customDays').dispatchEvent('change');
     await page.waitForTimeout(250);
+    await page.locator('#timeStops summary').click();
     for (const cb of await page.locator('#timeStops input[type=checkbox]').all()) {
       if (await cb.isChecked()) await cb.uncheck();
     }

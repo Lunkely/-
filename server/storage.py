@@ -280,8 +280,8 @@ class Storage:
             (sid, save_id, int(state.get("day", 0) or 0), state.get("date"), label or "Автосохранение", time.time(), raw),
         )
         rows = self._conn.execute(
-            "SELECT id FROM snapshots WHERE save_id=? ORDER BY created_at DESC LIMIT -1 OFFSET ?",
-            (save_id, int(max_keep)),
+            "SELECT id FROM snapshots WHERE save_id=? AND id!=? ORDER BY created_at DESC LIMIT -1 OFFSET ?",
+            (save_id, state.get("turn_undo") or "", int(max_keep) - int(bool(state.get("turn_undo")))),
         ).fetchall()
         for r in rows:
             self._conn.execute("DELETE FROM snapshots WHERE id=?", (r["id"],))

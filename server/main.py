@@ -151,7 +151,7 @@ def _view(save_id: str | None = None) -> dict:
         snaps = storage.list_snapshots(save_id, limit=20)
         return client_state(st, str(save_id), meta, snaps)
     st = _state()
-    return client_state(st, game.save_id, game.meta(), game.snapshots(20))
+    return client_state(st, game.save_id, game.meta(), game.snapshots(24))
 
 
 def _safe_view(save_id: str | None = None) -> dict | None:
@@ -952,7 +952,7 @@ async def game_rollback(req: Request) -> Any:
     try:
         body = await _json_body(req)
         batch_jobs.cancel_all("Игра изменена")
-        out = game.rollback(body.get("snapshot_id"), body.get("steps"))
+        out = game.rollback(body.get("snapshot_id"), body.get("steps"), last_turn=body.get("last_turn") is True)
     except Exception as e:
         return _fail(e)
     return {"ok": True, "result": out, "state": _view()}

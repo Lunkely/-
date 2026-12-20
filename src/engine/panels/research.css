@@ -90,3 +90,48 @@ section:has(.selectionSummary) button{font-size:12px;padding:7px 9px;white-space
 section:has(.selectionSummary) summary{cursor:pointer;color:#95d4ce;padding:8px 0}
 .campaignControls{display:grid;gap:6px;padding:10px;background:#0c1d27;border:1px solid #48636f;border-radius:10px}
 .campaignControls button{white-space:normal}
+.rdExplore{position:absolute;bottom:12px;left:15px;right:15px;width:calc(100% - 30px);color:#90e5c9;background:#1b4245}
+.rdSearch{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.rdSearch label{white-space:nowrap}
+.rdSearch input[type=search]{min-width:80px;flex:1}
+.rdView[hidden],.rdMatches:empty{display:none}
+.rdMatches{display:grid;gap:5px;overflow:auto;max-height:52vh}
+.rdMatches button{display:flex;align-items:center;justify-content:space-between;white-space:normal;text-align:left;gap:8px}
+.rdMatches small{color:#97b6c3}
+.trackLabel{position:absolute;left:18px;right:20px;font-size:12px;letter-spacing:.45px;color:#8fddce;display:flex;align-items:center;gap:10px}
+.trackLabel:after{content:'';height:1px;background:#ffffff16;flex:1}
+.civilGraph .rdNode{padding:8px;box-sizing:border-box}
+.civilGraph .rdNode strong{font-size:12px;line-height:1.12;display:block;white-space:normal}
+.civilGraph .rdNode i{display:none}
+.civilGraph .rdNode small{font-size:10px}
+section:has(.turnCard){width:min(410px,91vw);box-sizing:border-box;background:linear-gradient(155deg,#182f3c,#0f1e2a 72%);border:1px solid #89bccc33;box-shadow:0 16px 46px #04121e66}
+.turnCard{display:grid;gap:12px;flex:none;font-size:13px;color:#c8d9e4}
+.turnDates,.turnActions,.turnCustom,#timePreview{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.turnDates{background:#08172288;padding:14px 10px;border-radius:10px;font-variant-numeric:tabular-nums}
+.turnDates i{font-style:normal;color:#779eac}
+.turnDates b,.turnMetrics b,#timePreview b{color:#92e4c9}
+#timePresets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#timePresets button,.turnActions button,.turnNews{padding:10px 5px;font-size:12px;border:1px solid #93bec720;background:#ffffff06;border-radius:8px}
+#timePresets button[aria-pressed=true],.turnNews{color:#a2f1d6;background:#234947;border-color:#77d9ba80}
+.turnActions button{flex:1}
+.turnActions button.blue{flex:1.5;background:#87dfc5;color:#102932;font-weight:650}
+.turnCard button:hover{filter:brightness(1.2);border-color:#83dfc6}
+.turnCustom label{flex:1;min-width:0;margin:0}
+.turnCustom label+label{flex:2}
+.turnCustom input{padding:9px 10px;border-radius:8px;color-scheme:dark;background:#091924;color:#e2edf1;font-size:13px}
+.turnCard summary,.newsItem summary{cursor:pointer;padding:5px 0}
+#timeStops label{display:flex;align-items:center;gap:8px;padding:4px;color:#c4dce3;font-size:12px}
+#timeStops input{accent-color:#8ee2c8}
+.turnMetrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.turnMetrics div{padding:9px;background:#ffffff08;border-radius:9px;overflow-wrap:anywhere}
+.turnMetrics b{display:block;margin-top:4px}
+.turnMetrics .down,.turnStop{color:#ffca91}
+#timePreview{font-size:12px}
+#timePreview:empty,.turnMetrics:empty{display:none}
+section .newsItem{margin:4px 0;padding:6px 11px!important;background:#ffffff06;border-radius:8px;font-size:13px}
+.newsItem>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.35}
+.newsItem summary small{flex:none;font-size:10px}
+.newsItem summary strong{font-weight:500}
+.newsItem p{font-size:12px;color:#c2d9e1;line-height:1.45}
+.newsItem[open]{background:#1d3442}
+.newsItem.pendingDecision>summary small{color:#f5c786}

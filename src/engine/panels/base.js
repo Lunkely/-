@@ -38,35 +38,56 @@ function enableWindowDragging(panel, heading) {
   }
 }
 
+const resizable = new WeakSet();
 function enableWindowResizing(panel) {
-  const grip = el('div', {class: 'windowResize', title: 'Изменить размер окна'});
-  panel.append(grip);
-  grip.addEventListener('pointerdown', event => {
-    event.preventDefault();
-    const rect = panel.getBoundingClientRect();
-    const startX = event.clientX, startY = event.clientY;
-    grip.setPointerCapture(event.pointerId);
-    const move = current => {
-      const maxWidth = Math.max(240, window.innerWidth - rect.left);
-      const maxHeight = Math.max(180, window.innerHeight - rect.top);
-      const width = Math.min(maxWidth, Math.max(Math.min(320, maxWidth), rect.width + current.clientX - startX));
-      const height = Math.min(maxHeight, Math.max(Math.min(240, maxHeight), rect.height + current.clientY - startY));
-      panel.style.setProperty('width', width + 'px', 'important');
-      panel.style.setProperty('height', height + 'px', 'important');
-      panel.style.setProperty('max-height', maxHeight + 'px', 'important');
-    };
-    const stop = () => {
-      grip.removeEventListener('pointermove', move);
-      grip.removeEventListener('lostpointercapture', stop);
-    };
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('lostpointercapture', stop);
+  if (resizable.has(panel)) return;
+  resizable.add(panel);
+  let drag;
+  function edge(e) {
+    const r = panel.getBoundingClientRect();
+    const y = e.clientY < r.top+7 ? 'n' : e.clientY > r.bottom-7 ? 's' : '';
+    const x = e.clientX < r.left+7 ? 'w' : e.clientX > r.right-7 ? 'e' : '';
+    return y+x;
+  }
+  panel.addEventListener('pointerdown', e => {
+    const dir = edge(e);
+    if (!dir || e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect=panel.getBoundingClientRect();
+    drag={dir,rect,x:e.clientX,y:e.clientY,id:e.pointerId};
+    panel.setPointerCapture(e.pointerId);
+  }, true);
+  panel.addEventListener('pointermove', e => {
+    const dir=drag?.dir || edge(e);
+    panel.style.cursor=dir ? dir+'-resize' : '';
+    if (!drag || e.pointerId!==drag.id) return;
+    const r=drag.rect, dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    const w=Math.min(320,r.width), h=Math.min(180,r.height);
+    const left=dir.includes('w') ? Math.max(0,Math.min(r.right-w,r.left+dx)) : r.left;
+    const top=dir.includes('n') ? Math.max(0,Math.min(r.bottom-h,r.top+dy)) : r.top;
+    const right=dir.includes('e') ? Math.min(innerWidth,Math.max(left+w,r.right+dx)) : r.right;
+    const bottom=dir.includes('s') ? Math.min(innerHeight,Math.max(top+h,r.bottom+dy)) : r.bottom;
+    const scale=r.width/panel.offsetWidth || 1;
+    windowPosition={left,top};
+    panel.style.boxSizing='border-box';
+    for(const [key,value] of Object.entries({left,top,width:right-left,height:bottom-top,
+        'max-width':innerWidth-left,'max-height':innerHeight-top})){
+      panel.style.setProperty(key, value/scale+'px','important');
+    }
+  },true);
+  panel.addEventListener('lostpointercapture', e => {
+    if(e.pointerId===drag?.id){drag=null;panel.style.cursor='';}
   });
 }
 
 export function panelHead(title, subtitle = '') {
   const b = box();
   if (!b) return null;
+  if (b.dataset.sizeKey !== title) {
+    for(const key of ['width','height','max-width','max-height','box-sizing']) b.style.removeProperty(key);
+    b.dataset.sizeKey=title;
+  }
   b.scrollTop = 0;
   b.innerHTML = '';
   const h = el('h2', {}, el('button', {

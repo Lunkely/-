@@ -75,7 +75,17 @@ export async function savesView(body, ctx) {
         toast('Файл сохранения выгружен');
       } catch (e) { toast(errorText(e)); }
     } }, 'Экспорт JSON'));
-    top.append(el('button', { onclick: () => { ctx.closeMenu(); window.panel?.(8); } }, 'Снимки и откат'));
+    top.append(el('button', {onclick: async () => {
+      const name=prompt('Название ветви', 'Ветвь · '+dateAt(ui.state.day));
+      if(name===null)return;
+      try {
+        const res=await post('/api/game/branch',{name:name.trim()||undefined});
+        adoptState(res.state);
+        ui.lastReport=null;
+        toast('Ветвь создана');
+        ctx.renderMenu();
+      } catch(e){toast(errorText(e));}
+    }}, 'Новая ветвь истории'));
   }
   const fileInput = el('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } });
   body.append(fileInput);

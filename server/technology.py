@@ -14,7 +14,7 @@ from .config import SERVER_DATA_DIR
 from .lifecycle import add_journal, add_news, date_at
 
 _CATALOG: dict | None = None
-_CATALOG_KEY: tuple[str, int, int] | None = None
+_CATALOG_KEY: tuple[str, int, int, int] | None = None
 _BRANCHES = ("energy", "industry", "transport", "medicine", "it", "robotics",
              "agriculture", "communications", "space", "ecology", "materials", "defense")
 MAX_ACTIVE_PROJECTS = 3
@@ -44,13 +44,50 @@ def _equipment_tier(year: int) -> int:
     return 4
 
 
+def _civil_tracks(data, path):
+    """The line ID, not its position or translated title, identifies saved progress."""
+    branch_names = {b["id"]: b["name"] for b in data["branches"]}
+    amounts = {"growth": .02, "production": .28, "construction": .32, "science": .3,
+               "power": .4, "life": .18, "ecology": .4, "infrastructure": .4, "stability": .1}
+    for row in path.read_text("utf-8").splitlines():
+        if not row or row.startswith("#"):
+            continue
+        if row.startswith("["):
+            branch = row[1:-1]
+            continue
+        number, track, fields, *names = row.split("|")
+        primary, secondary = fields.split()
+        previous = branch + "_1"
+        for stage, name in enumerate(names, 1):
+            ident = f"civil_{branch}_{number}_{stage}"
+            if ident in data["techs"] or previous not in data["techs"]:
+                raise ValueError(f"Нарушена последовательность технологий: {ident}")
+            requires = [previous]
+            if stage in (3, 5):
+                requires.append(f"{branch}_{2 if stage == 3 else 3}")
+            focus = secondary if stage in (2, 4) else primary
+            effects = {focus: round(amounts[focus] * (1 + .15 * (stage - 1)), 2)}
+            if stage == 5:
+                effects[secondary] = amounts[secondary]
+            data["techs"][ident] = dict(
+                id=ident, branch=branch, branch_name=branch_names[branch], name=name,
+                track=track, stage=stage, tier=min(4, 1 + stage // 2),
+                desc=f"{track} · этап {stage} из {len(names)}" +
+                     (f". Открывает проект «{names[stage]}»." if stage < len(names) else ". Завершает направление."),
+                requires=requires, cost=round(.25 * stage ** 2 + int(number) * .04, 2),
+                days=35 + stage * 22 + int(number), specialists=2 + stage * 3,
+                science_infra=6 + 7 * stage, effects=effects)
+            previous = ident
+
+
 def catalog() -> dict:
     """Load the technology catalog and reload it automatically when the file changes."""
     global _CATALOG, _CATALOG_KEY
     path = SERVER_DATA_DIR / "technologies.json"
+    tracks = path.with_name("civil_tracks.txt")
     try:
         stat = path.stat()
-        key = (str(path), int(stat.st_mtime_ns), int(stat.st_size))
+        key = (str(path), int(stat.st_mtime_ns), int(stat.st_size), tracks.stat().st_mtime_ns if tracks.exists() else 0)
     except OSError as exc:
         raise ValueError("Файл каталога технологий недоступен") from exc
     if _CATALOG is None or _CATALOG_KEY != key:
@@ -61,6 +98,8 @@ def catalog() -> dict:
         if (not isinstance(data, dict) or not isinstance(data.get("techs"), dict)
                 or not isinstance(data.get("branches"), list) or not data["techs"]):
             raise ValueError("Файл каталога технологий имеет неверную структуру")
+        if tracks.exists():
+            _civil_tracks(data, tracks)
         from .fleet import DATA, row_fields
         # Each variant is a scenario project. Prerequisites are gameplay rules.
         for nation, kinds in DATA.items():
@@ -325,6 +364,7 @@ def catalog_view(state: dict, cc: str) -> dict:
                 status = "available"
             total, days, daily = tech_cost(state, cc, tid)
             row = {"id": tid, "branch": t["branch"], "branch_name": t["branch_name"], "tier": t["tier"],
+                   "track": t.get("track"), "stage": t.get("stage"),
                    "name": t["name"], "desc": t["desc"], "cost": total, "days": days, "daily_cost": daily,
                    "specialists_req": t["specialists"], "infra_req": t["science_infra"],
                    "requires": t.get("requires", []), "effects": t.get("effects", {}),
@@ -335,6 +375,7 @@ def catalog_view(state: dict, cc: str) -> dict:
             continue
         total, days, daily = tech_cost(state, cc, tid)
         rows.append({"id": tid, "branch": t["branch"], "branch_name": t["branch_name"], "tier": t["tier"],
+                   "track": t.get("track"), "stage": t.get("stage"),
                      "name": t["name"], "desc": t["desc"], "cost": total, "days": days, "daily_cost": daily,
                      "specialists_req": t["specialists"], "infra_req": t["science_infra"],
                      "requires": t.get("requires", []), "effects": t.get("effects", {}),
@@ -343,13 +384,14 @@ def catalog_view(state: dict, cc: str) -> dict:
                      "status": status})
     # License market: techs the player lacks that some country already knows.
     market = []
+    holdings = {o: owned_ids(state, o) for o in state["countries"] if o != cc}
     for tid, t in catalog()["techs"].items():
         if t.get("nation", cc) != cc:
             continue
         if tid in own:
             continue
         sellers = [{"cc": o, "name": ocs.get("name", o), "gdp_usd": round(float(ocs.get("gdp_usd", 0.0)), 1)}
-                   for o, ocs in state["countries"].items() if o != cc and has_tech(state, o, tid)]
+                   for o, ocs in state["countries"].items() if o != cc and tid in holdings[o]]
         if sellers:
             sellers.sort(key=lambda r: -r["gdp_usd"])
             total, _, _ = tech_cost(state, cc, tid)
@@ -361,7 +403,7 @@ def catalog_view(state: dict, cc: str) -> dict:
         if not t:
             continue
         rows_b = [{"cc": o, "name": ocs.get("name", o), "can_pay": float(ocs.get("cash", 0.0)) > 0.0}
-                  for o, ocs in state["countries"].items() if o != cc and not has_tech(state, o, tid)]
+                  for o, ocs in state["countries"].items() if o != cc and tid not in holdings[o]]
         buyers.append({"id": tid, "name": t["name"], "buyers": len(rows_b)})
     return {
         "ok": True,

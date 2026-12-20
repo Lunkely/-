@@ -82,6 +82,30 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
   } else {
     for (const i of fleet) tab('defense',types[i.recipe]||i.name,'',i.recipe);
   }
+  if(branch !== 'defense') {
+    const search = el('input',{type:'search',placeholder:'Поиск среди гражданских технологий', 'aria-label':'Найти технологию'});
+    const results = el('div',{class:'rdMatches'});
+    const civil = d.technologies.filter(t=>t.branch!=='defense' && !t.id.startsWith('fleet_'));
+    const available = el('input',{type:'checkbox'});
+    const filter = () => {
+      const query = search.value.trim().toLowerCase().replaceAll('ё','е');
+      results.replaceChildren();
+      const show = query.length>0 || available.checked;
+      view.hidden=show;
+      if(!show) return;
+      for(const t of civil) {
+        if(available.checked && (t.status!=='available'||t.lacks_infra||t.lacks_specialists)) continue;
+        if(!(t.name+' '+t.branch_name+' '+(t.track||'')).toLowerCase().replaceAll('ё','е').includes(query))continue;
+        results.append(el('button',{onclick:()=>pick(t.id,t.branch)},
+          el('strong',{},t.name),el('small',{},[t.branch_name,t.track,labels[t.status]].filter(Boolean).join(' · '))));
+      }
+      if(!results.childElementCount)results.append(el('small',{},'Нет подходящих проектов'));
+    };
+    search.oninput=filter;
+    available.onchange=filter;
+    root.insertBefore(el('div',{class:'rdSearch'},search,el('label',{},available,' Доступные')),view);
+    root.insertBefore(results,view);
+  }
   const item = fleet.find(i=>i.recipe===group);
   function card(canvas,p,t,model) {
     const status = t?.status || (model?.unlocked?'researched':'locked');
@@ -169,14 +193,42 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
   } else {
     for(const br of d.branches.filter(b=>branch==='all'||b.id===branch)) {
       const list=d.technologies.filter(t=>t.branch===br.id&&!t.id.startsWith('fleet_'));
-      const {canvas,connect}=graph(408,462);
+      const core=list.filter(t=>!t.track);
+      const tracks=[...new Set(list.filter(t=>t.track).map(t=>t.track))];
+      if(branch!=='all' && tracks.length){
+        const {canvas,connect}=graph(1140,244+tracks.length*116);
+        canvas.classList.add('civilGraph');
+        const point=(col,y)=>({x:114+col*226,y});
+        const points=new Map();
+        canvas.append(el('div',{class:'trackLabel',style:{top:'12px'}},'Базовые исследования'));
+        for(const t of core)points.set(t.id,point(t.tier-1,t.id.endsWith('_alt')?171:78));
+        tracks.forEach((name,row)=>{
+          const y=232+row*116;
+          canvas.append(el('div',{class:'trackLabel',style:{top:y+'px'}},name));
+          for(const t of list.filter(t=>t.track===name))points.set(t.id,point(t.stage-1,y+60));
+        });
+        for(const t of list){
+          const p=points.get(t.id);
+          for(const id of t.requires || []){
+            const a=points.get(id);
+            if(!a || tech.get(id).track!==t.track)continue;
+            connect({...a,x:a.x+94},{...p,x:p.x-94},true,['licensed','researched'].includes(tech.get(id).status));
+          }
+          card(canvas,p,t);
+        }
+        view.append(canvas);
+        continue;
+      }
+      const {canvas,connect}=graph(408,tracks.length?525:462);
+      if(tracks.length)canvas.append(el('button',{class:'rdExplore',onclick:()=>change(br.id)},
+        tracks.length+' направлений · '+list.length+' проектов  →'));
       const points=new Map();
       canvas.append(el('b',{style:{left:'204px'}},br.name));
-      for(const t of list) {
+      for(const t of core) {
         const x=t.id.endsWith('_alt')?304:t.tier>=3?104:204;
         points.set(t.id,{x,y:80+(t.tier-1)*110});
       }
-      for(const t of list) {
+      for(const t of core) {
         const p=points.get(t.id);
         for(const id of t.requires||[]) if(points.has(id)) connect(points.get(id),p,false,['licensed','researched'].includes(tech.get(id).status));
         card(canvas,p,t);
@@ -185,7 +237,14 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
     }
   }
   const [x,y]=positions.get(key)||[0,0];
-  requestAnimationFrame(()=>{view.scrollTo(x,y);const active=tabs.querySelector('[aria-pressed=true]');if(active) tabs.scrollLeft=active.offsetLeft-tabs.clientWidth/2});
+  requestAnimationFrame(()=>{view.scrollTo(x,y);
+    const target=view.querySelector('.rdSelected[data-tech-id]');
+    if(target) {
+      const node=target.getBoundingClientRect(), area=view.getBoundingClientRect();
+      if(node.left<area.left||node.right>area.right)view.scrollLeft+=node.left-area.left+(node.width-area.width)/2;
+      if(node.top<area.top||node.bottom>area.bottom)view.scrollTop+=node.top-area.top+(node.height-area.height)/2;
+    }
+    const active=tabs.querySelector('[aria-pressed=true]');if(active) tabs.scrollLeft=active.offsetLeft-tabs.clientWidth/2});
   return root;
 }
 export function resetGroup(kind=''){group=kind}

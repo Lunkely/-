@@ -281,11 +281,17 @@ export async function aiView(body, ctx) {
     return inp;
   };
 
-  field('Модель по умолчанию', 'model', { list: true, placeholder: 'qwen3.5:latest' });
+  const baseModel=field('Модель по умолчанию', 'model', { list: true, placeholder: 'qwen3.5:latest' });
   field('Модель советника', 'advisor_model', { list: true, placeholder: 'как основная' });
   field('Модель дипломатии', 'diplomacy_model', { list: true, placeholder: 'как основная' });
   field('Модель событий', 'events_model', { list: true, placeholder: 'как основная' });
-  field('Контекст (num_ctx)', 'num_ctx', { type: 'number', number: true, min: 1024, max: 131072, step: 1024 });
+  const contextField=field('Контекст', 'num_ctx', { type: 'number', number: true, min: 1024, max: 131072, step: 1024 });
+  if(models.includes('qwen3:14b'))for(const size of [8192,16384,32768]){
+    grid.append(el('button',{onclick:()=>{
+      baseModel.value=form.model='qwen3:14b';
+      contextField.value=form.num_ctx=size;
+    }},'Qwen3 14B · '+size/1024+' тыс.'));
+  }
   field('Температура', 'temperature', { type: 'number', number: true, min: 0, max: 2, step: 0.05 });
   field('Лимит ответа (num_predict)', 'num_predict', { type: 'number', number: true, min: 64, max: 8192, step: 64 });
   field('Таймаут, сек', 'timeout', { type: 'number', number: true, min: 15, max: 3600, step: 15 });

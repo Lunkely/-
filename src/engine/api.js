@@ -80,6 +80,7 @@ export async function api(path, opts = {}) {
   if (!res.ok || (data && data.ok === false && data.error)) {
     throw new ApiError((data && data.error) || `Ошибка сервера (${res.status})`, res.status, data);
   }
+  if(data?.queued)toast("В очереди · исполнение на следующем ходу");
   return data;
 }
 

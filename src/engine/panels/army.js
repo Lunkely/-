@@ -334,7 +334,7 @@ export function unitPanel(ids = null) {
   action(row, 'Остановить', async () => {
     const res = await post('/api/units/stop', { unit_ids: units.map(u => u.id) });
     adoptState(res.state);
-    toast('Маршрут отменён');
+    toast('Остановка в очереди');
     unitPanel(units.map(u => u.id));
   });
   action(row, 'Переименовать', async () => {
@@ -376,7 +376,7 @@ export async function moveSelectedTo(lon, lat) {
   try {
     const res = await post('/api/units/move', { unit_ids: ids, lon, lat });
     adoptState(res.state);
-    toast(`Маршрут задан · ${res.units?.length || ids.length} формирований`);
+    toast(`Маршрут в очереди · ${res.units?.length || ids.length} формирований`);
     const active = sel.map(u => u.id);
     M.redraw?.();
     unitPanel(active);
@@ -392,5 +392,5 @@ export async function stopSelected() {
   if (!ids.length) return;
   const res = await post('/api/units/stop', { unit_ids: ids });
   adoptState(res.state);
-  toast('Маршрут отменён');
+  toast('Остановка в очереди');
 }

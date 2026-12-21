@@ -174,11 +174,21 @@ def preview(state: dict, cc: str, btype: str, lon: float, lat: float,
     if cc != state["player"] and not state.get("rules", {}).get("sandbox"):
         raise ValueError("Строительство доступно только в своей стране")
     zi = world.zone_at(lon, lat, cc)
+    if state.get("owner_changes"):
+        actual = world.zone_at(lon, lat)
+        if str(actual) in state["owner_changes"]:
+            if state["owner_changes"][str(actual)] != cc:
+                raise ValueError("Регион принадлежит другой стране")
+            zi = actual
     if zi is None:
         raise ValueError("Точка вне территории страны")
     rid = f"{cc}-{zi}"
-    if rid not in state["regions"]:
+    if str(zi) in state.get("owner_changes", {}):
+        rid = next((i for i, r in state["regions"].items() if r["zone"] == zi and r["country"] == cc), rid)
+    if rid not in state["regions"] or state["regions"][rid]["country"] != cc:
         raise ValueError("Регион не найден")
+    if state["regions"][rid].get("uninhabitable_until"):
+        raise ValueError("Регион временно непригоден для строительства")
     if region_id and region_id != rid:
         raise ValueError("Точка не входит в выбранный регион")
     est = estimate(state, cc, btype, rid)
@@ -354,7 +364,14 @@ def cancel_building(state: dict, bid: str) -> dict:
     spent_ratio = 1.0 - (int(b.get("days_left", 0)) / max(1, int(b.get("total_days", 1))))
     refund = round(float(b.get("cost", 0.0)) * 0.4 * max(0.0, 1.0 - spent_ratio * 0.7), 3)
     if not sandbox:
-        cs["cash"] += refund
+        contributions = b.get("contributions")
+        if contributions:
+            ratio = refund / max(b["cost"], 1e-9)
+            for cc, amount in contributions.items():
+                state["countries"][cc]["cash"] += amount * ratio
+            refund = contributions.get(b["country"], 0) * ratio
+        else:
+            cs["cash"] += refund
     b["status"] = "cancelled"
     b["cancelled_day"] = state["day"]
     add_journal(state, f"Строительство отменено: {b['name']} · возврат {refund:.2f} {cs.get('symbol','')}")

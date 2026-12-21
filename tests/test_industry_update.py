@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from conftest import new_game
+from conftest import submit_and_process, new_game
 from server import construction, diplomacy, economy, fleet, production, technology
 
 
@@ -27,8 +27,11 @@ def test_queue_materials_and_retool(client, game_module):
     construction.construction_step(st)
     assert b["status"] == "active"
     pending = production.create_order(st, "DE", "furniture", quantity=2)
-    res = client.post(f"/api/construction/{b['id']}/retool",json={"type":"furniture_factory"})
+    res = submit_and_process(client, f"/api/construction/{b['id']}/retool",json={"type":"furniture_factory"})
     assert res.json()["ok"], res.text[:150]
+    cs = st["countries"]["DE"]
+    b = next(x for x in st["buildings"] if x["id"] == b["id"])
+    pending = next(x for x in st["production"]["orders"] if x["id"] == pending["id"])
     assert b["status"] == "building"
     b["days_left"] = 1
     construction.construction_step(st)

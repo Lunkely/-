@@ -161,6 +161,8 @@ def apply_diplomat_result(state: dict, chat: dict, responder: str, parsed: dict 
     if not isinstance(parsed, dict):
         parsed = {}
     reply = str(parsed.get("reply") or raw_text or "").strip()
+    if reply.startswith(("{", "[", "```")) or ("<think>" in reply and "</think>" not in reply):
+        reply = ""
     if not reply:
         fb = fallback_diplomat_reply(state, chat, responder)
         parsed = {**fb, **{k: v for k, v in parsed.items() if v}}
@@ -177,7 +179,6 @@ def apply_diplomat_result(state: dict, chat: dict, responder: str, parsed: dict 
                 reply = str(obj["reply"])
         except Exception:
             pass
-    relation_delta = _clamp(float(parsed.get("relation_delta") or 0.0), -5.0, 5.0)
     memory_note = str(parsed.get("memory_note") or "")[:300]
     proposal = diplomacy.validate_proposal(state, chat, responder, parsed.get("proposal"))
     if proposal is not None:
@@ -185,18 +186,8 @@ def apply_diplomat_result(state: dict, chat: dict, responder: str, parsed: dict 
         proposal["status"] = "proposed"
     msg = diplomacy.add_message(
         state, chat["id"], responder, reply, role="country", proposal=proposal,
-        meta={"model": model, "fallback": fallback, "thinking": thinking[:4000] if thinking else ""},
+        meta={"model": model, "fallback": fallback},
     )
-    # Relation: blend explicit delta with message tone, clamp per message.
-    tone = 0.0
-    low = reply.lower()
-    if sum(1 for w in POSITIVE_WORDS if w in low) > sum(1 for w in NEGATIVE_WORDS if w in low):
-        tone = 0.5
-    elif sum(1 for w in NEGATIVE_WORDS if w in low) > sum(1 for w in POSITIVE_WORDS if w in low):
-        tone = -0.5
-    total_delta = _clamp(relation_delta + tone, -6.0, 6.0)
-    if abs(total_delta) > 0.01:
-        diplomacy.change_relation(state, player, responder, total_delta, "переговоры")
     if memory_note or fallback:
         mem = cs.setdefault("memory", {})
         facts = mem.setdefault("facts", [])
@@ -578,7 +569,8 @@ async def parse_order(ai: OllamaClient, state: dict, text: str, use_ai: bool = T
             ai_actions = normalize_ai_actions(parsed, state, original=text)
             # A partial reply must not silently discard a clause or replace a
             # concrete order with a non-binding discussion of the same subject.
-            complete = ai_actions and len(ai_actions) >= len(rules) and all(
+            raw = parsed.get("actions", [parsed]) if isinstance(parsed, dict) else parsed
+            complete = isinstance(raw, list) and len(ai_actions) == len(raw) and ai_actions and len(ai_actions) >= len(rules) and all(
                 a["action"] != "none" and (a["action"] not in ("campaign", "civic") or a["order"])
                 for a in ai_actions)
             if complete and not any(
@@ -593,9 +585,9 @@ async def parse_order(ai: OllamaClient, state: dict, text: str, use_ai: bool = T
             cancelled = True
             notice = "Генерация ИИ отменена — использован разбор по правилам."
         except OllamaError as e:
-            notice = f"ИИ недоступен ({str(e)[:120]}), использован разбор по правилам."
+            notice = "Локальная модель недоступна. Приказ разобран по правилам."
         except Exception as e:
-            notice = f"Ошибка ИИ-разбора ({str(e)[:100]}), использован разбор по правилам."
+            notice = "Приказ разобран по правилам."
     if not actions:
         actions = sanitize_actions(rules, state)
     preview = preview_actions(state, actions)
@@ -666,7 +658,7 @@ async def generate_advance_events(ai: OllamaClient, state: dict, days: int,
     settings = ai.settings()
 
     def fallback(warning: str | None = None) -> tuple[list[dict], dict]:
-        items = events_mod.fallback_advance_events(state, days, count)
+        items = []
         return items, {
             "source": "curated",
             "count": len(items),
@@ -681,26 +673,33 @@ async def generate_advance_events(ai: OllamaClient, state: dict, days: int,
         return fallback("ИИ отключён; использованы контекстные события движка.")
     try:
         result = await ai.chat(
-            advance_event_messages(state, days, 3 if days <= 7 else count),
+            turn_messages(state, days, count),
             model=ai.role_model("events"),
             priority=4,
             request_id=request_id,
-            label=f"Новости хода · {count} событий",
+            label="Сводка хода",
+            response_schema={"type": "object", "required": ["events"], "properties": {
+                "events": {"type": "array", "maxItems": count, "items": {
+                    "type": "object", "required": ["country", "title", "description", "realism_score"],
+                    "properties": {"country": {"type": "string"}, "title": {"type": "string"},
+                                   "description": {"type": "string"}, "category": {"type": "string"},
+                                   "realism_score": {"type": "integer"}, "importance": {"type": "integer"}}}}}},
             options={"temperature": 0.78, "num_predict": 1000 if days <= 7 else 1800},
             think=False,
         )
     except OllamaCancelled:
         return fallback("Генерация ИИ отменена; использованы контекстные события движка.")
     except OllamaError as exc:
-        return fallback(f"ИИ недоступен ({str(exc)[:160]}); использованы контекстные события движка.")
+        return fallback("Локальная модель недоступна. Сводка составлена по журналу хода.")
     except Exception as exc:
         _log.exception("Не удалось сгенерировать события хода")
-        return fallback(f"Ошибка генерации ИИ ({str(exc)[:120]}); использованы контекстные события движка.")
+        return fallback("Сводка составлена по журналу хода.")
 
     parsed = extract_json(result.get("content", ""))
     if not isinstance(parsed, dict) or not isinstance(parsed.get("events"), list):
         return fallback("Модель вернула неполный формат; использованы контекстные события движка.")
     items, stats = events_mod.prepare_advance_batch(state, parsed, days, count)
+    stats["source"] = "ai" if items else "curated"
     stats["count"] = len(items)
     stats["warning"] = None
     return items, stats
@@ -723,3 +722,35 @@ async def evaluate_custom_event_response(ai: OllamaClient, state: dict, event: d
     if not isinstance(parsed, dict) or "assessment_score" not in parsed:
         raise OllamaError("Модель не смогла оценить собственный вариант решения")
     return parsed
+
+
+def turn_messages(state, days, count):
+    from .prompts import story_messages
+    for event in state.get("events", []):
+        if event.get("source")=="story" and event["day"] > state["day"]-days:
+            return story_messages(state, event)
+    return advance_event_messages(state, days, count)
+
+
+async def map_proposal(ai, state, text, ids, request_id):
+    from .prompts import map_messages
+    if not isinstance(ids,list) or not ids or len(ids)>80 or any(i not in state["countries"][state["player"]]["regions"] for i in ids):
+        raise ValueError("Проверьте выбранные регионы")
+    fields = {"name":{"type":"string"}, "capital_region_id":{"type":"string","enum":ids},
+              "region_ids":{"type":"array","items":{"type":"string","enum":ids}}}
+    try:
+        result = await ai.chat(map_messages(state,text,ids), model=ai.role_model("diplomacy"),
+                  request_id=request_id, label="Редактор карты", think=False, timeout=15, retries=0,
+                  response_schema={"type":"object","properties":fields,"required":list(fields),"additionalProperties":False})
+    except OllamaCancelled:
+        raise ValueError("Разбор отменён")
+    except OllamaError:
+        return None
+    data = extract_json(result.get("content",""))
+    if not isinstance(data,dict) or set(data)!=set(fields) or data["region_ids"]!=ids or data["capital_region_id"] not in ids:
+        return None
+    if not isinstance(data["name"],str) or data["name"].casefold() not in text.casefold():
+        return None
+    if "перв" in text.lower() and data["capital_region_id"] != ids[0]:
+        return None
+    return dict(action="create_polity", **data)

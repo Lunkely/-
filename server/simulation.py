@@ -146,6 +146,7 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
     stop_reason = None
     stop_detail = None
     days_done = 0
+    results = []
     project_done: list[dict] = []
     significant_events: list[dict] = []
 
@@ -159,6 +160,13 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
         d = state["day"]
         state["date"] = date_str(state)
 
+        from . import plans
+        daily = plans.process(state, world)
+        results.extend(daily)
+        counter = next((r for r in daily if r["status"] == "counter"), None)
+        if counter:
+            stop_reason, stop_detail = "decision", counter["message"]
+
         # 1. Movement and construction/production.
         from . import conflict
         # The night leading into this date precedes daytime movement.
@@ -168,7 +176,13 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
                 dispatch(state, battle, world)
         units.simulate_units(state, world)
         conflict.step(state, world)
+        before_events = state["events"][0]["id"] if state["events"] else None
         initiatives.step(state)
+        if state["events"] and state["events"][0]["id"] != before_events:
+            event = state["events"][0]
+            if event.get("decision_status") == "pending" and event.get("importance",0)>=4:
+                significant_events.append(event)
+                stop_reason, stop_detail = "decision", event["title"]
         completed = construction.construction_step(state)
         for b in completed:
             if b.get("country") == state["player"]:
@@ -191,6 +205,7 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
             economy.world_step_monthly(state)
         diplomacy.agreements_step(state)
         diplomacy.incoming_step(state)
+        diplomacy.foreign_step(state)
 
         # 4. Elections and events.
         for n in economy.check_elections(state):
@@ -203,6 +218,8 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
                     stop_reason = "election"
                     stop_detail = n.get("title") or n.get("text")
         daily_events = list(events.events_step(state))
+        from . import stories
+        daily_events.extend(stories.step(state))
         daily_events.extend(scenarios.events_step(state))
         for ev in daily_events:
             if not isinstance(ev, dict) or not ev:
@@ -211,6 +228,8 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
                 ev_importance = int(ev.get("importance", 0) or 0)
             except (TypeError, ValueError):
                 ev_importance = 0
+            if ev.get("decision_status") == "pending" and ev.get("country") == state["player"] and ev_importance >= 4:
+                stop_reason, stop_detail = "decision", ev.get("title")
             if ev_importance >= stop_event_importance:
                 significant_events.append(ev)
 
@@ -252,6 +271,7 @@ def advance(state: dict, days: int = 1, stop: list[str] | None = None, target_da
     new_news = [n for n in state["news"] if isinstance(n, dict) and n.get("id") not in known_news]
     new_journal = [j for j in state["journal"] if isinstance(j, dict) and j.get("id") not in known_journal]
     summary = {
+        "plan_results": results,
         "days": days_done,
         "from_day": start_day,
         "to_day": state["day"],

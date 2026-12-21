@@ -58,8 +58,8 @@ EVENT_POOL: list[dict] = [
 ]
 
 CATEGORIES = ("Мир", "Экономика", "Политика", "Дипломатия", "Технологии", "Общество", "Кризис", "Экология", "Транспорт")
-EVENTS_PER_ADVANCE_MIN = 8
-EVENTS_PER_ADVANCE_MAX = 12
+EVENTS_PER_ADVANCE_MIN = 0
+EVENTS_PER_ADVANCE_MAX = 5
 MIN_REALISM_SCORE = 55
 DECISION_EFFECT_BOUNDS = {
     "growth": (-0.6, 0.6), "inflation": (-0.6, 0.6), "stability": (-2.0, 2.0),
@@ -68,11 +68,7 @@ DECISION_EFFECT_BOUNDS = {
 
 
 def advance_event_count(state: dict, days: int) -> int:
-    """Choose a stable 8–12 headline count for this time-advance operation."""
-    seed = int(state.get("rng_seed", 0) or 0) + int(state.get("day", 0)) + int(days)
-    return EVENTS_PER_ADVANCE_MIN + seed % (
-        EVENTS_PER_ADVANCE_MAX - EVENTS_PER_ADVANCE_MIN + 1
-    )
+    return 2 if days <= 7 else 3 if days <= 30 else 5
 
 
 def _clean_choices(raw: Any) -> list[dict]:
@@ -303,32 +299,6 @@ def prepare_advance_batch(state: dict, raw_events: Any, days: int, count: int | 
             "_source": "ai_batch",
         })
 
-    min_player_events = min(3, max(2, count // 4))
-    player_events = sum(1 for e in accepted if e["country"] == player)
-    fallback = fallback_advance_events(state, days, count)
-    fallback_local = [e for e in fallback if e["country"] == player]
-    fallback_foreign = [e for e in fallback if e["country"] != player]
-    while len(accepted) < count:
-        local_needed = player_events < min_player_events
-        pool = fallback_local if local_needed else fallback_foreign + fallback_local
-        candidate = next((e for e in pool if e["title"] not in seen), None)
-        if candidate is None:
-            candidate = fallback[(len(accepted) + rejected) % len(fallback)]
-        accepted.append(candidate)
-        seen.add(candidate["title"])
-        if candidate["country"] == player:
-            player_events += 1
-
-    if player_events < min_player_events:
-        for i, candidate in enumerate(fallback_local):
-            if player_events >= min_player_events:
-                break
-            replace_at = next((j for j in range(len(accepted) - 1, -1, -1)
-                               if accepted[j]["country"] != player), None)
-            if replace_at is None:
-                break
-            accepted[replace_at] = candidate
-            player_events += 1
     if not any(e.get("choices") for e in accepted if e["country"] == player):
         local = next((e for e in accepted if e["country"] == player), None)
         if local:
@@ -462,7 +432,7 @@ def add_event(state: dict, cc: str, ev: dict, source: str = "world", lat: float 
         event["realism_note"] = str(ev.get("realism_note") or "")[:240]
     state.setdefault("events", []).insert(0, event)
     if len(state["events"]) > 300:
-        state["events"] = state["events"][:300]
+        state["events"] = [ev for i, ev in enumerate(state["events"]) if i < 300 or ev.get("decision_status") == "pending"]
     news = add_news(state, title, description, category, importance, cc, lon, lat)
     news["event_id"] = event["id"]
     if realism_score is not None:

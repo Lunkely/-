@@ -204,17 +204,6 @@ def post_player_message(state: dict, chat_id: str, text: str) -> dict:
     if len(text) > 4000:
         raise ValueError("Сообщение слишком длинное")
     msg = add_message(state, chat_id, player, text, "player")
-    # Immediate, small diplomatic reaction to tone.
-    low = text.lower()
-    tone = 0.0
-    if any(w in low for w in POSITIVE_WORDS):
-        tone += 1.5
-    if any(w in low for w in NEGATIVE_WORDS):
-        tone -= 2.5
-    if tone:
-        for cc in chat["participants"]:
-            if cc != player:
-                change_relation(state, player, cc, tone * 0.5, "тон сообщения")
     return msg
 
 
@@ -292,6 +281,11 @@ def confirm_agreement(state: dict, chat_id: str, message_id: str, accept: bool =
         # Player's own proposal is accepted by the foreign partner only after AI agreement.
         pass
     parties = [c for c in chat["participants"] if c in state["countries"]]
+    return _sign(state, parties, prop)
+
+
+def _sign(state, parties, prop):
+    player = state["player"] if state["player"] in parties else parties[0]
     ptype = prop["type"]
     effect_growth = float(prop.get("effects", {}).get("growth", 0.0))
     effect_trade = float(prop.get("effects", {}).get("trade", 0.0))
@@ -559,3 +553,36 @@ def incoming_step(state: dict) -> dict | None:
     add_news(state, state["countries"][cc]["name"] + " · " + ALLOWED_AGREEMENTS.get(kind, "Предупреждение"),
              message, "Дипломатия", 3, cc)
     return result
+
+
+def foreign_step(state):
+    """Каждый месяц одна пара рассматривает договор, ответ через неделю."""
+    day = state["day"]
+    countries = state["countries"]
+    pending = state.get("foreign_offer")
+    if pending and day >= pending["due"]:
+        sender, partner = pending["parties"]
+        del state["foreign_offer"]
+        if partner in countries and sender in countries and _rel(state, sender, partner) >= 50 and countries[partner]["stability"] >= 40:
+            _sign(state, [sender, partner], pending["proposal"])
+    if day % 30 or state.get("foreign_offer"):
+        return
+    eligible = [cc for cc,c in countries.items() if cc != state["player"] and c["stability"]>=40 and c.get("regions")]
+    if len(eligible)<2:
+        return
+    rng = random.Random(state["rng_seed"] + day)
+    sender = rng.choice(eligible)
+    cs = countries[sender]
+    busy = {p for ag in state["agreements"] if sender in ag["parties"] and
+            (ag["status"]=="active" or day-ag["signed_day"]<365) for p in ag["parties"]}
+    candidates = [cc for cc in eligible if cc not in busy and cc!=sender and _rel(state,sender,cc)>=45]
+    if not candidates:
+        return
+    def balance(c):
+        fuel = c.get("resources", {}).get("oil", {})
+        return fuel.get("production",0)-fuel.get("consumption",0)
+    shortage = balance(cs)<0
+    partner = max(candidates, key=lambda cc:_rel(state,sender,cc)+(10 if shortage and balance(countries[cc])>0 else 0))
+    kind = "trade" if shortage or cs["growth"]<1 else "science"
+    state["foreign_offer"] = dict(parties=[sender,partner], due=day+7,
+        proposal=dict(type=kind,title=ALLOWED_AGREEMENTS[kind],duration_days=180))

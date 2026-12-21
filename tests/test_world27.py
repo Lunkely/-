@@ -2,7 +2,7 @@ import pytest
 from server.world import world, build_new_state
 from server import construction, production
 from server.units import _speed
-from conftest import new_game
+from conftest import submit_and_process, new_game
 
 def test_2027(client):
     st = new_game(client,'RU','world2027')['state']
@@ -16,8 +16,8 @@ def test_2027(client):
     assert r['population']==1132795 and ['Брянск',372123] in r['cities']
     preview=client.get('/api/countries?scenario=world2027').json()['countries']['RU']
     assert preview['population']==st['player_country']['population']
-    assert client.post('/api/production/order',json=dict(recipe='tank',model='Leopard 2')).status_code>=400
-    o=client.post('/api/production/order',json=dict(recipe='tank',model='Т-80')).json()
+    assert submit_and_process(client, '/api/production/order',json=dict(recipe='tank',model='Leopard 2')).status_code>=400
+    o=submit_and_process(client, '/api/production/order',json=dict(recipe='tank',model='Т-80')).json()
     assert o['order']['model']=='Т-80'
     assert client.post('/api/game/advance',json={'days':1}).json()['state']['date']=='2027-01-02'
 
@@ -53,8 +53,8 @@ def test_variant_unlock(client):
     assert next(r for r in rows if r['id']==tech)['status']=='available'
     assert not any(r['id'].startswith('fleet_DE_') for r in rows)
     order=dict(recipe='tank',model='Т-80БВ')
-    assert client.post('/api/production/order',json=order).status_code>=400
-    res=client.post('/api/technology/research',json={'tech_id':tech})
+    assert submit_and_process(client, '/api/production/order',json=order).status_code>=400
+    res=submit_and_process(client, '/api/technology/research',json={'tech_id':tech})
     assert res.status_code==200,res.text[:150]
     client.post('/api/game/advance',json={'days':200})
-    assert client.post('/api/production/order',json=order).status_code==200
+    assert submit_and_process(client, '/api/production/order',json=order).status_code==200

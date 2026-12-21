@@ -268,6 +268,8 @@ def rule_parse(state: dict, text: str) -> list[dict]:
 
 
 def _rule_one(state: dict, part: str, lowp: str) -> dict | None:
+    if re.search("студент", lowp) and re.search("проезд|транспорт", lowp):
+        return {"action":"initiative", "topic":part, "category":"Транспорт"}
     normalized = orders.normalize(part)
     if civic.matches(state["countries"][state["player"]], normalized):
         return {"action": "civic", "order": normalized}
@@ -304,6 +306,8 @@ def _rule_one(state: dict, part: str, lowp: str) -> dict | None:
                 val = 0.5
             else:
                 val = 1.0
+        if re.search(r"\bдо\s*\d", lowp):
+            return {"action": "budget", "field": field, "value": val, "mode": "set"}
         if field == "tax":
             if any(w in lowp for w in ("сниз", "сократ", "уменьш")):
                 mode = "delta"
@@ -541,8 +545,9 @@ def _placement_points(state: dict, region_id: str, count: int,
     if not region:
         return []
     z = world.zones[region["zone"]]
+    original = region_id.rsplit("-",1)[0] if str(region["zone"]) in state.get("owner_changes", {}) else region["country"]
     lon, lat = z["centroid"]
-    if world.zone_at(lon, lat, region["country"]) != z["i"]:
+    if world.zone_at(lon, lat, original) != z["i"]:
         ring = z["rings"][0] if z["rings"] else []
         if ring:
             lon, lat = ring[0][0], ring[0][1]
@@ -571,9 +576,9 @@ def _placement_points(state: dict, region_id: str, count: int,
         if len(pts) >= count:
             break
         cand = (round(lon + dx, 4), round(lat + dy, 4))
-        if world.zone_at(cand[0], cand[1], region["country"]) != z["i"]:
+        if world.zone_at(cand[0], cand[1], original) != z["i"]:
             cand = (round(lon + dx * 0.15, 4), round(lat + dy * 0.15, 4))
-            if world.zone_at(cand[0], cand[1], region["country"]) != z["i"]:
+            if world.zone_at(cand[0], cand[1], original) != z["i"]:
                 continue
         if not free(cand):
             continue

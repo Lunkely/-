@@ -58,6 +58,14 @@ section button{white-space:normal}#countryFilter{width:185px;margin-left:12px!im
 section input[type=range]{accent-color:#65d5ba;cursor:pointer;height:16px;border:none}
 section .budgetLine{padding:8px 11px;border-radius:10px;background:#253947}
 #countryList button:hover,section button[data-build-type]:hover{background:#305358}
+</style><style>
+.planBox{display:grid;gap:8px;margin:9px 0;padding:12px;border:1px solid #345162;border-radius:12px;background:#102330;color:#d9e7ef;overflow-wrap:anywhere}
+.planBox select{width:100%;min-width:0;background:#182f3f;color:inherit;padding:7px;border-radius:7px;border:1px solid #476372}
+.planBox section,.planTools{display:flex;flex-wrap:wrap;gap:5px}
+.planBox article{display:grid;gap:6px;border-top:1px solid #314653;padding-top:9px;font-size:13px;line-height:1.45}
+.planBox button{font-size:12px;padding:5px 9px;white-space:normal}
+.planBox small{color:#a7bfce}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #76dcce;outline-offset:2px}
 </style><div id="message" hidden></div>
 <div id="earth"></div><dialog id="museum">
 <header><h2>Военный фотоархив</h2><input id="countryFilter" placeholder="Страна или код" oninput="browse()"><input id="queryModel" placeholder="Поиск по всему каталогу"><button aria-label="Закрыть" onclick="dialog.close()">×</button></header>
@@ -495,6 +503,12 @@ function indexRails(){
  railBuckets=[...cells.values()];
 }
 function infrastructure(visible,k){
+ for(const [id,cc] of Object.entries(s._state?.owner_changes || {})){
+  const zone=zones[id], country=s._state.countries[cc]
+  if(!zone || !country || !visible(zone))continue
+  c.save();c.fillStyle=country.color;c.globalAlpha=.76;c.fill(zone.p)
+  c.strokeStyle='#131b22';c.lineWidth=1.1/k;c.stroke(zone.p);c.restore()
+ }
  c.save();c.fillStyle='#769bd3';c.globalAlpha=.64*(1-fade(8,12))
  for(const z of zones)if(z.cc==='UA'&&visible(z))c.fill(z.p)
  c.restore()

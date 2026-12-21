@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import threading
 import time
 from datetime import date
@@ -23,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__
 from . import construction, diplomacy, economy, events, mapdata, politics, production, scenarios, technology, units
+from . import plans
 from .ai import actions as ai_actions
 from .ai import batch as ai_batch
 from .ai import service as ai_service
@@ -48,6 +50,7 @@ ai = OllamaClient(storage)
 batch_jobs = ai_batch.BatchManager(ai, game)
 _ADVANCE_REQUEST_LOCK = threading.Lock()
 _ACTIVE_ADVANCE_EVENT_REQUEST_ID: str | None = None
+_TURN_STAGE = ""
 
 app = FastAPI(title="MERIDIAN", version=__version__)
 app.add_middleware(
@@ -151,7 +154,7 @@ def _view(save_id: str | None = None) -> dict:
         snaps = storage.list_snapshots(save_id, limit=20)
         return client_state(st, str(save_id), meta, snaps)
     st = _state()
-    return client_state(st, game.save_id, game.meta(), game.snapshots(24))
+    return {**client_state(st, game.save_id, game.meta(), game.snapshots(24)), "revision": game.revision}
 
 
 def _safe_view(save_id: str | None = None) -> dict | None:
@@ -813,10 +816,15 @@ def game_preview_post(payload: dict = Body(default={})) -> Any:
     return game_preview(days)
 
 
+@app.get("/api/game/progress")
+def turn_progress():
+    return {"stage": _TURN_STAGE}
+
+
 @app.post("/api/game/advance")
 async def game_advance(payload: dict = Body(default={})) -> Any:
     """Advance the world in a worker thread, then generate one contextual news batch."""
-    global _ACTIVE_ADVANCE_EVENT_REQUEST_ID
+    global _ACTIVE_ADVANCE_EVENT_REQUEST_ID, _TURN_STAGE
     try:
         if not isinstance(payload, dict):
             raise ValueError("Тело запроса должно быть JSON-объектом")
@@ -868,27 +876,42 @@ async def game_advance(payload: dict = Body(default={})) -> Any:
             return _fail(ValueError("Перемотка уже выполняется"), status=409)
         request_id = f"advance-events-{time.time_ns()}"
         _ACTIVE_ADVANCE_EVENT_REQUEST_ID = request_id
+        _TURN_STAGE = "Снимок и расчёт по дням"
         try:
+            started = time.monotonic()
+            operation = payload.get("operation_id")
+            if operation is not None and (not isinstance(operation, str) or not 1 <= len(operation) <= 100):
+                raise ValueError("Некорректный номер хода")
             summary = await asyncio.to_thread(
                 game.advance,
                 days,
                 stop=stop,
                 target_date=target_date,
-                stop_event_importance=raw_imp,
+                stop_event_importance=raw_imp, operation_id=operation,
+                revision=payload.get("revision"), save_id=payload.get("save_id"),
             )
             if summary.get("days", 0) > 0:
                 with game.lock:
-                    state_copy = copy.deepcopy(game.require_state())
+                    current = game.require_state()
+                    if current.get("summary", {}).get("to_day") != summary["to_day"] or (operation and operation not in current.get("turn_ids", [])):
+                        raise ValueError("Кампания изменилась")
+                    revision = game.revision
+                    state_copy = copy.deepcopy(current)
+                summary["simulation_ms"] = round((time.monotonic()-started)*1000)
+                _TURN_STAGE = "Подготовка сводки"
+                model_start = time.monotonic()
                 batch, generation = await ai_service.generate_advance_events(
                     ai, state_copy, int(summary["days"]), request_id=request_id)
                 with game.lock:
                     st = game.require_state()
-                    if int(st.get("day", -1)) != int(summary.get("to_day", -2)):
-                        generation["warning"] = "Игровая дата изменилась во время генерации; события этого хода не применены."
-                        batch = []
+                    if current is not st or revision != game.revision:
+                        raise ValueError("Кампания изменилась. Поздний ответ отброшен")
+                    summary["model_ms"] = round((time.monotonic()-model_start)*1000)
+                    _TURN_STAGE = "Сохранение итогов"
                     generated = []
                     for item in batch:
-                        spec = dict(item)
+                        spec = {k:v for k,v in item.items() if k in (
+                            "title","description","country","category","importance","realism_score","_source")}
                         cc = str(spec.pop("country", st["player"]))
                         source = str(spec.pop("_source", "ai_batch"))
                         created = events.add_event(st, cc, spec, source=source)
@@ -905,6 +928,8 @@ async def game_advance(payload: dict = Body(default={})) -> Any:
                     summary["new_news"] = new_news[-80:]
                     summary["news_generation"] = {**generation, "count": len(generated)}
                     st_summary = st.setdefault("summary", {})
+                    st_summary["simulation_ms"] = summary["simulation_ms"]
+                    st_summary["model_ms"] = summary["model_ms"]
                     st_summary["events"] = summary["events"]
                     st_summary["new_news"] = summary["new_news"]
                     st_summary["news_generation"] = summary["news_generation"]
@@ -912,6 +937,7 @@ async def game_advance(payload: dict = Body(default={})) -> Any:
                     game.commit()
         finally:
             _ACTIVE_ADVANCE_EVENT_REQUEST_ID = None
+            _TURN_STAGE = ""
             _ADVANCE_REQUEST_LOCK.release()
     except Exception as e:
         return _fail(e)
@@ -1064,14 +1090,25 @@ def get_economy() -> Any:
         return _fail(e)
 
 
+def _queue_command(name, body, **params):
+    with game.lock:
+        st = game.require_state()
+        result = plans.enqueue_command(st, name, body, params)
+        game.commit()
+        return {**result, "ok": True, "queued": True, "state": _view()}
+
+
+@plans.command("Изменение бюджета")
+def _set_budget(st, body):
+    changes = _apply_budget(st, body)
+    return {**_economy_payload(st), "changes": changes}
+
+
 @app.post("/api/budget")
 async def set_budget(req: Request) -> Any:
-    body = await req.json()
     try:
-        st = game.require_state()
-        changes = _apply_budget(st, body)
-        game.commit()
-        return {**_economy_payload(st), "changes": changes, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_set_budget", body)
     except Exception as e:
         return _fail(e)
 
@@ -1240,43 +1277,52 @@ def technology_partners(tech_id: str) -> Any:
         return _fail(e)
 
 
+@plans.command("Исследование")
+def _technology_research(st, body):
+    partners = body.get("partners") or []
+    if isinstance(partners, str):
+        partners = [partners]
+    out = technology.start_research(st, st["player"], body.get("tech_id") or body.get("tech") or "",
+                                    body.get("funding", 1.0), partners)
+    return {**out}
+
+
 @app.post("/api/technology/research")
 async def technology_research(req: Request) -> Any:
     try:
         body = await _json_body(req)
-        st = game.require_state()
-        partners = body.get("partners") or []
-        if isinstance(partners, str):
-            partners = [partners]
-        out = technology.start_research(st, st["player"], body.get("tech_id") or body.get("tech") or "",
-                                        body.get("funding", 1.0), partners)
-        game.commit(checkpoint=True, label="Начало исследования")
-        return {**out, "state": _view()}
+        return _queue_command("_technology_research", body)
     except Exception as e:
         return _fail(e)
+
+
+@plans.command("Отмена исследования")
+def _technology_cancel(st, body):
+    out = technology.cancel_research(st, st["player"], body.get("tech_id") or None)
+    return {**out}
 
 
 @app.post("/api/technology/cancel")
 async def technology_cancel(req: Request) -> Any:
     try:
-        st = game.require_state()
-        body = await req.json()
-        out = technology.cancel_research(st, st["player"], body.get("tech_id") or None)
-        game.commit(checkpoint=True, label="Отмена исследования")
-        return {**out, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_technology_cancel", body)
     except Exception as e:
         return _fail(e)
+
+
+@plans.command("Лицензия")
+def _technology_license(st, body):
+    out = technology.acquire_license(st, st["player"], body.get("tech_id") or body.get("tech") or "",
+                                     body.get("seller"))
+    return {**out}
 
 
 @app.post("/api/technology/license")
 async def technology_license(req: Request) -> Any:
     try:
         body = await _json_body(req)
-        st = game.require_state()
-        out = technology.acquire_license(st, st["player"], body.get("tech_id") or body.get("tech") or "",
-                                         body.get("seller"))
-        game.commit(checkpoint=True, label="Покупка лицензии")
-        return {**out, "state": _view()}
+        return _queue_command("_technology_license", body)
     except Exception as e:
         return _fail(e)
 
@@ -1331,24 +1377,27 @@ async def construction_preview(req: Request) -> Any:
         return _fail(e)
 
 
+@plans.command("Строительство")
+def _construction_start(st, body):
+    res = construction.start_building(
+        st,
+        st["player"],
+        str(body.get("building_type") or body.get("type") or ""),
+        float(body.get("lon", body.get("x", 0))),
+        float(body.get("lat", body.get("y", 0))),
+        body.get("region"),
+        body.get("funding", 1.0),
+        body.get("resource"),
+    )
+    return {"ok": True, "building": construction.building_view(st, res)}
+
+
 @app.post("/api/construction/start")
 @app.post("/api/build")
 async def construction_start(req: Request) -> Any:
     try:
         body = await _json_body(req)
-        st = game.require_state()
-        res = construction.start_building(
-            st,
-            st["player"],
-            str(body.get("building_type") or body.get("type") or ""),
-            float(body.get("lon", body.get("x", 0))),
-            float(body.get("lat", body.get("y", 0))),
-            body.get("region"),
-            body.get("funding", 1.0),
-            body.get("resource"),
-        )
-        game.commit()
-        return {"ok": True, "building": construction.building_view(st, res), "state": _view()}
+        return _queue_command("_construction_start", body)
     except Exception as e:
         return _fail(e)
 
@@ -1360,37 +1409,36 @@ async def construction_list(region: str | None = None) -> dict:
     return {"ok": True, "buildings": construction.list_buildings(st, st["player"], region)}
 
 
+@plans.command("Управление объектом")
+def _construction_action(st, body, bid, action):
+    b = _require_player_building(st, bid)
+    if action == "pause":
+        res = construction.pause_building(st, bid)
+    elif action == "resume":
+        res = construction.resume_building(st, bid)
+    elif action == "cancel":
+        res = construction.cancel_building(st, bid)
+    elif action == "funding":
+        res = construction.set_funding(st, bid, float(body.get("funding", body.get("value", 1.0))))
+    elif action == "priority":
+        res = construction.set_priority(st, bid, str(body.get("priority", "balanced")))
+    elif action == "retool":
+        res = construction.retool(st, b, str(body.get("type")))
+    elif action == "upgrade":
+        res = construction.upgrade_building(st, bid)
+    elif action == "close":
+        res = construction.close_building(st, bid)
+    else:
+        raise ValueError("Неизвестное действие с объектом")
+    _ = b
+    return {"ok": True, "building": construction.building_view(st, res)}
+
+
 @app.post("/api/construction/{bid}/{action}")
 async def construction_action(bid: str, action: str, req: Request) -> Any:
-    body = {}
     try:
-        body = await req.json()
-    except Exception:
-        pass
-    try:
-        st = game.require_state()
-        b = _require_player_building(st, bid)
-        if action == "pause":
-            res = construction.pause_building(st, bid)
-        elif action == "resume":
-            res = construction.resume_building(st, bid)
-        elif action == "cancel":
-            res = construction.cancel_building(st, bid)
-        elif action == "funding":
-            res = construction.set_funding(st, bid, float(body.get("funding", body.get("value", 1.0))))
-        elif action == "priority":
-            res = construction.set_priority(st, bid, str(body.get("priority", "balanced")))
-        elif action == "retool":
-            res = construction.retool(st, b, str(body.get("type")))
-        elif action == "upgrade":
-            res = construction.upgrade_building(st, bid)
-        elif action == "close":
-            res = construction.close_building(st, bid)
-        else:
-            raise ValueError("Неизвестное действие с объектом")
-        _ = b
-        game.commit()
-        return {"ok": True, "building": construction.building_view(st, res), "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_construction_action", body, bid=bid, action=action)
     except Exception as e:
         return _fail(e)
 
@@ -1420,54 +1468,64 @@ def production_orders() -> Any:
         return _fail(e)
 
 
+@plans.command("Производство")
+def _production_order(st, body):
+    cc = st["player"]
+    recipe_raw = body.get("recipe") or body.get("item") or body.get("category")
+    recipe, model_id = production.resolve_recipe(
+        st, cc, body.get("recipe") or body.get("item"),
+        body.get("category"), body.get("model"),
+    )
+    _ = recipe_raw
+    res = production.create_order(st, cc, recipe, model_id, body.get("quantity", 1), body.get("factories", 1))
+    return {"ok": True, "order": production.order_view(st, res)}
+
+
 @app.post("/api/production/order")
 @app.post("/api/production")
 async def production_order(req: Request) -> Any:
-    body = await req.json()
     try:
-        st = game.require_state()
-        cc = st["player"]
-        recipe_raw = body.get("recipe") or body.get("item") or body.get("category")
-        recipe, model_id = production.resolve_recipe(
-            st, cc, body.get("recipe") or body.get("item"),
-            body.get("category"), body.get("model"),
-        )
-        _ = recipe_raw
-        res = production.create_order(st, cc, recipe, model_id, body.get("quantity", 1), body.get("factories", 1))
-        game.commit()
-        return {"ok": True, "order": production.order_view(st, res), "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_production_order", body)
     except Exception as e:
         return _fail(e)
+
+
+@plans.command("Отмена заказа")
+def _production_cancel(st, body):
+    oid = str(body.get("order_id") or body.get("id") or "")
+    order = next((o for o in st["production"].get("orders", [])
+                  if o.get("id") == oid and o.get("country") == st["player"]), None)
+    if not order:
+        raise ValueError("Заказ не найден")
+    res = production.cancel_order(st, oid)
+    return {"ok": True, "order": production.order_view(st, res)}
 
 
 @app.post("/api/production/cancel")
 async def production_cancel(req: Request) -> Any:
-    body = await req.json()
     try:
-        st = game.require_state()
-        oid = str(body.get("order_id") or body.get("id") or "")
-        order = next((o for o in st["production"].get("orders", [])
-                      if o.get("id") == oid and o.get("country") == st["player"]), None)
-        if not order:
-            raise ValueError("Заказ не найден")
-        res = production.cancel_order(st, oid)
-        game.commit()
-        return {"ok": True, "order": production.order_view(st, res), "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_production_cancel", body)
     except Exception as e:
         return _fail(e)
+
+
+@plans.command("Отмена заказа")
+def _production_cancel_path(st, body, oid):
+    order = next((o for o in st["production"].get("orders", [])
+                  if o.get("id") == oid and o.get("country") == st["player"]), None)
+    if not order:
+        raise ValueError("Заказ не найден")
+    res = production.cancel_order(st, oid)
+    return {"ok": True, "order": production.order_view(st, res)}
 
 
 @app.post("/api/production/{oid}/cancel")
 async def production_cancel_path(oid: str) -> Any:
     try:
-        st = game.require_state()
-        order = next((o for o in st["production"].get("orders", [])
-                      if o.get("id") == oid and o.get("country") == st["player"]), None)
-        if not order:
-            raise ValueError("Заказ не найден")
-        res = production.cancel_order(st, oid)
-        game.commit()
-        return {"ok": True, "order": production.order_view(st, res), "state": _view()}
+        body = {}
+        return _queue_command("_production_cancel_path", body, oid=oid)
     except Exception as e:
         return _fail(e)
 
@@ -1496,47 +1554,56 @@ def _unit_ids(body: dict) -> list[str]:
     return [str(i) for i in ids]
 
 
+@plans.command("Решение по региону")
+def _conflict_command(st, body):
+    from . import conflict
+    conflict.command(st, int(body["zone"]), body["action"], str(body.get("model", "")), world)
+    return {"ok": True}
+
+
 @app.post("/api/conflict")
 async def conflict_command(req: Request) -> Any:
-    from . import conflict
     try:
         body = await _json_body(req)
-        st = game.require_state()
-        conflict.command(st, int(body["zone"]), body["action"], str(body.get("model", "")), world)
-        game.commit()
-        return {"ok": True, "state": _view()}
+        return _queue_command("_conflict_command", body)
     except Exception as e:
         return _fail(e)
+
+
+@plans.command("Перемещение")
+def _units_move(st, body):
+    ids = _unit_ids(body)
+    if not ids:
+        raise ValueError("Не выбраны формирования")
+    lon = body.get("lon", body.get("x"))
+    lat = body.get("lat", body.get("y"))
+    # Client-supplied geometry is not trusted; the server computes and validates the route.
+    res = units.order_move(st, ids, lon, lat, world=world)
+    if not res:
+        raise ValueError("Формирования не найдены")
+    return {"ok": True, "units": res}
 
 
 @app.post("/api/units/move")
 async def units_move(req: Request) -> Any:
     try:
         body = await _json_body(req)
-        st = game.require_state()
-        ids = _unit_ids(body)
-        if not ids:
-            raise ValueError("Не выбраны формирования")
-        lon = body.get("lon", body.get("x"))
-        lat = body.get("lat", body.get("y"))
-        # Client-supplied geometry is not trusted; the server computes and validates the route.
-        res = units.order_move(st, ids, lon, lat, world=world)
-        if not res:
-            raise ValueError("Формирования не найдены")
-        game.commit()
-        return {"ok": True, "units": res, "state": _view()}
+        return _queue_command("_units_move", body)
     except Exception as e:
         return _fail(e)
 
 
+@plans.command("Остановить формирования")
+def _units_stop(st, body):
+    res = units.stop_units(st, _unit_ids(body))
+    return {"ok": True, "units": res}
+
+
 @app.post("/api/units/stop")
 async def units_stop(req: Request) -> Any:
-    body = await req.json()
     try:
-        st = game.require_state()
-        res = units.stop_units(st, _unit_ids(body))
-        game.commit()
-        return {"ok": True, "units": res, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_units_stop", body)
     except Exception as e:
         return _fail(e)
 
@@ -1563,34 +1630,40 @@ async def units_rename(req: Request) -> Any:
         return _fail(e)
 
 
+@plans.command("Оснащение")
+def _units_equipment_add(st, body):
+    unit = production.add_equipment(
+        st, st["player"], str(body.get("unit_id") or body.get("id") or ""),
+        str(body.get("recipe") or body.get("kind") or ""),
+        str(body.get("model") or ""), body.get("quantity", 1),
+    )
+    return {"ok": True, "unit": unit}
+
+
 @app.post("/api/units/equipment/add")
 async def units_equipment_add(req: Request) -> Any:
-    body = await req.json()
     try:
-        st = game.require_state()
-        unit = production.add_equipment(
-            st, st["player"], str(body.get("unit_id") or body.get("id") or ""),
-            str(body.get("recipe") or body.get("kind") or ""),
-            str(body.get("model") or ""), body.get("quantity", 1),
-        )
-        game.commit()
-        return {"ok": True, "unit": unit, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_units_equipment_add", body)
     except Exception as e:
         return _fail(e)
 
 
+@plans.command("Снятие оснащения")
+def _units_equipment_remove(st, body):
+    unit = production.remove_equipment(
+        st, st["player"], str(body.get("unit_id") or body.get("id") or ""),
+        str(body.get("recipe") or body.get("kind") or ""),
+        str(body.get("model") or ""), body.get("quantity", 1),
+    )
+    return {"ok": True, "unit": unit}
+
+
 @app.post("/api/units/equipment/remove")
 async def units_equipment_remove(req: Request) -> Any:
-    body = await req.json()
     try:
-        st = game.require_state()
-        unit = production.remove_equipment(
-            st, st["player"], str(body.get("unit_id") or body.get("id") or ""),
-            str(body.get("recipe") or body.get("kind") or ""),
-            str(body.get("model") or ""), body.get("quantity", 1),
-        )
-        game.commit()
-        return {"ok": True, "unit": unit, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_units_equipment_remove", body)
     except Exception as e:
         return _fail(e)
 
@@ -1807,30 +1880,29 @@ async def chat_reply(chat_id: str, req: Request):
     return StreamingResponse(gen(), media_type="application/x-ndjson")
 
 
+@plans.command("Ответ партнёру")
+def _chat_proposal(st, body, chat_id, message_id):
+    chat = diplomacy.get_chat(st, chat_id)
+    if st["player"] not in chat.get("participants", []):
+        raise ValueError("Нет доступа к этому чату")
+    msg = next((m for m in chat.get("messages", []) if m.get("id") == message_id), None)
+    if not msg or not msg.get("proposal"):
+        raise ValueError("Предложение не найдено")
+    prop = msg["proposal"]
+    if prop.get("status") != "proposed":
+        raise ValueError("Предложение уже обработано")
+    accept = bool(body.get("accept", True))
+    if accept and prop.get("proposed_by") == st["player"]:
+        raise ValueError("Ваше предложение должно быть принято партнёром после его ответа")
+    agreement = diplomacy.confirm_agreement(st, chat_id, message_id, accept=accept)
+    return {"ok": True, "accepted": accept, "agreement": agreement}
+
+
 @app.post("/api/chats/{chat_id}/proposal/{message_id}")
 async def chat_proposal(chat_id: str, message_id: str, req: Request) -> Any:
-    body = {}
     try:
-        body = await req.json()
-    except Exception:
-        pass
-    try:
-        st = game.require_state()
-        chat = diplomacy.get_chat(st, chat_id)
-        if st["player"] not in chat.get("participants", []):
-            raise ValueError("Нет доступа к этому чату")
-        msg = next((m for m in chat.get("messages", []) if m.get("id") == message_id), None)
-        if not msg or not msg.get("proposal"):
-            raise ValueError("Предложение не найдено")
-        prop = msg["proposal"]
-        if prop.get("status") != "proposed":
-            raise ValueError("Предложение уже обработано")
-        accept = bool(body.get("accept", True))
-        if accept and prop.get("proposed_by") == st["player"]:
-            raise ValueError("Ваше предложение должно быть принято партнёром после его ответа")
-        agreement = diplomacy.confirm_agreement(st, chat_id, message_id, accept=accept)
-        game.commit()
-        return {"ok": True, "accepted": accept, "agreement": agreement, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_chat_proposal", body, chat_id=chat_id, message_id=message_id)
     except Exception as e:
         return _fail(e)
 
@@ -1850,18 +1922,17 @@ def list_agreements(status: str | None = None) -> Any:
         return _fail(e)
 
 
+@plans.command("Расторжение договора")
+def _agreement_terminate(st, body, agreement_id):
+    ag = diplomacy.terminate_agreement(st, agreement_id, str(body.get("reason") or "расторгнуто по инициативе игрока"))
+    return {"ok": True, "agreement": ag}
+
+
 @app.post("/api/agreements/{agreement_id}/terminate")
 async def agreement_terminate(agreement_id: str, req: Request) -> Any:
-    body = {}
     try:
-        body = await req.json()
-    except Exception:
-        pass
-    try:
-        st = game.require_state()
-        ag = diplomacy.terminate_agreement(st, agreement_id, str(body.get("reason") or "расторгнуто по инициативе игрока"))
-        game.commit()
-        return {"ok": True, "agreement": ag, "state": _view()}
+        body = await _json_body(req)
+        return _queue_command("_agreement_terminate", body, agreement_id=agreement_id)
     except Exception as e:
         return _fail(e)
 
@@ -1989,6 +2060,17 @@ async def ai_event(req: Request) -> Any:
         return _fail(e)
 
 
+@plans.command("Решение по событию")
+def _decision(st, body, event_id):
+    return {"decision": events.resolve_event_decision(st, event_id, **body)}
+
+
+def _queue_decision(event_id, **body):
+    if any(item["action"].get("params", {}).get("event_id") == event_id for item in game.require_state().get("plans", [])):
+        raise ValueError("Ответ уже в очереди")
+    return _queue_command("_decision", body, event_id=event_id)
+
+
 @app.post("/api/events/{event_id}/decision")
 async def event_decision(event_id: str, req: Request) -> Any:
     try:
@@ -2004,9 +2086,7 @@ async def event_decision(event_id: str, req: Request) -> Any:
         if custom_text is None:
             with game.lock:
                 st = game.require_state()
-                decision = events.resolve_event_decision(st, event_id, choice_id=choice_id)
-                game.commit()
-                return {"ok": True, "decision": decision, "state": _view()}
+                return _queue_decision(event_id, choice_id=choice_id)
 
         with game.lock:
             st = game.require_state()
@@ -2017,6 +2097,7 @@ async def event_decision(event_id: str, req: Request) -> Any:
                 raise ValueError("По этому событию уже принято решение или оно не требует решения")
             state_copy = copy.deepcopy(st)
             event_copy = copy.deepcopy(event)
+            expected_revision = game.revision
             expected_day = int(st["day"])
             expected_save = game.save_id
         request_id = body.get("request_id")
@@ -2026,12 +2107,9 @@ async def event_decision(event_id: str, req: Request) -> Any:
             ai, state_copy, event_copy, custom_text.strip(), request_id=request_id)
         with game.lock:
             st = game.require_state()
-            if game.save_id != expected_save or int(st["day"]) != expected_day:
+            if game.revision != expected_revision or game.save_id != expected_save or int(st["day"]) != expected_day:
                 raise ValueError("Игра изменилась во время оценки ответа. Повторите решение.")
-            decision = events.resolve_event_decision(
-                st, event_id, custom_text=custom_text, custom_result=result)
-            game.commit()
-            return {"ok": True, "decision": decision, "state": _view()}
+            return _queue_decision(event_id, custom_text=custom_text, custom_result=result)
     except Exception as e:
         return _fail(e)
 
@@ -2100,9 +2178,37 @@ async def action_parse(req: Request) -> Any:
         req_id = body.get("request_id")
         if req_id is not None and not isinstance(req_id, str):
             req_id = None
-        result = await ai_service.parse_order(ai, st, str(body.get("text", "")),
+        text = str(body.get("text", ""))[:1500]
+        if len(set(text.lower().strip())) < 3 or not any(c.isalpha() for c in text):
+            raise ValueError("Уточните, что вы хотите изменить и где")
+        if use_ai and re.search(r"независим|выдели.*республик", text, re.I) and body.get("region_ids") and ai.settings().get("ai_enabled"):
+            revision = game.revision
+            proposal = await ai_service.map_proposal(ai, st, text, body["region_ids"], req_id)
+            if revision != game.revision:
+                raise ValueError("Кампания изменилась. Повторите разбор")
+            if proposal:
+                return {"ok": True, "actions":[proposal], "preview":plans.preview(st,[proposal]), "parser":"ai", "revision":revision}
+        special = plans.parse(text, body)
+        if special:
+            return {"ok": True, "actions": [special], "preview": plans.preview(st, [special]), "source": "rules", "revision": game.revision}
+        revision = game.revision
+        text, due = plans.constraints(st, text)
+        selected = body.get("region_ids") or []
+        if selected and ai_actions.find_building_type(text) and re.search(r"\b(здесь|в этих|в отмеченных|в выбранных)\b", text, re.I):
+            if len(selected) != len(set(selected)) or ("трёх" in text and len(selected)!=3):
+                raise ValueError("Проверьте число отмеченных регионов")
+            batch = [dict(action="build", building_type=ai_actions.find_building_type(text), region=rid, count=1) for rid in selected]
+            if any(rid not in st["regions"] for rid in selected):
+                raise ValueError("Указан неизвестный регион")
+            return {"ok": True, "actions": batch, "preview": plans.preview(st,batch), "parser":"rules", "revision": revision}
+        result = await ai_service.parse_order(ai, st, text,
                                               use_ai=bool(use_ai), request_id=req_id)
-        return {"ok": True, **result}
+        if revision != game.revision:
+            raise ValueError("Кампания изменилась. Повторите разбор")
+        if due > st["day"]+1:
+            from .lifecycle import date_at
+            result["notice"] = "Исполнение не раньше " + date_at(st, due)
+        return {"ok": True, **result, "revision": revision}
     except Exception as e:
         return _fail(e)
 
@@ -2233,22 +2339,37 @@ def req_json_actions(body: dict) -> list[dict]:
 async def action_preview(req: Request) -> Any:
     try:
         st = game.require_state()
-        return {"ok": True, "preview": ai_actions.preview_actions(st, req_json_actions(await req.json()))}
+        return {"ok": True, "preview": plans.preview(st, req_json_actions(await req.json()))}
     except Exception as e:
         return _fail(e)
 
 
+@app.post("/api/plans/{identifier}")
+def plan_change(identifier: str, body: dict = Body(...)) -> Any:
+    try:
+        with game.lock:
+            if game.revision != body.get("revision"):
+                raise ValueError("Обновите очередь решений")
+            plans.change(game.require_state(), identifier, body.get("mode"))
+            game.commit()
+            return {"ok": True, "state": _view()}
+    except ValueError as exc:
+        return _fail(exc)
+
+
 @app.post("/api/actions/execute")
 async def action_execute(req: Request) -> Any:
-    """Execute a list of actions; each is validated by the engine before mutation."""
+    """Проверить и подтвердить пакет без исполнения на паузе."""
     body = await req.json()
     token = str(body.get("request_id") or body.get("idempotency_key") or "")
     now = time.time()
     if token:
+        token = (game.revision, token)
         for k in [k for k, v in _ACTION_RECEIPTS.items() if now - v[0] > _ACTION_TTL]:
             _ACTION_RECEIPTS.pop(k, None)
         if token in _ACTION_RECEIPTS:
             cached = dict(_ACTION_RECEIPTS[token][1])
+            cached["state"] = _view()
             cached["duplicate"] = True
             return cached
     try:
@@ -2260,12 +2381,13 @@ async def action_execute(req: Request) -> Any:
             # Reject re-running a stale preview from a different game/day.
             if body.get("day") is not None and int(body.get("day")) != int(st["day"]):
                 raise ValueError("Состояние игры изменилось — обновите предпросмотр приказа")
-            preview = ai_actions.preview_actions(st, actions)
-            results = ai_actions.execute_actions(st, actions)
-            game.commit(checkpoint=True, label="Приказ игрока")
-            out = {"ok": True, "results": results, "preview": preview, "state": _view()}
+            if body.get("revision") and body["revision"] != game.revision:
+                raise ValueError("Состояние изменилось. Повторите разбор")
+            preview = plans.enqueue(st, actions, str(body.get("text", "")), body.get("replace_id"))
+            game.commit()
+            out = {"ok": True, "results": [], "preview": preview, "state": _view()}
         if token:
-            _ACTION_RECEIPTS[token] = (now, out)
+            _ACTION_RECEIPTS[token] = (now, {k:v for k,v in out.items() if k != "state"})
         return out
     except Exception as e:
         return _fail(e)

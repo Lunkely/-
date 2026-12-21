@@ -28,6 +28,7 @@ COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 DEFAULT_SPENDING = {"social": 18.0, "health": 6.0, "edu": 4.5, "def": 2.0, "infra": 3.0, "science": 1.2}
 
 ALLOWED_RULES = {
+    "nuclear_crisis": (bool, None, None),
     "historical": (bool, None, None),
     "aggression": (float, 0.0, 1.0),
     "events": (float, 0.0, 3.0),
@@ -611,7 +612,15 @@ def validate_scenario(raw: Any, world: WorldData) -> tuple[dict, list[str], list
                 continue
         else:
             cc = None
-        events.append({"date": (start_d + timedelta(days=day_offset)).isoformat(), "day": day_offset,
+        crisis = {}
+        if ev.get("kind") == "nuclear_crisis":
+            rid = ev.get("region")
+            tech = ev.get("required_tech")
+            if not cc or rid not in valid_rids or tech not in cat_tech or not norm["rules"].get("nuclear_crisis"):
+                errors.append(f"events[{i}]: нужны разрешение сценария, инициатор, регион и технология")
+                continue
+            crisis = dict(kind="nuclear_crisis", region=rid, required_tech=tech)
+        events.append({**crisis, "date": (start_d + timedelta(days=day_offset)).isoformat(), "day": day_offset,
                        "title": title, "text": str(ev.get("text") or title)[:4000],
                        "importance": int(round(imp)), "category": str(ev.get("category") or "Сценарий")[:40],
                        "country": cc, "effects": eff})
@@ -790,6 +799,7 @@ def apply_scenario(state: dict, scenario: dict, world: WorldData, player: str | 
     state["day"] = 0
     state["lore"] = sc.get("lore", "")
     state["scripted_events"] = []
+    state["rules"]["nuclear_crisis"] = bool(sc.get("rules", {}).get("nuclear_crisis"))
     for k, v in (sc.get("rules") or {}).items():
         if k in state.get("rules", {}):
             state["rules"][k] = v
@@ -1004,6 +1014,13 @@ def events_step(state: dict) -> list[dict]:
     a news item with capital coordinates and a journal entry.
     """
     out: list[dict] = []
+    for rid, when in list(state.get("recovery_dates", {}).items()):
+        if state["day"] >= when:
+            r = state["regions"][rid]
+            r["industry"] += r.pop("lost_industry", 0)
+            r.pop("uninhabitable_until", None)
+            del state["recovery_dates"][rid]
+            add_news(state, "Регион восстановлен", r["name"], "Экономика", 3, r["country"])
     for ev in state.get("scripted_events") or []:
         if not isinstance(ev, dict) or ev.get("fired"):
             continue
@@ -1017,6 +1034,22 @@ def events_step(state: dict) -> list[dict]:
         cc = ev.get("country") or state["player"]
         if cc not in state["countries"]:
             cc = state["player"]
+        if ev.get("kind") == "nuclear_crisis":
+            if not state["rules"].get("nuclear_crisis") or not technology.has_tech(state, cc, ev.get("required_tech")):
+                continue
+            rid = ev.get("region")
+            r = state["regions"].get(rid)
+            if not r or r.get("uninhabitable_until"):
+                continue
+            from .diplomacy import change_relation
+            for other in state["countries"]:
+                if other != cc:
+                    change_relation(state, cc, other, -50, "Международный кризис")
+            state.setdefault("recovery_dates", {})[rid] = state["day"] + 730
+            r["uninhabitable_until"] = state["day"] + 730
+            r["lost_industry"] = r.get("industry", 0)*.8
+            r["industry"] = r.get("industry", 0)-r["lost_industry"]
+            ev.update(importance=5, category="Кризис", effects={}, text=r["name"]+" · регион непригоден на два года. Промышленность −80 %, отношения с инициатором −50.")
         cs = state["countries"][cc]
         eff = ev.get("effects") if isinstance(ev.get("effects"), dict) else {}
         applied: dict[str, float] = {}
@@ -1102,7 +1135,7 @@ def events_step(state: dict) -> list[dict]:
         }
         state.setdefault("events", []).insert(0, event)
         if len(state["events"]) > 300:
-            state["events"] = state["events"][:300]
+            state["events"] = [e for i,e in enumerate(state["events"]) if i<300 or e.get("decision_status")=="pending"]
         add_journal(state, f"Сценарное событие: {title}", kind="event")
         out.append(event)
     return out

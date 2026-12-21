@@ -321,6 +321,7 @@ function regionPanel(zone, lon, lat) {
   if(['Донецкая область','Луганская область','Херсонская область','Запорожская область'].includes(zone.name))note('Пунктир · регион Украины с оккупированными территориями. Контур обозначает область целиком, без линии фронта.');
   if(['Автономная Республика Крым','Севастополь'].includes(zone.name))note('Крым · международно признанная территория Украины. Фактический контроль России с 2014 г.');
   if (region) {
+    action(b, 'Ваше решение  →', () => window.panel(7), 'blue');
     if(region.name==='Брянская область')stat('Брянск · город, 2025','372 123 чел.');
     else if(region.cities?.length)stat(region.cities[0][0]+' · город, справочно',fmt(region.cities[0][1],0));
     if (region.population != null) stat('Регион · оценка', `${fmt(region.population / 1e6, 2)} млн чел.` + (region.capital ? ` · центр ${region.capital}` : ''));
@@ -469,8 +470,15 @@ function locateHandler(e) {
   if (zone.cc && zone.cc !== ui.state.player) {
     M.regionChoice = null;
     try { M.redraw?.(); } catch { /* ignore */ }
+    ui.planPartner = zone.cc;
     dossierPanel(zone.cc, zone);
     return;
+  }
+  const selected = regionForZone(zone.i);
+  if (selected) {
+    const ids = ui.planRegions || [];
+    ui.planRegions = e.originalEvent?.shiftKey || e.shiftKey
+      ? (ids.includes(selected.id) ? ids.filter(id=>id!==selected.id) : [...ids,selected.id]) : [selected.id];
   }
   regionPanel(zone, lon, lat);
 }

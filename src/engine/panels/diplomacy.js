@@ -247,7 +247,7 @@ function proposalCard(chat, m) {
         const res = await post(`/api/chats/${encodeURIComponent(chat.id)}/proposal/${encodeURIComponent(m.id)}`, { accept: true });
         adoptState(res.state);
         await fetchChat(chat.id);
-        toast('Соглашение заключено: ' + (res.agreement?.title || ''));
+        toast('Подписание в очереди ·  ' + (res.agreement?.title || ''));
         window.panel(0);
       }, 'blue');
       action(row, 'Отклонить', async () => {
@@ -358,7 +358,7 @@ function agreementRow(a, canTerminate) {
       if (!confirm('Расторгнуть соглашение? Это ухудшит отношения.')) return;
       const res = await post(`/api/agreements/${encodeURIComponent(a.id)}/terminate`, {});
       adoptState(res.state);
-      toast('Соглашение расторгнуто');
+      toast('Расторжение в очереди');
       window.panel(0);
     });
   }
@@ -538,7 +538,34 @@ export async function actionsPanel() {
     try { ui.actionCapabilities = await get('/api/actions/capabilities'); } catch { ui.actionCapabilities = null; }
   }
   if (!ensureState()) return;
-  const b = panelHead('Свободные действия', 'Проверьте последствия перед подтверждением. Нестандартные идеи можно вынести на рассмотрение.');
+  const b = panelHead('Ваше решение');
+  const st = ui.state;
+  const targets = el('div', {class:'planBox'});
+  const picked = el('div',{class:'planTools'});
+  function picker(label, values, callback) {
+    const field = el('select', {'aria-label':label},el('option',{value:''},label));
+    for(const [id,v] of Object.entries(values).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'))) {
+      if(id!==st.player) field.append(el('option',{value:id},v.name));
+    }
+    field.onchange=()=>{callback(field.value); editText(ta.value); renderPicked()};
+    targets.append(field);
+    return field;
+  }
+  const partner=picker('Страна для переговоров',st.countries,id=>ui.planPartner=id);
+  partner.value=ui.planPartner||'';
+  const region=picker('Добавить регион',st.regions,id=>{
+    if(id && !ui.planRegions.includes(id))ui.planRegions.push(id);
+    region.value='';
+  });
+  function renderPicked(){
+    picked.replaceChildren();
+    for(const [i,id] of (ui.planRegions||[]).entries())action(picked,(i+1)+' · '+st.regions[id].name+' ×',()=>{
+      ui.planRegions.splice(i,1); editText(ta.value); renderPicked();
+    });
+  }
+  renderPicked();
+  targets.append(picked);
+  b.append(targets);
   const ta = el('textarea', {
     id: 'actionText', placeholder: 'Что вы хотите сделать?',
     style: { minHeight: '96px' },
@@ -557,6 +584,40 @@ export async function actionsPanel() {
   }
   ta.oninput = () => editText(ta.value);
   b.append(ta);
+  const confirmed=st.plans||[];
+  if(confirmed.length){
+    const sum=confirmed.reduce((n,x)=>n+Number(x.details.cost||0),0);
+    const list=el('div',{class:'planBox',id:'planQueue'},
+      el('strong',{},'Очередь · '+confirmed.length+'  /  '+money(sum,3)));
+    const factories=confirmed.reduce((n,x)=>n+Number(x.details.factories||0),0);
+    const steel=confirmed.reduce((n,x)=>n+Number(x.details.steel||x.details.steel_need||0),0);
+    if(factories||steel)list.append(el('small',{},'Заводы · '+factories+'   Сталь · '+fmt(steel,1)));
+    if(sum>st.player_country.cash) list.append(el('b',{style:{color:'#ffc57e'}},'Денег на все решения не хватит. Проверьте порядок.'));
+    for(const [i,item] of confirmed.entries()){
+      const row=el('article',{},el('div',{},(i+1)+'. '+item.title));
+      const tools=el('div',{class:'planTools'});
+      const change=async(mode)=>{
+        const res=await post('/api/plans/'+item.id,{mode,revision:st.revision});
+        adoptState(res.state);window.panel(7);
+      };
+      if(item.status==='counter'){
+        row.append(el('b',{},'Партнёр предлагает '+item.offer+' % · до '+dateAt(item.deadline)));
+        action(tools,'Принять',()=>change('accept'),'blue');
+      }
+      if(i)action(tools,'В начало',()=>change('first'));
+      if(i)action(tools,'Выше',()=>change('up'));
+      if(i+1<confirmed.length)action(tools,'Ниже',()=>change('down'));
+      if(item.due>st.day+1)row.append(el('small',{},'Не раньше '+dateAt(item.due)));
+      if(item.text)action(tools,'Изменить',()=>{
+        ui.replacePlan=item.id;editText(item.text);ta.focus();
+        setNotice('После подтверждения решение заменит приказ № '+(i+1));
+      });
+      action(tools,item.status==='counter'?'Отклонить':'Снять',()=>change('remove'));
+      row.append(tools);list.append(row);
+    }
+    action(list,'Следующий ход  →',()=>{ui.lastReport=null;window.panel(8)},'blue');
+    ta.before(list);
+  }
 
   const opts = el('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '12px', margin: '6px 0' } });
   const useAi = el('input', { id: 'actionUseAi', type: 'checkbox' });
@@ -752,11 +813,11 @@ export async function actionsPanel() {
       `Готово ${ok} из ${preview.length}${power ? ' · политическая власть −'+power : ''}${totalCost ? ' · '+money(totalCost,2) : ''}${maxDays ? ' · до '+maxDays+' дн.' : ''}`));
     const row2 = el('div', { style: { display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' } });
     parent.append(row2);
-    if (ok) action(row2, `Выполнить (${ok})`, async () => {
+    if (ok && ok===preview.length) action(row2, `В очередь (${ok})`, async () => {
       if (getActions() !== res.actions) return;
       const res2 = await post('/api/actions/execute', {
         actions: getActions().filter((_,i) => preview.some(p => p.index === i && p.status === 'ok')),
-        day: ui.state.day,
+        day: ui.state.day, replace_id:ui.replacePlan, text:ta.value, revision:res.revision||st.revision,
         request_id: uid('action'),
       });
       adoptState(res2.state);
@@ -766,7 +827,7 @@ export async function actionsPanel() {
       ui.actionExplain = null;
       ui.editingDraftId = null;
       setNotice('');
-      toast(ui.actionResults.every(r => r.status === 'ok') ? 'Приказ выполнен' : 'Проверьте результат приказа');
+      ui.replacePlan=null; ui.actionText=''; toast('Решение добавлено в очередь');
       window.panel(7);
     }, 'blue');
     action(row2, 'Отмена', () => {
@@ -844,7 +905,7 @@ export async function actionsPanel() {
     setNotice('');
     try {
       const res = await withAiBusy(rid, () => post('/api/actions/parse', {
-        text, use_ai: useAi.checked, request_id: rid,
+        text, partner:ui.planPartner, region_ids:ui.planRegions||[], use_ai: useAi.checked, request_id: rid,
       }, { signal: ctrl.signal }));
       if (ta.value.trim() !== text || !ta.isConnected) return;
       ui.pendingActions = res.actions || [];
@@ -1023,6 +1084,8 @@ export async function actionsPanel() {
 }
 
 function actionLabel(p) {
+  if(p.action==='joint_build')return 'Совместное строительство';
+  if(p.action==='create_polity')return 'Создание государства';
   const a = p.raw || {};
   if (p.action === 'initiative') return 'Инициатива · ' + a.topic;
   if (p.action === 'invite') return 'Приглашение · ' + (a.country ? countryName(a.country) : 'Выберите страну');

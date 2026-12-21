@@ -36,6 +36,11 @@ PARTY_SYMBOLS = {
 
 @lru_cache(maxsize=128)
 def render(cc, variant):
+    if variant == "civic" and cc.startswith("R") and cc[1:].isascii() and cc[1:].isdigit():
+        hue = int(cc[1:6])*137 % 360
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="180" height="120">'
+                f'<rect width="180" height="120" fill="hsl({hue},48%,35%)"/>'
+                '<path d="M0 0L90 60L0 120Z" fill="#ece6d5"/><circle cx="42" cy="60" r="15" fill="#b98a35"/></svg>')
     if len(cc)!=2 or not cc.isascii() or not cc.isalpha():
         return None
     if variant == "ru-cprf" and cc.upper() == "RU":

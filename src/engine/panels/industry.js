@@ -165,7 +165,7 @@ export async function placementPanel(type, lon, lat, region, resource = ui.build
       adoptState(out.state);
       ui.buildType = null;
       ui.buildResource = null;
-      toast('Строительство начато: ' + (out.building?.type_name || p.name));
+      toast('Строительство в очереди ·  ' + (out.building?.type_name || p.name));
       industryPanel();
     } catch (e) {
       toast(errorText(e));
@@ -237,14 +237,14 @@ export async function buildingPanel(bid) {
       if (!confirm('Отменить строительство? Часть средств вернётся.')) return;
       const out = await post(`/api/construction/${encodeURIComponent(bid)}/cancel`, {});
       adoptState(out.state);
-      toast('Строительство отменено');
+      toast('Отмена добавлена в очередь');
       industryPanel();
     });
   } else if (bl.status === 'active') {
     action(row, 'Модернизировать', async () => {
       const out = await post(`/api/construction/${encodeURIComponent(bid)}/upgrade`, {});
       adoptState(out.state);
-      toast(out.building?.upgrade ? 'Модернизация начата' : 'Модернизация запущена');
+      toast('Модернизация в очереди');
       buildingPanel(bid);
     });
     action(row, 'Закрыть объект', async () => {
@@ -393,7 +393,7 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null, 
     try {
       const out = await post('/api/production/order', { recipe: it.recipe, model, quantity: n, factories: Number(factories.value) });
       adoptState(out.state);
-      toast('Заказ принят: ' + (out.order?.name || it.name));
+      toast('Заказ в очереди ·  ' + (out.order?.name || it.name));
       returnTo();
     } catch (e) {
       toast(errorText(e));

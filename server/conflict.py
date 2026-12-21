@@ -32,7 +32,36 @@ def command(state, zone, action, model="", world=None, *, count=1, scheduled=Fal
         add_news(state, title, "Отношения с государством «" + enemy["name"] + "» ухудшились.", "Кризис", 5, player)
     elif not battle:
         raise ValueError("Конфликт уже завершён")
+    elif action == "truce":
+        if battle.get("truce"):
+            raise ValueError("Перемирие уже действует")
+        for front in battles.values():
+            if front["country"] == country:
+                front["truce"] = True
+                front.pop("pending", None)
+        title = "Прекращение огня · " + enemy["name"]
+        add_news(state, title, "Стороны остановили боевые действия. Границы контроля зафиксированы.", "Дипломатия", 4, player)
+    elif action == "negotiate":
+        if not battle.get("truce") or not battle.get("controlled") or battle.get("offer"):
+            raise ValueError("Передача обсуждается после перемирия в контролируемом регионе")
+        if len(enemy["regions"]) <= 1:
+            raise ValueError("Нельзя передать последний регион")
+        battle["offer"] = state["day"] + 3
+        title = "Предложен мир с передачей региона · " + region["name"]
+    elif action == "ratify":
+        if not battle.get("truce") or not battle.get("controlled") or not battle.get("accepted"):
+            raise ValueError("Нет согласованных условий")
+        from .polity import transfer
+        transfer(state, region, player)
+        del battles[key]
+        for front in list(battles.values()):
+            if front["country"] == country:
+                command(state, front["zone"], "peace", world=world)
+        title = "Мирный договор · " + region["name"]
+        state.setdefault("peace_treaties", []).append(dict(day=state["day"], parties=[player, country], region=region["id"]))
+        add_news(state, title, "Стороны согласовали передачу региона.", "Дипломатия", 4, player)
     elif action == "peace":
+        region["controller"] = country
         if world and not any(k != key and other["country"] == country for k, other in battles.items()):
             from .lifecycle import capital_coords
             territory = {r["zone"] for r in state["regions"].values() if r["country"] == country}
@@ -48,6 +77,8 @@ def command(state, zone, action, model="", world=None, *, count=1, scheduled=Fal
         del battles[key]
         title = "Прекращение огня · " + region["name"]
         add_news(state, title, "Регион вернулся под управление прежней администрации. Начато восстановление.", "Дипломатия", 4, player)
+    elif battle.get("truce"):
+        raise ValueError("Действует перемирие")
     elif action in ("drone", "missile"):
         if battle["controlled"] or battle.get("support_day") == state["day"]:
             raise ValueError("Поддержка сейчас недоступна")
@@ -173,6 +204,14 @@ def step(state, world):
     active = {g["kind"] for g in state["countries"][player].get("special_groups", [])
               if g.get("office") in offices}
     for key, battle in battles.items():
+        if battle.get("truce"):
+            if battle.get("offer") and not battle.get("answered") and state["day"] >= battle["offer"]:
+                enemy = state["countries"][battle["country"]]
+                battle["answered"] = True
+                battle["accepted"] = enemy["stability"] < 45 or battle["damage"] >= 15 or state["day"]-battle["day"] >= 30
+                text = "Передача согласована. Требуется ратификация." if battle["accepted"] else "Предложение отклонено. Стороны сохраняют перемирие."
+                add_news(state, "Переговоры · "+battle["name"], text, "Дипломатия", 4, player)
+            continue
         dispatch(state, battle, world)
         region = regions[key]
         troops = forces.get(key, [])
@@ -219,6 +258,7 @@ def step(state, world):
         battle["progress"] = max(0, battle["progress"])
         battle["sectors"] = [round(min(1, max(0, battle["progress"]/20-i)), 3) for i in range(5)]
         battle["controlled"] = battle["progress"] >= 100
+        region["controller"] = player if battle["controlled"] else region["country"]
         cities = battle.get("cities", [])
         battle["held_cities"] = cities[:int(len(cities) * battle["progress"] / 100)]
         if battle["controlled"] != held:

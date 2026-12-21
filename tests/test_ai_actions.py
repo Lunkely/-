@@ -469,13 +469,13 @@ def test_execute_priority_partial_failure_and_explain(client):
     ex = client.post("/api/actions/execute", json={
         "actions": actions, "day": st["day"], "request_id": "pkg4-exec-1",
     }).json()
-    assert ex["ok"] is True
-    res = ex["results"]
-    # Results keep original indices, with execution order assigned by priority.
-    assert [r["index"] for r in res] == [0, 1, 2, 3]
-    assert [r["order"] for r in res] == [3, 1, 0, 2]
-    assert res[0]["status"] == "ok" and res[2]["status"] == "ok" and res[1]["status"] == "ok"
-    assert res[3]["status"] == "error" and "объект" in res[3]["alternative"].lower()
+    assert not ex["ok"]
+    assert not _state(client)["plans"]
+    ex = client.post("/api/actions/execute", json={"actions": actions[:3]}).json()
+    assert [r["order"] for r in ex["preview"]] == [2, 1, 0]
+    assert len(ex["state"]["buildings"]) == n0
+    turn = client.post("/api/game/advance", json={"days": 1}).json()
+    assert [r["status"] for r in turn["summary"]["plan_results"]] == ["done"] * 3
     st2 = _state(client)
     assert abs(float(st2["player_country"]["spending"]["edu"]) - (edu0 + 0.5)) < 0.02
     assert abs(float(st2["player_country"]["spending"]["science"]) - (sci0 + 0.5)) < 0.02
@@ -502,8 +502,7 @@ def test_execute_priority_partial_failure_and_explain(client):
     none_ex = client.post("/api/actions/execute", json={
         "actions": [{"action": "none", "reason": "Неоднозначный приказ"}],
     }).json()
-    assert none_ex["ok"] and none_ex["results"][0]["status"] == "error"
-    assert none_ex["results"][0]["alternative"]
+    assert not none_ex["ok"]
 
 
 def test_clarification_ideas_refine_split_api(client):
@@ -881,6 +880,9 @@ def test_ai_parse_refine_broken_json_and_alias_paths(client, ai_env):
         {"action": "hack", "payload": "x"},
     ]}
     fake.respond = lambda body, n: {"content": json.dumps(ai_payload, ensure_ascii=False)}
+    invalid = client.post("/api/actions/parse", json={"text":"Постройте школу", "use_ai":True}).json()
+    assert invalid["parser"] == "rules" and len(invalid["actions"]) == 1
+    ai_payload["actions"].pop()
     parsed = client.post("/api/actions/parse", json={
         "text": f"Постройте две школы в {reg['name']} и увеличьте образование",
         "use_ai": True, "request_id": "parse-ai",

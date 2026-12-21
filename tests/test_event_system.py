@@ -17,7 +17,7 @@ def test_advance_generates_scored_batch_and_operational_report(client):
     assert result["ok"] is True, result
     summary = result["summary"]
     generated = summary["news_generation"]
-    assert 8 <= generated["count"] <= 12
+    assert generated["count"] == 0
     assert generated["source"] == "curated"
     events_in_batch = [
         e for e in result["state"]["events"]
@@ -26,14 +26,13 @@ def test_advance_generates_scored_batch_and_operational_report(client):
     assert len(events_in_batch) == generated["count"]
     assert all(0 <= e["realism_score"] <= 100 for e in events_in_batch)
     assert all(e["importance"] <= 2 for e in events_in_batch)
-    assert sum(e["country"] == "DE" for e in events_in_batch) >= 3
-    assert any(e.get("decision_status") == "pending" and e.get("choices") for e in events_in_batch)
+    assert not events_in_batch
     assert summary["operations"]["production_lines"]["capacity"] > 0
     assert "construction" in summary["operations"]
     assert "shortages" in summary["operations"]
 
 
-def test_generated_batch_filters_unrealistic_events_and_fills_count(client, game_module):
+def test_generated_batch_filters_unrealistic_events_without_padding(client, game_module):
     new_game(client, "DE")
     with game_module.game.lock:
         state = game_module.game.require_state()
@@ -46,16 +45,20 @@ def test_generated_batch_filters_unrealistic_events_and_fills_count(client, game
                 {"country": "FR", "title": "Франция готовит экспортные консультации", "description": "Профильные ведомства начали консультации с торговыми партнёрами.", "category": "Дипломатия", "importance": 3, "realism_score": 91},
             ]
         }, days=1, count=8)
-    assert len(batch) == 8
+    assert len(batch) == 2
     assert stats["rejected"] == 2
     assert all(item["importance"] <= 2 for item in batch)
-    assert sum(item["country"] == player for item in batch) >= 2
+    assert sum(item["country"] == player for item in batch) == 1
     assert any(item.get("choices") for item in batch if item["country"] == player)
     assert all(item["realism_score"] >= events.MIN_REALISM_SCORE for item in batch)
 
 
 def test_event_choice_and_custom_response_are_applied_once(client, game_module, monkeypatch):
     new_game(client, "DE")
+    state = game_module.game.require_state()
+    for title in ("Изменение бюджета", "Развитие транспорта"):
+        events.add_event(state, "DE", {"title": title, "description": "Нужен ответ правительства",
+                         "choices": events._default_choices("Экономика")}, source="auto")
     response = client.post("/api/game/advance", json={"days": 1, "stop": []}).json()
     pending = next(
         e for e in response["state"]["events"]
@@ -65,7 +68,10 @@ def test_event_choice_and_custom_response_are_applied_once(client, game_module, 
     chosen = client.post(
         f"/api/events/{pending['id']}/decision", json={"choice_id": choice["id"]})
     assert chosen.json()["ok"] is True, chosen.text
-    resolved = next(e for e in chosen.json()["state"]["events"] if e["id"] == pending["id"])
+    assert chosen.json()["queued"]
+    assert next(e for e in chosen.json()["state"]["events"] if e["id"] == pending["id"])["decision_status"] == "pending"
+    applied = client.post("/api/game/advance", json={"days": 1}).json()
+    resolved = next(e for e in applied["state"]["events"] if e["id"] == pending["id"])
     assert resolved["decision_status"] == "resolved"
     assert resolved["decision"]["title"] == choice["title"]
     duplicate = client.post(
@@ -73,7 +79,7 @@ def test_event_choice_and_custom_response_are_applied_once(client, game_module, 
     assert duplicate.json()["ok"] is False
 
     custom_pending = next(
-        e for e in chosen.json()["state"]["events"]
+        e for e in applied["state"]["events"]
         if e.get("decision_status") == "pending" and e.get("choices")
     )
     main = game_module

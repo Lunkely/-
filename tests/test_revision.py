@@ -1,7 +1,7 @@
 import copy
 
 import pytest
-from conftest import new_game
+from conftest import submit_and_process, new_game
 from server import economy, construction, fleet, production, technology
 from server.ai.service import fallback_diplomat_reply
 from server.basins import yield_at
@@ -45,7 +45,7 @@ def test_generic_mine_and_quarry_use_selected_ore(client,game_module):
     quarry=construction.preview(st,'DE','quarry',6.25,49.25,resource='iron_ore')
     assert mine['resource']=='iron_ore' and quarry['resource']=='iron_ore'
     assert quarry['efficiency']>mine['efficiency']>0
-    response=client.post('/api/construction/start',json={
+    response=submit_and_process(client, '/api/construction/start',json={
         'type':'quarry','resource':'iron_ore','lon':6.25,'lat':49.25,'region':quarry['region']
     })
     assert response.status_code==200 and response.json()['building']['resource']=='iron_ore'

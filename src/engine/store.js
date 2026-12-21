@@ -278,6 +278,16 @@ export function syncInline(st) {
 
 export function adoptState(st) {
   if (!st) return;
+  if(ui.state?.save_id !== st.save_id) {
+    ui.replacePlan=null;
+    ui.planRegions = [];
+    ui.planPartner = '';
+  }
+  ui.planRegions = (ui.planRegions || []).filter(id=>st.regions?.[id]);
+  for(const z of M.zones || []) {
+    z.originalCountry ??= z.cc;
+    z.cc = st.owner_changes?.[z.i] || z.originalCountry;
+  }
   ui.state = st;
   syncInline(st);
   try { window.dispatchEvent(new CustomEvent('meridian:state', { detail: st })); } catch { /* ignore */ }

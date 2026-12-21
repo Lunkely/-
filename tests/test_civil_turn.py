@@ -27,8 +27,11 @@ def test_civil_tree(client, game_module):
     assert not technology._missing_requires(state,'DE',civil[track[1]])
 
 
-def test_turn_news_and_single_undo(client):
+def test_turn_news_and_single_undo(client, game_module):
     new_game(client, "DE")
+    st = game_module.game.require_state()
+    st["scripted_events"] = [dict(day=d, country="DE", title=f"Событие {d}", text="Сводка за день",
+                                importance=3, effects={}, fired=False) for d in [1, 3]]
     def advance():
         return client.post('/api/game/advance', json={'days':2}).json()['state']
     first = advance()

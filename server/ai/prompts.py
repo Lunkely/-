@@ -162,7 +162,7 @@ def diplomat_messages(state: dict, chat: dict, responder: str) -> list[dict]:
         '"duration_days": 0, "value": 0, '
         '"effects": {"growth": 0.0, "trade": 0.0, "relation": 2.0, "resource": "steel", "amount_per_day": 0.0}}\n'
         "Если игрок просто спрашивает или обсуждает без конкретного предложения, поле proposal оставь null. "
-        "relation_delta — целое от -5 до 5, насколько сообщение меняет отношение к собеседнику. "
+        "Укажи relation_delta равным нулю. Предложение требует отдельного решения сторон. "
         + pending
     )
     user = (
@@ -198,6 +198,8 @@ def advisor_messages(state: dict, question: str) -> list[dict]:
         "Эта переписка полностью конфиденциальна и не видна другим государствам."
     )
     ctx = (
+        "Подтверждённые решения: " + "; ".join(p["title"][:140] for p in state.get("plans", [])[:8]) + ". "
+        "Последствия решений: " + "; ".join(p["message"][:140] for p in state.get("plan_history", [])[-5:]) + ". "
         f"Кто твой шеф: {country_voice(state, player)}.\n"
         f"Сводка о стране игрока:\n{country_snapshot(state, player)}\n"
         f"Бюджет: казна {cs.get('cash',0):.1f} {cs.get('currency','USD')} млрд; {bud_txt}. "
@@ -328,7 +330,7 @@ def advance_event_messages(state: dict, days: int, count: int) -> list[dict]:
         scale = "Долгий период: допускаются крупные политические повороты и международные кризисы; важность не выше 5."
     sys_msg = (
         "Ты — автор событий для оригинальной геополитической песочницы MERIDIAN. "
-        f"Составь {count} коротких, разнообразных и причинно-следственно правдоподобных новостей за указанный игровой ход. "
+        f"Выбери до {count} значимых изменений из журнала. Если изменений нет, верни пустой список. "
         "Это альтернативная симуляция, а не проверенная сводка реальных новостей: не выдавай выдуманное за фактическое событие. "
         "Опирайся на переданные показатели стран, отношения, проекты и предыдущие новости; не придумывай точные цифры, "
         "подписанные договоры, смену границ или победителя войны без оснований. Военные кризисы допустимы как новости, "
@@ -336,22 +338,11 @@ def advance_event_messages(state: dict, days: int, count: int) -> list[dict]:
         "Международные новости о других странах "
         "должны быть стратегически значимее местных новостей игрока, но масштаб строго соразмерен длине хода. "
         "Не повторяй недавние заголовки и не создавай более трёх событий с заметными экономическими эффектами. "
-        f"Для {min(3, max(1, count // 2))} новостей укажи страну игрока; "
-        "для остальных используй только коды стран из списка. Не создавай события о несуществующих странах. "
-        "Для первой новости игрока предложи два варианта реакции. В остальных пропусти пустые эффекты и варианты. "
-        "эффекты реакций должны быть небольшими и иметь компромиссы. "
-        "Оцени правдоподобие каждого события целым числом 0–100 и кратко объясни оценку. "
-        "Верни только JSON-объект вида:\n"
-        '{"events":[{"country":"код","title":"заголовок","description":"1–2 предложения",'
-        '"category":"Мир|Экономика|Политика|Дипломатия|Технологии|Общество|Кризис|Экология|Транспорт",'
-        '"importance":1-5,"realism_score":0-100,"realism_note":"краткое основание",'
-        '"duration":7-365,"effects":{"growth":0,"inflation":0,"stability":0,"life":0,"support":0,"unemployment":0},'
-        '"choices":[{"title":"вариант","description":"плюсы и минусы",'
-        '"effects":{"growth":0,"inflation":0,"stability":0,"life":0,"support":0,"unemployment":0},'
-        '"relation_delta":0,"duration":60}]}]}'
+        "Не предлагай повторное применение последствий. Заголовок до 65 знаков, текст до 180 знаков. "
+        "Пиши по-русски. Оцени правдоподобие по шкале от 0 до 100. Ответ по заданной схеме."
     )
     user = (
-        f"Дата симуляции: {state.get('date', '')}. Игровой ход: {days} дн. Требуется новостей: {count}. {scale}\n"
+        f"Дата симуляции: {state.get('date', '')}. Игровой ход: {days} дн. Предел новостей: {count}. {scale}\n"
         f"Страна игрока:\n{country_snapshot(state, player)}\n"
         f"Положение страны игрока: казна {float(cs.get('cash', 0) or 0):.2f}, "
         f"рост {float(cs.get('growth', 0) or 0):.2f}%, инфляция {float(cs.get('inflation', 0) or 0):.2f}%, "
@@ -360,8 +351,8 @@ def advance_event_messages(state: dict, days: int, count: int) -> list[dict]:
         f"Страны для международных новостей:\n{'; '.join(country_context)}\n"
         f"Строится: {'; '.join(active_buildings) or 'нет'}. Производится: {'; '.join(active_orders) or 'нет'}.\n"
         f"Действующие соглашения: {'; '.join(active_agreements) or 'нет'}.\n"
-        f"Последние новости (не повторять): {'; '.join(recent_news) or 'нет'}.\n"
-        "Сгенерируй разнообразную сводку и верни только JSON."
+        f"Журнал событий: {'; '.join(recent_news) or 'нет'}.\n"
+        "Верни только сводку по схеме."
     )
     return [{"role": "system", "content": sys_msg}, {"role": "user", "content": user}]
 
@@ -447,3 +438,16 @@ def memory_messages(state: dict, cc: str) -> list[dict]:
         f"Дата: {state.get('date', '')}."
     )
     return [{"role": "system", "content": sys_msg}, {"role": "user", "content": user}]
+
+
+def map_messages(state, text, ids):
+    selection = [{"id": rid, "name": state["regions"][rid]["name"]} for rid in ids]
+    return [{"role":"system","content":"Ты редактор карты. Предложи создание республики только из отмеченных регионов в указанном порядке. Извлеки название и столицу. Если столица не указана, выбери первый регион. Ответ по схеме."},
+            {"role":"user","content":json.dumps({"регионы":selection,"решение":text}, ensure_ascii=False)}]
+
+
+def story_messages(state, event):
+    return [{"role":"system","content":"Ты ведущий долгосрочного сюжета. Объясни по-русски причину текущей стадии и последствия уже принятого решения. Новые факты и решения запрещены. Верни одну краткую новость по схеме, без эффектов."},
+            {"role":"user","content":json.dumps({"дата":state["date"], "страна":event["country"],
+              "сюжет":event["title"], "стадия":event["description"], "решение":event.get("decision",{}).get("title"),
+              "журнал":[x["message"] for x in state.get("plan_history",[])[-5:]]}, ensure_ascii=False)}]

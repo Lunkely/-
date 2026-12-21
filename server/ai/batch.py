@@ -89,6 +89,7 @@ class BatchManager:
             "kind": "memory",
             "status": "running",
             "save_id": self.game.save_id,
+            "revision": getattr(self.game, "revision", None),
             "total": len(picked),
             "done": 0,
             "failed": 0,
@@ -142,7 +143,7 @@ class BatchManager:
                         points = [str(x).strip()[:220] for x in raw_points
                                   if isinstance(x, (str, int, float)) and str(x).strip()][:5]
                     with self.game.lock:
-                        if self.game.save_id != job["save_id"]:
+                        if self.game.save_id != job["save_id"] or getattr(self.game, "revision", None) != job["revision"]:
                             raise ValueError("Игра изменилась — результат отброшен")
                         cur = self.game.require_state()
                         entry = {

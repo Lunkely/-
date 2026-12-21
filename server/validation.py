@@ -93,6 +93,11 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
     if not isinstance(st.get("regions"), dict):
         errors.append("отсутствует словарь регионов regions")
 
+    from .plans import validate_queue
+    try:
+        validate_queue(st)
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+        errors.append("Очередь решений повреждена. Проверьте цели и параметры приказов")
     day = st.get("day")
     if isinstance(day, bool) or not isinstance(day, int) or day < 0 or day > MAX_DAY:
         errors.append(f"day должен быть целым числом от 0 до {MAX_DAY}")
@@ -658,7 +663,7 @@ def validate_state(raw: Any, *, repair: bool = True, context: str = "сохра�
                             not _valid_day(choice["duration"]) or not 14 <= choice["duration"] <= 180
                         ):
                             errors.append(f"{label}.duration: целое число от 14 до 180")
-            if "decision_status" in ev and ev["decision_status"] not in ("none", "pending", "resolved"):
+            if "decision_status" in ev and ev["decision_status"] not in ("none", "pending", "resolved", "expired"):
                 errors.append(f"events[{i}].decision_status: недопустимый статус")
             decision = ev.get("decision")
             if decision is not None and not isinstance(decision, dict):

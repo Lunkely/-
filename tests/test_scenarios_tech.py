@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 
-from conftest import new_game
+from conftest import submit_and_process, new_game
 
 
 def _delete_scenario(client, sid: str) -> None:
@@ -242,11 +242,11 @@ def test_research_with_partner_validation_and_completion(client, game_module):
             ({"tech_id": "no-such-tech"}, "Неизвестная технология"),
         ]
         for payload, needle in bad_starts:
-            rr = client.post("/api/technology/research", json=payload).json()
+            rr = submit_and_process(client, "/api/technology/research", json=payload).json()
             assert rr["ok"] is False, (payload, rr)
             assert needle in rr["error"], (payload, rr)
 
-        started = client.post("/api/technology/research", json={
+        started = submit_and_process(client, "/api/technology/research", json={
             "tech_id": "energy_2", "funding": 1.25, "partners": ["IT"],
         }).json()
         assert started["ok"] is True, started
@@ -260,24 +260,24 @@ def test_research_with_partner_validation_and_completion(client, game_module):
         assert active["days_left"] == active["total_days"] == 270
         assert active["daily_player"] < active["daily_cost"]
 
-        second = client.post("/api/technology/research", json={"tech_id": "industry_2"}).json()
+        second = submit_and_process(client, "/api/technology/research", json={"tech_id": "industry_2"}).json()
         assert second["ok"] is True and len(second["active_projects"]) == 2
-        third = client.post("/api/technology/research", json={"tech_id": "transport_2"}).json()
+        third = submit_and_process(client, "/api/technology/research", json={"tech_id": "transport_2"}).json()
         assert third["ok"] is True and len(third["active_projects"]) == 3
-        fourth = client.post("/api/technology/research", json={"tech_id": "medicine_2"}).json()
+        fourth = submit_and_process(client, "/api/technology/research", json={"tech_id": "medicine_2"}).json()
         assert fourth["ok"] is False and "не более 3" in fourth["error"]
 
-        cancelled = client.post("/api/technology/cancel", json={"tech_id": "energy_2"}).json()
+        cancelled = submit_and_process(client, "/api/technology/cancel", json={"tech_id": "energy_2"}).json()
         assert cancelled["ok"] is True and len(cancelled["active_projects"]) == 2
-        cancelled = client.post("/api/technology/cancel", json={"tech_id": "industry_2"}).json()
+        cancelled = submit_and_process(client, "/api/technology/cancel", json={"tech_id": "industry_2"}).json()
         assert cancelled["ok"] is True and len(cancelled["active_projects"]) == 1
-        cancelled = client.post("/api/technology/cancel", json={}).json()
+        cancelled = submit_and_process(client, "/api/technology/cancel", json={}).json()
         assert cancelled["ok"] is True and cancelled["active"] is None
-        again_cancel = client.post("/api/technology/cancel", json={}).json()
+        again_cancel = submit_and_process(client, "/api/technology/cancel", json={}).json()
         assert again_cancel["ok"] is False and "не найдено" in again_cancel["error"]
 
         # Restart with a partner and advance until the technology completes.
-        started = client.post("/api/technology/research", json={
+        started = submit_and_process(client, "/api/technology/research", json={
             "tech_id": "energy_2", "funding": 1.5, "partners": ["IT"],
         }).json()
         assert started["ok"] is True, started
@@ -322,23 +322,23 @@ def test_technology_license_market_funding_and_purchase(client):
         assert tv["license_sellers_interest"] >= 1
 
         # No money in the treasury: license and research are rejected explicitly.
-        rr = client.post("/api/technology/license", json={"tech_id": "energy_2"}).json()
+        rr = submit_and_process(client, "/api/technology/license", json={"tech_id": "energy_2"}).json()
         assert rr["ok"] is False and "недостаточно средств" in rr["error"].lower()
-        rr = client.post("/api/technology/license", json={"tech_id": "energy_2", "seller": "PL"}).json()
+        rr = submit_and_process(client, "/api/technology/license", json={"tech_id": "energy_2", "seller": "PL"}).json()
         assert rr["ok"] is False and "недостаточно средств" in rr["error"].lower()
-        rr = client.post("/api/technology/license", json={"tech_id": "energy_2", "seller": "US"}).json()
+        rr = submit_and_process(client, "/api/technology/license", json={"tech_id": "energy_2", "seller": "US"}).json()
         assert rr["ok"] is False and "не владеет" in rr["error"]
-        rr = client.post("/api/technology/license", json={"tech_id": "no-such-tech"}).json()
+        rr = submit_and_process(client, "/api/technology/license", json={"tech_id": "no-such-tech"}).json()
         assert rr["ok"] is False and "Неизвестная технология" in rr["error"]
-        rr = client.post("/api/technology/license", json={"tech_id": "energy_4"}).json()
+        rr = submit_and_process(client, "/api/technology/license", json={"tech_id": "energy_4"}).json()
         assert rr["ok"] is False and "не у кого купить" in rr["error"]
-        rr = client.post("/api/technology/research", json={"tech_id": "energy_2"}).json()
+        rr = submit_and_process(client, "/api/technology/research", json={"tech_id": "energy_2"}).json()
         assert rr["ok"] is False and "недостаточно средств" in rr["error"].lower()
 
         # With enough cash the license is purchased from the chosen seller.
         new_game(client, "DE", "pytest-license-rich")
         before = client.get("/api/game/state").json()["player_country"]["cash"]
-        bought = client.post("/api/technology/license",
+        bought = submit_and_process(client, "/api/technology/license",
                              json={"tech_id": "energy_2", "seller": "PL"}).json()
         assert bought["ok"] is True, bought
         assert bought["seller"] == "PL" and bought["price"] > 0
@@ -350,7 +350,7 @@ def test_technology_license_market_funding_and_purchase(client):
         assert after < before
         assert any("Приобретена лицензия: Умные энергосети у Польша" in j["text"]
                    for j in client.get("/api/game/state").json()["journal"])
-        again = client.post("/api/technology/license", json={"tech_id": "energy_2"}).json()
+        again = submit_and_process(client, "/api/technology/license", json={"tech_id": "energy_2"}).json()
         assert again["ok"] is False and "уже доступна" in again["error"]
     finally:
         _delete_scenario(client, "pytest-license-poor")

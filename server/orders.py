@@ -5,7 +5,7 @@ from . import conflict, production
 from .lifecycle import add_journal, day_to_date, capital_coords
 
 PREFIX = re.compile(
-    r'^(?:напади|напасть|объяви войну|начни войну|заключи мир|создай (?:чвк|кибер\s*батальон)|'
+    r'^(?:напади|напасть|объяви войну|начни войну|заключи перемирие|заключи мир|создай (?:чвк|кибер\s*батальон)|'
     r'назначь офис|(?:за)?пусти(?:ть|те)?(?=\s+(?:\d+\s+)?(?:дрон|бпла|ракет|беспилотник))|'
     r'восстанови жиль[её])\b', re.I)
 ALIASES = {
@@ -84,6 +84,8 @@ def resolve(state, text, world):
         region = _region(state, m[3])
         zone = region['zone']
         battle = battles.get(str(zone), {})
+        if battle.get('truce'):
+            raise ValueError('Действует перемирие')
         if battle.get('controlled'):
             raise ValueError('Регион уже под вашим контролем')
         kind = 'missile' if m[2].startswith('ракет') else 'drone'
@@ -117,6 +119,11 @@ def resolve(state, text, world):
         raise ValueError('Укажите иностранное государство')
     regions = [r for r in state['regions'].values() if r['country'] == cc and r.get('zone') is not None]
     active = [r for r in regions if str(r['zone']) in battles]
+    if verb == 'заключи перемирие':
+        if not active:
+            raise ValueError('Нет активного конфликта')
+        conflict.command(state, active[0]['zone'], 'truce', world=world)
+        return 'Перемирие · ' + state['countries'][cc]['name']
     if verb == 'заключи мир':
         if not active:
             raise ValueError('Нет активного конфликта')

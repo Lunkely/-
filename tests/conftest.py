@@ -44,3 +44,16 @@ def new_game(client, cc="DE", scenario="world2026", difficulty="normal", rules=N
                                            "difficulty": difficulty, "rules": rules or {}})
     assert r.status_code == 200 and r.json().get("ok"), r.text[:400]
     return r.json()
+
+
+def submit_and_process(client, url, **kwargs):
+    """Проверка отдельной команды в фазе приказов до суточной экономики."""
+    response = client.post(url, **kwargs)
+    if response.is_success:
+        assert response.json()["queued"]
+        with server_main.game.lock:
+            st = server_main.game.require_state()
+            results = server_main.plans.process(st, server_main.world)
+            assert results and all(r["status"] == "done" for r in results), results
+            server_main.game.commit()
+    return response

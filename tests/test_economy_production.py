@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from conftest import new_game
+from conftest import submit_and_process, new_game
 from server import economy, production
 from server.production import resolve_recipe
 
@@ -203,7 +203,7 @@ def test_production_quote_cancel_manpower_sandbox_and_recipes(client, game_modul
         cs["manpower_used"] = 0.0
         cs["resources"]["steel"]["stock"] = 1.5
 
-    out = client.post("/api/production/order", json={"recipe": "tank", "quantity": 2}).json()
+    out = submit_and_process(client, "/api/production/order", json={"recipe": "tank", "quantity": 2}).json()
     assert out["ok"] is True, out
     order = out["order"]
     steel_price = float(cat["steel_price"])
@@ -222,7 +222,7 @@ def test_production_quote_cancel_manpower_sandbox_and_recipes(client, game_modul
         assert cs["resources"]["steel"]["stock"] == 0.0
         assert abs(cs["manpower_used"] - 96.0) < 1e-6
 
-    cancelled = client.post("/api/production/cancel", json={"order_id": order["id"]}).json()
+    cancelled = submit_and_process(client, "/api/production/cancel", json={"order_id": order["id"]}).json()
     assert cancelled["ok"] is True, cancelled
     with gm.lock:
         st = gm.require_state()
@@ -239,12 +239,12 @@ def test_production_quote_cancel_manpower_sandbox_and_recipes(client, game_modul
         cs["cash"] = 100.0
         cs["manpower_used"] = 0.0
         cs["resources"]["steel"]["stock"] = 100.0
-    sandbox_order = client.post("/api/production/order", json={"recipe": "infantry", "quantity": 1}).json()
+    sandbox_order = submit_and_process(client, "/api/production/order", json={"recipe": "infantry", "quantity": 1}).json()
     assert sandbox_order["ok"] is True, sandbox_order
     with gm.lock:
         cs = gm.require_state()["countries"]["DE"]
         assert abs(cs["cash"] - 100.0) < 1e-6
-    sandbox_cancel = client.post("/api/production/cancel", json={"order_id": sandbox_order["order"]["id"]}).json()
+    sandbox_cancel = submit_and_process(client, "/api/production/cancel", json={"order_id": sandbox_order["order"]["id"]}).json()
     assert sandbox_cancel["ok"] is True, sandbox_cancel
     with gm.lock:
         st = gm.require_state()
@@ -277,7 +277,7 @@ def test_production_quantity_stocks_military_equipment_and_civilian_output(clien
         units_before = len(st["units"])
         infantry_stock_before = int(st["production"]["stock"].get("infantry", 0))
 
-    order = client.post("/api/production/order", json={"recipe": "infantry", "quantity": 3}).json()
+    order = submit_and_process(client, "/api/production/order", json={"recipe": "infantry", "quantity": 3}).json()
     assert order["ok"] is True, order
     oid = order["order"]["id"]
     with gm.lock:
@@ -297,7 +297,7 @@ def test_production_quantity_stocks_military_equipment_and_civilian_output(clien
         assert st["countries"]["DE"]["manpower_used"] == 0.0
 
     # Civilian output reaches both the production warehouse and country resources.
-    civil = client.post("/api/production/order", json={"recipe": "electronics", "quantity": 1}).json()
+    civil = submit_and_process(client, "/api/production/order", json={"recipe": "electronics", "quantity": 1}).json()
     assert civil["ok"] is True, civil
     cid = civil["order"]["id"]
     with gm.lock:
@@ -336,30 +336,30 @@ def test_equipment_can_be_added_to_a_formation_and_returned_to_stock(client, gam
         st["production"]["stock"]["tank"] = 2
         st["production"]["stock_by_model"][f"tank|{model}"] = 2
 
-    added = client.post("/api/units/equipment/add", json={
+    added = submit_and_process(client, "/api/units/equipment/add", json={
         "unit_id": unit_id, "recipe": "tank", "model": model, "quantity": 2,
     }).json()
     assert added["ok"] is True, added
-    unit = next(unit for unit in added["state"]["units"] if unit["id"] == unit_id)
+    unit = next(unit for unit in _state(client)["units"] if unit["id"] == unit_id)
     tank_part = next(part for part in unit["composition"] if part["kind"] == "tank" and part["name"] == model)
     assert tank_part["quantity"] == already_in_unit + 2
-    assert added["state"]["production"]["stock"]["tank"] == 0
-    assert added["state"]["production"]["model_stock"]["tank"][model] == 0
+    assert _state(client)["production"]["stock"]["tank"] == 0
+    assert _state(client)["production"]["model_stock"]["tank"][model] == 0
 
-    rejected = client.post("/api/units/equipment/add", json={
+    rejected = submit_and_process(client, "/api/units/equipment/add", json={
         "unit_id": unit_id, "recipe": "tank", "model": model, "quantity": 1,
     }).json()
     assert rejected["ok"] is False
 
-    removed = client.post("/api/units/equipment/remove", json={
+    removed = submit_and_process(client, "/api/units/equipment/remove", json={
         "unit_id": unit_id, "recipe": "tank", "model": model, "quantity": 1,
     }).json()
     assert removed["ok"] is True, removed
-    unit = next(unit for unit in removed["state"]["units"] if unit["id"] == unit_id)
+    unit = next(unit for unit in _state(client)["units"] if unit["id"] == unit_id)
     tank_part = next(part for part in unit["composition"] if part["kind"] == "tank" and part["name"] == model)
     assert tank_part["quantity"] == already_in_unit + 1
-    assert removed["state"]["production"]["stock"]["tank"] == 1
-    assert removed["state"]["production"]["model_stock"]["tank"][model] == 1
+    assert _state(client)["production"]["stock"]["tank"] == 1
+    assert _state(client)["production"]["model_stock"]["tank"][model] == 1
 
 
 def test_country_model_stocks_start_separately_and_legacy_stock_stays_with_player(client, game_module):
@@ -414,7 +414,7 @@ def test_modern_drone_production_requires_research_and_consumes_multiple_materia
     variant = next(item for item in drone["variants"] if item["name"] == model)
     assert variant["unlocked"] is True
 
-    result = client.post("/api/production/order", json={
+    result = submit_and_process(client, "/api/production/order", json={
         "recipe": "drone", "model": model, "quantity": 1,
     }).json()
     assert result["ok"] is True, result

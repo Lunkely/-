@@ -99,6 +99,7 @@ class GameManager:
         self.world = world
         self.lock = threading.RLock()
         self._state: dict | None = None
+        self.revision = uuid.uuid4().hex
         self._save_id: str | None = None
         self._dirty = False
         self._load_error: str | None = None
@@ -117,6 +118,7 @@ class GameManager:
                     try:
                         st = self.storage.load_game(sid)
                         if st is not None:
+                            self.revision = uuid.uuid4().hex
                             self._state = validate_state(st, repair=True, context="загрузка сохранения")
                             self._save_id = sid
                             self._load_error = None
@@ -174,6 +176,7 @@ class GameManager:
             p = st["countries"][cc]
             save_name = clean_name or f"{p['name']} · {st['date']}"
             self.storage.save_game(sid, save_name, st, make_current=True, snapshot_label="Старт сценария")
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._save_id = sid
             self._dirty = False
@@ -214,6 +217,7 @@ class GameManager:
             if st is None:
                 raise ValueError("Сохранение не найдено")
             st = validate_state(st, repair=True, context="загрузка сохранения")
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._save_id = sid
             self._dirty = False
@@ -228,6 +232,7 @@ class GameManager:
                 raise ValueError("Не указан идентификатор сохранения")
             self.storage.delete_save(sid)
             if sid == self._save_id:
+                self.revision = uuid.uuid4().hex
                 self._state = None
                 self._save_id = None
                 self._load_error = None
@@ -262,6 +267,7 @@ class GameManager:
             st = copy.deepcopy(self.require_state())
             sid = self._new_save_id()
             self.storage.save_game(sid, clean, st, make_current=True, snapshot_label="Ответвление")
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._save_id = sid
             self._dirty = False
@@ -270,13 +276,17 @@ class GameManager:
 
     # -- time -------------------------------------------------------------
     def advance(self, days: int = 1, stop: list[str] | None = None, target_date: str | None = None,
-                stop_event_importance: int = 4) -> dict:
+                stop_event_importance: int = 4, operation_id=None, revision=None, save_id=None) -> dict:
         with self.lock:
             if isinstance(days, bool) or not isinstance(days, int):
                 raise ValueError("days: ожидается целое число дней")
             if days <= 0 or days > MAX_ADVANCE_DAYS:
                 raise ValueError(f"days: число дней должно быть от 1 до {MAX_ADVANCE_DAYS}")
             st = self.require_state()
+            if operation_id and operation_id in st.get("turn_ids", []):
+                raise ValueError("Этот ход уже проведён")
+            if (revision and revision != self.revision) or (save_id and save_id != self.save_id):
+                raise ValueError("Кампания изменилась. Обновите игру")
             self._cancel_event.clear()  # Keep cancellation requests made during snapshot compression.
             # Checkpoint before advancing so the player can undo any jump (even within the same day).
             undo_id = None
@@ -293,9 +303,12 @@ class GameManager:
                 st.clear()
                 st.update(backup)
                 raise
+            if operation_id:
+                st["turn_ids"] = (st.get("turn_ids", []) + [operation_id])[-512:]
+            self.revision = uuid.uuid4().hex
             st["summary"] = {
                 key: summary.get(key) for key in (
-                    "days", "from_day", "to_day", "from_date", "to_date", "from_label", "to_label",
+                    "plan_results", "days", "from_day", "to_day", "from_date", "to_date", "from_label", "to_label",
                     "stop_reason", "stop_detail", "delta", "snapshot", "stats", "operations",
                 )
             }
@@ -354,6 +367,7 @@ class GameManager:
             add_journal(st, f"Откат к {target.get('date')} ({target.get('label')})", kind="time")
             save_name = (self.storage.save_meta(self._save_id) or {}).get("name") or "Игра"
             self.storage.save_game(self._save_id, save_name, st, make_current=True)
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._dirty = False
             self._load_error = None
@@ -386,6 +400,7 @@ class GameManager:
             })
             nm = clean_name or f"{st['countries'][st['player']]['name']} · ветвь {st['date']}"
             self.storage.save_game(sid, nm, st, make_current=True, snapshot_label="Начало ветви")
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._save_id = sid
             self._dirty = False
@@ -406,6 +421,7 @@ class GameManager:
             sid = self._new_save_id()
             nm = clean_name or f"Импорт · {st['countries'][st['player']]['name']} · {st.get('date', '')}"
             self.storage.save_game(sid, nm, st, make_current=True, snapshot_label="Импорт сохранения")
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._save_id = sid
             self._dirty = False
@@ -482,6 +498,7 @@ class GameManager:
             st = validate_state(st, repair=True, context="импорт v0.11")
             sid = self._new_save_id()
             self.storage.save_game(sid, clean_name, st, make_current=True, snapshot_label="Импорт v0.11")
+            self.revision = uuid.uuid4().hex
             self._state = st
             self._save_id = sid
             self._dirty = False

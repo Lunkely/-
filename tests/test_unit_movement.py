@@ -5,7 +5,7 @@ import copy
 import pytest
 
 from server import units
-from conftest import new_game
+from conftest import submit_and_process, new_game
 
 
 class CorridorWorld:
@@ -120,7 +120,7 @@ def test_move_endpoint_rejects_invalid_coordinates_without_mutating_units(client
     before = client.get("/api/game/state").json()
     unit_id = before["units"][0]["id"]
 
-    response = client.post(
+    response = submit_and_process(client,
         "/api/units/move",
         json={"unit_ids": [unit_id], "lon": True, "lat": 52.0},
     )
@@ -137,7 +137,7 @@ def test_move_endpoint_returns_authoritative_road_route(client, game_module):
     unit.update(kind="infantry", lon=13.4, lat=52.52, status="ready", goal=None, composition=[])
     game_module.game.commit()
 
-    response = client.post(
+    response = submit_and_process(client,
         "/api/units/move",
         json={"unit_ids": [unit["id"]], "lon": 11.58, "lat": 48.14},
     )

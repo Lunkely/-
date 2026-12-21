@@ -118,7 +118,13 @@ export async function dossierPanel(cc, zone = null) {
         const held = battle.held_cities?.includes(city);
         controls.append(el('small', {}, city + (held ? ' · под контролем' : ' · местная администрация')));
       }
-      if (!battle.controlled) {
+      if(battle.truce){
+        controls.append(el('strong',{},'Действует перемирие'));
+        if(battle.accepted)action(controls,'Ратифицировать передачу региона',()=>command('ratify'),'blue');
+        else if(battle.offer)controls.append(el('small',{},battle.answered?'Передача отклонена':'Ожидается ответ партнёра'));
+        else if(battle.controlled)action(controls,'Предложить мир с передачей региона',()=>command('negotiate'));
+      }else action(controls,'Перемирие на всех участках',()=>command('truce'));
+      if (!battle.controlled && !battle.truce) {
         controls.append(el('small', {}, 'Для удержания региона нужны сухопутные части на месте.'));
         for (const kind of ['missile','drone']) {
           for (const [model, count] of Object.entries(ui.state.production.model_stock?.[kind] || {})) {
@@ -211,12 +217,15 @@ export async function newsPanel() {
     if(seen.has(key))return false;
     seen.add(key);return true;
   });
+  const backlog = [...eventIndex.values()].filter(e=>e.decision_status==='pending' && !seen.has(e.id))
+    .map(e=>({...e,event_id:e.id}));
+  const queued = new Set((ui.state.plans||[]).map(x=>x.action.params?.event_id).filter(Boolean));
   let items=feed;
   let category = 'Все';
   let q = '';
   const b = panelHead('Новости мира');
   const pending = news => eventIndex.get(news.event_id)?.decision_status === 'pending';
-  const decisionCount = items.filter(pending).length;
+  const decisionCount = items.filter(pending).length+backlog.length;
   let onlyDecisions = false;
   const effectNames = {growth:'Рост ВВП', support:'Поддержка', inflation:'Инфляция', stability:'Стабильность', life:'Уровень жизни', unemployment:'Безработица', relation_all:'Отношения'};
   const bar = el('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' } });
@@ -245,7 +254,12 @@ export async function newsPanel() {
       items = feed.filter(n => (n.title || '').toLowerCase().includes(ql) || (n.text || '').toLowerCase().includes(ql));
     } else items = feed;
     list.replaceChildren();
-    const shown = items.filter(n => (!onlyDecisions || pending(n)) && (category === 'Все' || (groups[n.category]||'Мир') === category));
+    const visible = onlyDecisions ? [...items,...backlog] : items;
+    let shown = visible.filter(n => (!onlyDecisions || pending(n)) && (category === 'Все' || (groups[n.category]||'Мир') === category));
+    if(!onlyDecisions && !q && category==='Все'){
+      const limit=(ui.state.summary?.days||1)<=7?2:5;
+      shown=shown.sort((a,b)=>(b.importance||0)-(a.importance||0)).slice(0,limit);
+    }
     if (!shown.length) { list.append(el('small', {}, 'Новостей пока нет.')); return; }
     for (const n of shown) {
       const event = eventIndex.get(n.event_id);
@@ -255,7 +269,8 @@ export async function newsPanel() {
         el('small',{},(pending(n)?'Выбор · ':'')+(n.date_label||n.date)));
       d.append(summary);
       if(n.text && n.text!==n.title)d.append(el('p',{},n.text));
-      if (event?.decision_status === 'pending' && event.choices?.length) {
+      if(queued.has(event?.id))action(d,'Ответ в очереди',()=>window.panel(7));
+      else if (event?.decision_status === 'pending' && event.choices?.length) {
         const choices = el('div', { style: { display: 'grid', gap: '4px', marginTop: '7px' } });
         d.append(choices);
         for (const choice of event.choices) {
@@ -271,7 +286,7 @@ export async function newsPanel() {
             try {
               const out = await post(`/api/events/${encodeURIComponent(event.id)}/decision`, { choice_id: choice.id });
               adoptState(out.state);
-              toast('Решение принято: ' + choice.title);
+              toast('Ответ в очереди · ' + choice.title);
               window.panel(2);
             } catch (e) { toast(errorText(e)); }
           };

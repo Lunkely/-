@@ -10,7 +10,7 @@ import json
 import threading
 import time
 
-from conftest import new_game
+from conftest import submit_and_process, new_game
 
 
 def _state(client):
@@ -80,15 +80,15 @@ def test_economy_budget_and_preview(client):
     assert eco["ok"] is True
     science0 = eco["spending"].get("science", 0)
 
-    res = client.post("/api/budget", json={"field": "science", "value": 0.5, "mode": "delta"}).json()
+    res = submit_and_process(client, "/api/budget", json={"field": "science", "value": 0.5, "mode": "delta"}).json()
     assert res["ok"] is True
-    st = res["state"]
+    st = _state(client)
     assert abs(st["player_country"]["spending"]["science"] - (science0 + 0.5)) < 0.02
 
     # Out-of-range values are clamped by the engine.
-    res2 = client.post("/api/budget", json={"field": "tax", "value": 999}).json()
+    res2 = submit_and_process(client, "/api/budget", json={"field": "tax", "value": 999}).json()
     assert res2["ok"] is True
-    assert res2["state"]["player_country"]["tax"] <= 70
+    assert _state(client)["player_country"]["tax"] <= 70
 
     prev = client.get("/api/game/preview?days=30").json()
     assert prev["days"] == 30 and "balance" in prev and "cash" in prev
@@ -96,7 +96,7 @@ def test_economy_budget_and_preview(client):
     assert prev_post["days"] == 7
 
     # Invalid field rejected by engine
-    bad = client.post("/api/budget", json={"field": "nonsense", "value": 1}).json()
+    bad = submit_and_process(client, "/api/budget", json={"field": "nonsense", "value": 1}).json()
     assert bad["ok"] is False
 
 
@@ -109,7 +109,7 @@ def test_advance_interrupts_rollback_and_branch(client):
     region, lon, lat = _region_point(st0)
     pv = client.post("/api/construction/preview", json={"building_type": "school", "lon": lon, "lat": lat}).json()
     assert pv["ok"] is True
-    started = client.post("/api/construction/start", json={"building_type": "school", "lon": lon, "lat": lat}).json()
+    started = submit_and_process(client, "/api/construction/start", json={"building_type": "school", "lon": lon, "lat": lat}).json()
     assert started["ok"] is True
     bid = started["building"]["id"]
 
@@ -176,34 +176,34 @@ def test_construction_lifecycle(client):
     assert est["cost"] > 0 and est["days"] > 0
 
     # Building outside own territory rejected.
-    bad = client.post("/api/construction/start", json={"building_type": "hospital", "lon": 2.35, "lat": 48.85}).json()
+    bad = submit_and_process(client, "/api/construction/start", json={"building_type": "hospital", "lon": 2.35, "lat": 48.85}).json()
     assert bad["ok"] is False
 
-    started = client.post("/api/construction/start", json={"building_type": "hospital", "lon": lon, "lat": lat}).json()
+    started = submit_and_process(client, "/api/construction/start", json={"building_type": "hospital", "lon": lon, "lat": lat}).json()
     assert started["ok"] is True
     b = started["building"]
     bid = b["id"]
     assert b["status"] == "building"
-    assert len(started["state"]["buildings"]) == before + 1
+    assert len(_state(client)["buildings"]) == before + 1
 
     # Pause / resume / funding / cancel
-    p = client.post(f"/api/construction/{bid}/pause", json={}).json()
+    p = submit_and_process(client, f"/api/construction/{bid}/pause", json={}).json()
     assert p["ok"] is True and p["building"].get("paused") is True
-    r = client.post(f"/api/construction/{bid}/resume", json={}).json()
+    r = submit_and_process(client, f"/api/construction/{bid}/resume", json={}).json()
     assert r["ok"] is True and not r["building"].get("paused")
-    f = client.post(f"/api/construction/{bid}/funding", json={"funding": 1.5}).json()
+    f = submit_and_process(client, f"/api/construction/{bid}/funding", json={"funding": 1.5}).json()
     assert f["ok"] is True
-    c = client.post(f"/api/construction/{bid}/cancel", json={}).json()
+    c = submit_and_process(client, f"/api/construction/{bid}/cancel", json={}).json()
     assert c["ok"] is True
-    assert all(x["id"] != bid for x in c["state"]["buildings"])
+    assert all(x["id"] != bid for x in _state(client)["buildings"])
 
     # Existing active civil factory can be upgraded / closed.
     active = [x for x in st["buildings"] if x.get("status") == "active"]
     if active:
         target = active[0]["id"]
-        up = client.post(f"/api/construction/{target}/upgrade", json={}).json()
+        up = submit_and_process(client, f"/api/construction/{target}/upgrade", json={}).json()
         assert up["ok"] is True
-        closed = client.post(f"/api/construction/{target}/close", json={}).json()
+        closed = submit_and_process(client, f"/api/construction/{target}/close", json={}).json()
         assert closed["ok"] is True
 
 
@@ -219,16 +219,16 @@ def test_production_orders_add_military_equipment_to_stock(client):
     assert mil, "no military recipes in catalog"
     recipe = mil[0]["recipe"]
 
-    order = client.post("/api/production/order", json={"recipe": recipe, "quantity": 1}).json()
+    order = submit_and_process(client, "/api/production/order", json={"recipe": recipe, "quantity": 1}).json()
     assert order["ok"] is True
     o = order["order"]
     assert o["status"] in ("active", "in_progress", "queued")
     days = int(o.get("total_days") or o.get("days") or 30)
 
     # Cancel a second order
-    order2 = client.post("/api/production/order", json={"recipe": recipe, "quantity": 1}).json()
+    order2 = submit_and_process(client, "/api/production/order", json={"recipe": recipe, "quantity": 1}).json()
     assert order2["ok"] is True
-    cancelled = client.post("/api/production/cancel", json={"order_id": order2["order"]["id"]}).json()
+    cancelled = submit_and_process(client, "/api/production/cancel", json={"order_id": order2["order"]["id"]}).json()
     assert cancelled["ok"] is True
 
     # Completed military production is stored for manual deployment into a formation.
@@ -255,17 +255,17 @@ def test_production_orders_add_military_equipment_to_stock(client):
     st_adv = adv["state"]
     regions = [r for r in st_adv["regions"].values() if r.get("centroid")]
     dest = regions[-1]["centroid"]
-    mv = client.post("/api/units/move", json={"unit_ids": [u["id"]], "lon": dest[0], "lat": dest[1]}).json()
+    mv = submit_and_process(client, "/api/units/move", json={"unit_ids": [u["id"]], "lon": dest[0], "lat": dest[1]}).json()
     # Land path may or may not be reachable (sea crossing) — accept either, but must never 500.
     assert "ok" in mv
     if mv.get("ok"):
-        stop = client.post("/api/units/stop", json={"unit_ids": [u["id"]]}).json()
+        stop = submit_and_process(client, "/api/units/stop", json={"unit_ids": [u["id"]]}).json()
         assert stop["ok"] is True
-        goal = next(x for x in stop["state"]["units"] if x["id"] == u["id"]).get("goal")
+        goal = next(x for x in _state(client)["units"] if x["id"] == u["id"]).get("goal")
         assert goal is None
 
     # Unknown unit rejected cleanly
-    bad = client.post("/api/units/move", json={"unit_ids": ["none"], "lon": 1, "lat": 1}).json()
+    bad = submit_and_process(client, "/api/units/move", json={"unit_ids": ["none"], "lon": 1, "lat": 1}).json()
     assert bad["ok"] is False
 
 
@@ -313,20 +313,20 @@ def test_diplomacy_chat_reply_proposal_and_agreement(client, game_module):
     pmsg = diplomacy.add_message(st, cid, "FR", "Предлагаем заключить торговое соглашение.", role="country", proposal=prop)
     game.commit()
 
-    acc = client.post(f"/api/chats/{cid}/proposal/{pmsg['id']}", json={"accept": True}).json()
+    acc = submit_and_process(client, f"/api/chats/{cid}/proposal/{pmsg['id']}", json={"accept": True}).json()
     assert acc["ok"] is True and acc["accepted"] is True
     ag = acc["agreement"]
     assert ag["status"] == "active" and ag["type"] == "trade"
-    assert any(a["id"] == ag["id"] and a["status"] == "active" for a in acc["state"]["agreements"])
+    assert any(a["id"] == ag["id"] and a["status"] == "active" for a in _state(client)["agreements"])
 
     # Duplicate response rejected by engine.
-    dup = client.post(f"/api/chats/{cid}/proposal/{pmsg['id']}", json={"accept": True}).json()
+    dup = submit_and_process(client, f"/api/chats/{cid}/proposal/{pmsg['id']}", json={"accept": True}).json()
     assert dup["ok"] is False
 
     ags = client.get("/api/agreements?status=active").json()
     assert ags["ok"] is True and any(a["id"] == ag["id"] for a in ags["agreements"])
 
-    term = client.post(f"/api/agreements/{ag['id']}/terminate", json={}).json()
+    term = submit_and_process(client, f"/api/agreements/{ag['id']}/terminate", json={}).json()
     assert term["ok"] is True and term["agreement"]["status"] != "active"
 
     # Decline path
@@ -335,7 +335,7 @@ def test_diplomacy_chat_reply_proposal_and_agreement(client, game_module):
     prop2 = diplomacy.validate_proposal(st, chat_obj, "FR", {"type": "science", "title": "Наука", "duration_days": 180})
     pmsg2 = diplomacy.add_message(st, cid, "FR", "Предлагаем научное сотрудничество.", role="country", proposal=prop2)
     game.commit()
-    dec = client.post(f"/api/chats/{cid}/proposal/{pmsg2['id']}", json={"accept": False}).json()
+    dec = submit_and_process(client, f"/api/chats/{cid}/proposal/{pmsg2['id']}", json={"accept": False}).json()
     assert dec["ok"] is True and dec["accepted"] is False and dec["agreement"] is None
 
 
@@ -388,15 +388,17 @@ def test_actions_rules_parse_preview_execute_and_idempotency(client):
         "actions": acts, "day": st["day"], "request_id": "pytest-req-1",
     }).json()
     assert ex["ok"] is True
-    assert len(ex["state"]["buildings"]) == before_buildings + 1
-    assert abs(ex["state"]["player_country"]["spending"]["science"] - (sci0 + 0.5)) < 0.02
-
-    # Idempotency: same request_id returns cached result without mutating again.
+    assert len(ex["state"]["buildings"]) == before_buildings
+    assert len(ex["state"]["plans"]) == len(acts)
     ex2 = client.post("/api/actions/execute", json={
         "actions": acts, "day": st["day"], "request_id": "pytest-req-1",
     }).json()
     assert ex2.get("duplicate") is True
-    assert len(ex2["state"]["buildings"]) == before_buildings + 1
+    assert len(ex2["state"]["plans"]) == len(acts)
+    turn = client.post("/api/game/advance", json={"days": 1, "operation_id": "first"}).json()
+    assert len(turn["state"]["buildings"]) == before_buildings + 1
+    assert abs(turn["state"]["player_country"]["spending"]["science"] - (sci0 + 0.5)) < 0.02
+    assert not client.post("/api/game/advance", json={"days": 1, "operation_id": "first"}).json()["ok"]
 
     # Stale day rejected.
     stale = client.post("/api/actions/execute", json={"actions": acts, "day": st["day"] + 5, "request_id": "pytest-req-2"}).json()
@@ -480,7 +482,7 @@ def test_world_market_news_journal_and_errors(client):
     assert regions["ok"] is True and len(regions.get("regions", [])) > 5
 
     # Errors come back as JSON with ok=false rather than HTML tracebacks.
-    r = client.post("/api/construction/start", json={"building_type": "nope", "lon": 10, "lat": 51}).json()
+    r = submit_and_process(client, "/api/construction/start", json={"building_type": "nope", "lon": 10, "lat": 51}).json()
     assert r["ok"] is False and r.get("error")
     r2 = client.get("/api/game/state")
     assert r2.status_code in (200, 404)

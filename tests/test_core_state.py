@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 import math
 
-from conftest import new_game
+from conftest import submit_and_process, new_game
 from server import construction, technology
 from server.validation import validate_state
 
@@ -79,7 +79,7 @@ def test_construction_steel_materials_and_funding_accounting(client, game_module
     assert p2["steel_shortfall"] > 0 and p2["materials_cost"] > 0
     assert abs(p2["total_cost"] - (p2["cost"] + p2["materials_cost"])) < 0.01
 
-    started = client.post("/api/construction/start", json={
+    started = submit_and_process(client, "/api/construction/start", json={
         "building_type": "hospital", "lon": lon, "lat": lat, "funding": 1.5,
     }).json()
     assert started["ok"] is True, started
@@ -98,7 +98,7 @@ def test_construction_steel_materials_and_funding_accounting(client, game_module
         assert len(st["buildings"]) == n0 + 1
 
     # Invalid inputs are rejected with JSON errors and do not mutate state.
-    bad = client.post("/api/construction/start", json={
+    bad = submit_and_process(client, "/api/construction/start", json={
         "building_type": "hospital", "lon": 2.35, "lat": 48.85,
     }).json()
     assert bad["ok"] is False
@@ -107,7 +107,7 @@ def test_construction_steel_materials_and_funding_accounting(client, game_module
     assert bad_json.status_code in (400, 422) and bad_json.json().get("ok") is False
     st_fresh = _state(client)
     _, lon_free, lat_free = _free_region_point(st_fresh)
-    bad_funding = client.post("/api/construction/start", json={
+    bad_funding = submit_and_process(client, "/api/construction/start", json={
         "building_type": "hospital", "lon": lon_free, "lat": lat_free, "funding": "abc",
     }).json()
     assert bad_funding["ok"] is False
@@ -127,7 +127,7 @@ def test_construction_steel_materials_and_funding_accounting(client, game_module
         st["countries"][st["player"]]["cash"] = 0.0
     st_fresh = _state(client)
     _, lon_free, lat_free = _free_region_point(st_fresh)
-    poor = client.post("/api/construction/start", json={
+    poor = submit_and_process(client, "/api/construction/start", json={
         "building_type": "hospital", "lon": lon_free, "lat": lat_free,
     }).json()
     assert poor["ok"] is False and "Недостаточно средств" in poor["error"]
@@ -260,7 +260,7 @@ def test_save_load_advance_and_rollback_keep_construction_state(client, game_mod
     orig_id = r["id"]
     st = _state(client)
     _, lon, lat = _region_point(st)
-    started = client.post("/api/construction/start", json={
+    started = submit_and_process(client, "/api/construction/start", json={
         "building_type": "school", "lon": lon, "lat": lat,
     }).json()
     assert started["ok"] is True, started
@@ -367,7 +367,7 @@ def test_funding_reduction_keeps_progress_valid_and_save_loadable(client, game_m
     # The same flow through the API survives save/load.
     st2_ui = _state(client)
     _, lon2, lat2 = _free_region_point(st2_ui)
-    started = client.post("/api/construction/start", json={
+    started = submit_and_process(client, "/api/construction/start", json={
         "building_type": "school", "lon": lon2, "lat": lat2,
     }).json()
     assert started["ok"] is True, started
@@ -378,7 +378,7 @@ def test_funding_reduction_keeps_progress_valid_and_save_loadable(client, game_m
         bl["total_days"] = 100
         bl["days_left"] = 100
         bl["progress"] = 0.0
-    assert client.post(f"/api/construction/{bid}/funding", json={"funding": 0.5}).json()["ok"] is True
+    assert submit_and_process(client, f"/api/construction/{bid}/funding", json={"funding": 0.5}).json()["ok"] is True
     adv = client.post("/api/game/advance", json={"days": 1, "stop": []}).json()
     assert adv["ok"] is True and adv["summary"]["days"] == 1
     saved = client.post("/api/game/save", json={"name": "Funding regression"}).json()

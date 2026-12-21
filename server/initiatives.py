@@ -64,6 +64,19 @@ def submit(state, order):
         raise ValueError("Укажите тему")
     if invite and (who == player or who not in state["countries"]):
         raise ValueError("Выберите страну, которой адресовано приглашение")
+    if not invite and re.search("студент", topic, re.I) and re.search("проезд|транспорт", topic, re.I):
+        if cs.get("student_pass"):
+            raise ValueError("Программа проезда уже действует")
+        stats = [state["regions"][rid].get("infrastructure", 0) for rid in cs["regions"]]
+        reach = min(.85, max(.05, sum(stats)/max(1, len(stats))/100))
+        passengers = round(cs["population"] * .025 * reach)
+        price = round(cs["gdp"]*.00004*reach, 4)
+        if cs["cash"] < price:
+            raise ValueError("В казне не хватает средств на месяц проезда")
+        cs["cash"] -= price
+        cs["student_pass"] = dict(end=state["day"]+30, passengers=passengers, price=price)
+        return (f"Студенческий проезд · 30 дней · охват до {passengers:,} человек · расходы {price:.4f}",
+                {"days":30, "cost":price})
     cost, days = (3, 1) if invite else (8, 3)
     power = cs.get("political_power", 50)
     if power < cost:
@@ -117,6 +130,17 @@ def _reply(state, player, request):
 def step(state):
     player = state["player"]
     cs = state["countries"][player]
+    program = cs.get("student_pass")
+    if program and state["day"] >= program["end"]:
+        passengers = program["passengers"]
+        gain = min(1.0, passengers/max(1, cs["population"])*40)
+        cs["gov_support"] = min(100, cs["gov_support"]+gain)
+        events.add_event(state, player, dict(title="Итоги льготного проезда",
+                         description=f"Расчётный охват — {passengers:,} студентов. Расходы — {program['price']:.4f}.",
+                         category="Транспорт", importance=4,
+                         choices=[dict(title="Пересмотреть маршруты", effects={"life":.2,"growth":-.1}),
+                                  dict(title="Завершить программу", effects={"support":-.1})]), source="initiative")
+        del cs["student_pass"]
     for request in list(cs.get("initiatives", [])):
         if request["due"] > state["day"]:
             continue

@@ -41,6 +41,7 @@ export function timePanel() {
     return reportPanel(ui.lastReport);
   const b=panelHead('Следующий ход');
   const card=el('div',{class:'turnCard'});
+  if(ui.state.plans?.length)action(card,"Проверить очередь · "+ui.state.plans.length,()=>window.panel(7));
   b.append(card);
   const current=ui.state.day;
   targetDate='';
@@ -65,6 +66,7 @@ export function timePanel() {
   card.append(stopWrap,forecast,row);
   undoButton(row);
   const advance=action(row,'',()=>doAdvance(presetDays),'blue');
+  action(card,'До следующего важного события · до года',()=>doAdvance(365,true));
   advance.id='advanceBtn';
   let request=0;
   function select(days,custom=false){
@@ -89,6 +91,12 @@ export function timePanel() {
 
 function renderAdvanceBusy(){
   const b=panelHead('Идёт ход');
+  const stage=el('small',{},'Подготовка хода');
+  b.append(stage);
+  const poll=setInterval(async()=>{
+    if(!ui.advanceBusy || !stage.isConnected){clearInterval(poll);return}
+    try{const r=await get('/api/game/progress');if(r.stage)stage.textContent=r.stage}catch{}
+  },600);
   b.append(el('progress',{'aria-label':'Расчёт хода'}));
   action(b,'Отменить перемотку',async(_,btn)=>{
     await post('/api/game/cancel',{});
@@ -97,20 +105,21 @@ function renderAdvanceBusy(){
   });
 }
 
-async function doAdvance(days) {
+async function doAdvance(days, important=false) {
   if (ui.advanceBusy) return;
   days = Math.max(1, Math.min(15000, Number(days) || 0));
   ui.advanceBusy = true;
   ui._reportDismissed = false;
   renderAdvanceBusy();
-  const stop = Object.entries(stops).filter(([, on]) => on).map(([k]) => k);
-  if (targetDate) stop.push('date');
-  const payload = { days, stop };
-  if (targetDate) payload.target_date = targetDate;
+  const stop = important ? ["event"] : Object.entries(stops).filter(([, on]) => on).map(([k]) => k);
+  if (!important && targetDate) stop.push('date');
+  const payload = { days, stop, operation_id:crypto.randomUUID(), revision:ui.state.revision,save_id:ui.state.save_id };
+  if (!important && targetDate) payload.target_date = targetDate;
   try {
     const res = await post('/api/game/advance', payload);
     adoptState(res.state);
     targetDate='';
+    if(important && res.summary.days===365 && !res.summary.stop_detail)res.summary.stop_detail='Достигнут предел в один год';
     ui.lastReport = {...res.summary, saveId:ui.state.save_id};
     ui.advanceBusy = false;
     if (res.summary?.days === 0) toast('Время не продвинулось');
@@ -125,6 +134,7 @@ async function doAdvance(days) {
 function reportPanel(s) {
   const b=panelHead('Итоги перемотки');
   const card=el('div',{class:'turnCard'});
+  if(ui.state.plans?.length)action(card,"Проверить очередь · "+ui.state.plans.length,()=>window.panel(7));
   b.append(card);
   card.append(el('div',{class:'turnDates'},el('span',{},s.from_label),el('i',{},'→'),el('b',{},s.to_label)));
   if(s.stop_detail)card.append(el('div',{class:'turnStop'},'Остановка · '+s.stop_detail));
@@ -135,6 +145,16 @@ function reportPanel(s) {
     metrics.append(el('div',{},el('small',{},name),el('b',{class:n<0?'down':''},(n>0?'+':'')+(key==='stability'?fmt(n,2):money(n,2)))));
   }
   card.append(metrics);
+  for(const [status,label] of [['done','Выполнено'],['counter','Нужен ответ'],['failed','Отклонено']]){
+    const results=(s.plan_results||[]).filter(r=>r.status===status);
+    if(!results.length)continue;
+    const block=el('div',{class:'planBox'},el('strong',{},label));
+    for(const r of results)block.append(el('article',{},r.message));
+    if(status==='counter')action(block,'К переговорам',()=>window.panel(7));
+    card.append(block);
+  }
+  if(s.simulation_ms!=null)card.append(el('small',{},'Расчёт '+s.simulation_ms+' мс · '+(s.news_generation?.source==='ai'?'Локальная модель':'Правила')+' · '+s.model_ms+' мс'));
+  if(ui.state.plans?.length)action(card,'Ожидают исполнения · '+ui.state.plans.length,()=>window.panel(7));
   const projects=s.projects||[];
   if(projects.length){
     const list=el('details',{},el('summary',{},'Завершено проектов · '+projects.length));

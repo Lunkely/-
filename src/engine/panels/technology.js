@@ -1,3 +1,4 @@
+import {photoCredit} from '../equipment.js';
 import { researchTree, resetGroup } from './researchTree.js';
 /* Science and technology panel: 12 branches, prerequisites, international projects and licenses. */
 import { M, box, el, fmt, toast, errorText, get, post } from '../api.js';
@@ -163,6 +164,13 @@ export async function technologyPanel() {
       style: { background: '#ffffff08', border: '1px solid #ffffff12', borderRadius: '12px', padding: '9px 11px', marginBottom: '6px' },
     });
     b.append(detail);
+    const model = militaryResearch && ui.state.production.items
+      .flatMap(item=>item.variants||[]).find(v=>v.requires===selected.id);
+    if(model?.photo){
+      detail.append(el('img',{src:'photos/'+model.photo+'.jpg',alt:model.name,
+        style:{width:'100%',height:'136px',objectFit:'contain',borderRadius:'8px'}}),
+        el('small',{},...photoCredit(model)));
+    }
     detail.append(el('div', { style: { fontWeight: '600', fontSize: '13px' } }, `${selected.name} · ур. ${selected.tier}`));
     detail.append(el('div', { style: { fontSize: '11.5px', color: '#a9c2cf', marginTop: '2px' } },
       `${selected.branch_name} · ${STATUS_LABEL[selected.status] || selected.status}`));
@@ -190,7 +198,7 @@ export async function technologyPanel() {
         'Предыдущие открытия: ' + reqBits.join(' · ')));
     }
     detail.append(el('div', { style: { fontSize: '11px', color: '#b7d2dd', marginTop: '4px' } },
-      'Эффект: ' + formatEffects(selected.effects)));
+      model?'Открывает производство · '+model.name:'Эффект: ' + formatEffects(selected.effects)));
 
     if (selected.status === 'available' && activeProjects.length < (d.max_active_projects || 3)) {
       const setup = el('div', { style: { marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px' } });

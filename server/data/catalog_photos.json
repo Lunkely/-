@@ -838,5 +838,670 @@
     "source": "https://commons.wikimedia.org/wiki/File:T90S_%27Bhishma%27_main_battle_tank_on_display.jpg",
     "license": "CC BY 2.0",
     "category": "tank"
+  },
+  "БМП-3": {
+    "photo": "catalog_0bd2032865e067d7",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:Army2016demo-011.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "ТОС-1А «Солнцепёк»": {
+    "photo": "catalog_b88d639150dca321",
+    "category": "artillery",
+    "source": "https://commons.wikimedia.org/wiki/File:Army2016-487.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Береговой комплекс «Бал»": {
+    "photo": "catalog_77019df70ab77572",
+    "category": "artillery",
+    "source": "https://commons.wikimedia.org/wiki/File:MAKS2015part6-29.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Ка-29": {
+    "photo": "catalog_ba49fd68efba2361",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:NavalFlyingAce2018-18.jpg",
+    "license": "CC BY 4.0",
+    "author": "Ministry of Defence of the Russian Federation"
+  },
+  "M1A2 SEP v3 · Trophy": {
+    "photo": "catalog_aab8b1ad85494eba",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:M1A2_SEP_v3.jpg",
+    "license": "Public domain",
+    "author": "Spc. Kali Ecton"
+  },
+  "AV-8B Harrier II Plus": {
+    "photo": "catalog_aa6713fa0e628085",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:AV-8B_Harrier_II_of_VMA-223_at_NAF_Andrews_1993.JPEG",
+    "license": "Public domain",
+    "author": "PH2 Bruce Trombecky, USN"
+  },
+  "Gepard 1A2": {
+    "photo": "catalog_0440527ed090f6e5",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Gepard_1a2_overview_noBG.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Hans-Hermann Bühling"
+  },
+  "G-Lynx": {
+    "photo": "catalog_e7f298e3f49a699f",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Lynx%27_Display_at_Sion_Air_Show_1982_G-LYNX.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Anidaat"
+  },
+  "ZTZ96": {
+    "photo": "catalog_ba0d8b467a9973da",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:TankBiathlon2017Individual-02.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Z-9W": {
+    "photo": "catalog_d6e2d159f8623214",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:PLA_Harbin_Z-9W_2012_Hong_Kong.JPG",
+    "license": "CC BY 3.0",
+    "author": "Tksteven"
+  },
+  "Mirage 2000-9": {
+    "photo": "catalog_8afb51b7c40a6b56",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:UAEAF_Mirage_2000-9_at_Dubai_Airshow_2023.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Mztourist"
+  },
+  "Mirage F1CT": {
+    "photo": "catalog_5c09d7588a2be8f5",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Mirage_F1CT_(19178552552).jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Rob Schleiffert from Holland"
+  },
+  "SA.341F Gazelle": {
+    "photo": "catalog_6598cf21e621f40a",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:A%C3%A9rospatiale_SA.341F_Gazelle_%E2%80%981069_BGD%27_(53428467707).jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Alan Wilson from Peterborough, Cambs, UK"
+  },
+  "Strv 103C": {
+    "photo": "catalog_74f1d24d3e20a7ce",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:Strv_103c_a.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Mats Persson"
+  },
+  "Strv 104": {
+    "photo": "catalog_37213e6963c60c97",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:Swedish_Strv_104_Centurion_Tank_with_Upgrades.jpg",
+    "license": "CC0",
+    "author": "Unknown authorUnknown author"
+  },
+  "CV90120": {
+    "photo": "catalog_ef7bab0d55ecd149",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:CV90120.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Swadim"
+  },
+  "CV9035DK": {
+    "photo": "catalog_7a9c9d84b8d41b88",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:Danish_CV9035DK_Live_fire_Latvia.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "NobuttoO"
+  },
+  "CV9035NL": {
+    "photo": "catalog_694db44bb0b42200",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:CV9035NL_Leusderheide_2018_II.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Ministerie van Defensie"
+  },
+  "JA 37D Viggen": {
+    "photo": "catalog_ba25b123c4882b86",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Saab_JA-37D_Viggen_(37405)_(7599968164).jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Alan Wilson"
+  },
+  "JAS 39C Gripen": {
+    "photo": "catalog_6a8938c63c46415a",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Saab_JAS-39C_Gripen_39280.jpg",
+    "license": "CC BY 4.0",
+    "author": "WikiEdvard"
+  },
+  "JAS 39E Gripen": {
+    "photo": "catalog_7949b2d6196472dc",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Swedish_Saab_JAS_39E_Gripen_creates_vortices.jpg",
+    "license": "Public domain",
+    "author": "U.S. Air Force photo by Airman 1st Class Cody J. A. Mott"
+  },
+  "MiG-21bis · Finland": {
+    "photo": "catalog_4efbb5d8ce764ca7",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:I11_785_MiG_21bis.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Falk2"
+  },
+  "Golani Brigade · battalion group": {
+    "photo": "catalog_4c840283d9cbce25",
+    "category": "infantry",
+    "source": "https://commons.wikimedia.org/wiki/File:Golani_Brigade_perfoming_a_large_scale_exercise_including_armour,_air_support_and_helicopters_(FL45947348).jpg",
+    "license": "CC BY 4.0",
+    "author": "IPPA photographer"
+  },
+  "Shaldag · company": {
+    "photo": "catalog_1ac3d76ae7bc03ac",
+    "category": "infantry",
+    "source": "https://commons.wikimedia.org/wiki/File:IAF_Shaldag_unit_in_training_2021.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "IDF Spokesperson's Unit photographer"
+  },
+  "Merkava Mk.4M": {
+    "photo": "catalog_c632240aeaf6fdb5",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:Merkava_Mk_4M_-_Israeli_Tanks_2019-04-21_IZE-14.jpg",
+    "license": "CC BY 2.0",
+    "author": "Dr. Zachi Evenor"
+  },
+  "Magach 7C": {
+    "photo": "catalog_b109192ef1229ec3",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:Magach-7c-055.JPG",
+    "license": "CC BY-SA 3.0",
+    "author": "שלמה"
+  },
+  "F-15C Baz Meshupar": {
+    "photo": "catalog_45ddc9b0f771887b",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:IAF-F-15C-Baz--Independence-Day-2017-Tel-Nof-IZE-084.jpg",
+    "license": "CC BY 4.0",
+    "author": "MathKnight and Zachi Evenor"
+  },
+  "F-15I Ra'am": {
+    "photo": "catalog_b0d34f64cf55bf8f",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:F-15I_Ra%27am.jpg",
+    "license": "Public domain",
+    "author": "Tech. Sgt. Kevin Gruenwald"
+  },
+  "Orlan-10 · reconnaissance UAV": {
+    "photo": "catalog_27ff67467fe9a3ff",
+    "category": "drone",
+    "source": "https://commons.wikimedia.org/wiki/File:Orlan-10_on_the_launch_catapult.jpg",
+    "license": "CC BY 4.0",
+    "author": "Ministry of Defense of Russia"
+  },
+  "Tor-M2": {
+    "photo": "catalog_69035ffce80e5ff8",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Tor-M2_and_Osa-AKM.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Pantsir-S1": {
+    "photo": "catalog_362ca2d201a10ba2",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Pantsir-S1_Weapon_System_with_radar_antenna.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Iskander-M · mobile launcher": {
+    "photo": "catalog_149d07159baa0462",
+    "category": "launcher",
+    "source": "https://commons.wikimedia.org/wiki/File:Army2016demo-075.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "RQ-20 Puma · reconnaissance UAV": {
+    "photo": "catalog_f785c5869626e814",
+    "category": "drone",
+    "source": "https://commons.wikimedia.org/wiki/File:UA_RQ-20_Puma_03.jpg",
+    "license": "CC BY 4.0",
+    "author": "АрміяInform"
+  },
+  "MQ-9 Reaper · remotely piloted aircraft": {
+    "photo": "catalog_aec467290cffceeb",
+    "category": "drone",
+    "source": "https://commons.wikimedia.org/wiki/File:MQ-9_Reaper_UAV_(cropped).jpg",
+    "license": "Public domain",
+    "author": "Lt. Col. Leslie Pratt"
+  },
+  "NASAMS": {
+    "photo": "catalog_847aa08355852b6c",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:NASAMS.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Ministerie van Defensie"
+  },
+  "M142 HIMARS · mobile launcher": {
+    "photo": "catalog_09fcb7ef6037477d",
+    "category": "launcher",
+    "source": "https://commons.wikimedia.org/wiki/File:M142_HIMARS_front_Radom-2023.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Boevaya mashina"
+  },
+  "M270A2 · mobile rocket launcher": {
+    "photo": "catalog_0542894ee13d09e5",
+    "category": "launcher",
+    "source": "https://commons.wikimedia.org/wiki/File:Dynamic_Front_25_-_M270A2_MLRS_(8758652).jpg",
+    "license": "Public domain",
+    "author": "U.S. Army photo by Spc. Elijah Magana"
+  },
+  "Wing Loong II · reconnaissance/strike UAV": {
+    "photo": "catalog_0db925e1ef79f0cd",
+    "category": "drone",
+    "source": "https://commons.wikimedia.org/wiki/File:%D0%A3%D0%B4%D0%B0%D1%80%D0%BD%D1%8B%D0%B9_%D0%BA%D0%B8%D1%82%D0%B0%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D0%91%D0%9F%D0%9B%D0%90_Wing_Loong_II_-_%D0%9C%D0%90%D0%9A%D0%A1-2017_01.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "HQ-9B": {
+    "photo": "catalog_b8aca0bcb380e6c8",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:HQ-9B_20250921.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "颐园居"
+  },
+  "Bayraktar TB2 · reconnaissance/strike UAV": {
+    "photo": "catalog_bf2328065465130a",
+    "category": "drone",
+    "source": "https://commons.wikimedia.org/wiki/File:Bayraktar_TB2_of_UAF,_2020,_09.jpg",
+    "license": "CC BY 4.0",
+    "author": "Ministry of Defence of Ukraine"
+  },
+  "Vilkha-M · guided rocket": {
+    "photo": "catalog_9b6378eb26e7e394",
+    "category": "missile",
+    "source": "https://commons.wikimedia.org/wiki/File:Vilkha-M_tests,_Ukraine_2019,_03.jpg",
+    "license": "CC BY 4.0",
+    "author": "Міністерство оборони України"
+  },
+  "David's Sling": {
+    "photo": "catalog_60738fec616cde81",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:David-Sling-0001.jpg",
+    "license": "Public domain",
+    "author": "United States Missile Defense Agency"
+  },
+  "Mistral 3": {
+    "photo": "catalog_673699ba9d997bde",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Mistral_3_Serbian_Army.jpg",
+    "license": "Public domain",
+    "author": "Unknown authorUnknown author"
+  },
+  "Akash · air-defense system": {
+    "photo": "catalog_0b01d82a87b89a6d",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Akash_SAM_Missile_at_Defence_Expo.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Yeddulas"
+  },
+  "ScanEagle · reconnaissance UAV": {
+    "photo": "catalog_2e16e545f8536a4d",
+    "category": "drone",
+    "source": "https://commons.wikimedia.org/wiki/File:2021-12-20_ScanEagle_001.jpg",
+    "license": "Public domain",
+    "author": "AFP Radio DWDD"
+  },
+  "Marder": {
+    "photo": "catalog_4377494dde7ced5e",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:Marder.JPG",
+    "license": "Public domain",
+    "author": "P.Eckardt (Pixelnetzwerk)"
+  },
+  "Gepard": {
+    "photo": "catalog_e4713a03d6aafe48",
+    "category": "artillery",
+    "source": "https://commons.wikimedia.org/wiki/File:Flugabwehrkanonenpanzer_Gepard.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Rainer Lippert"
+  },
+  "M270 / MARS": {
+    "photo": "catalog_d2b54c224edb6e6e",
+    "category": "artillery",
+    "source": "https://commons.wikimedia.org/wiki/File:M270_MLRS_Danish.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Værnsfælles Forsvarskommando"
+  },
+  "Eurofighter Typhoon": {
+    "photo": "catalog_5559aaefeea82d7e",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:30%2B68_German_Air_Force_Eurofighter_Typhoon_EF2000_ILA_Berlin_2016_06.jpg",
+    "license": "CC BY 4.0",
+    "author": "Julian Herzog (Website)"
+  },
+  "A400M Atlas": {
+    "photo": "catalog_7fa63cc2d37f9311",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Airbus_A400M_Atlas_of_the_German_Air_Force_at_NATO_Days_2026_in_Ostrava,_20260919_0949_0588.jpg",
+    "license": "CC BY 4.0",
+    "author": "Jakub Hałun"
+  },
+  "Tiger": {
+    "photo": "catalog_8f12cecf9f374a03",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Eurocopter_Tiger_at_Air_Legend_2025_(37).jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Like tears in rain"
+  },
+  "H145M": {
+    "photo": "catalog_4e41ee946ee0797a",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Airbus_H145M,_ILA_2024,_Schoenefeld_(ILA43976).jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Matti Blume"
+  },
+  "UH-60 Black Hawk": {
+    "photo": "catalog_ab4cc46fc13d98d4",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:UH-60,_ILA_2024,_Schoenefeld_(ILA44648).jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Matti Blume"
+  },
+  "Т-72": {
+    "photo": "catalog_d99f7e5e58a45473",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:Alabino05042017-40.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "БМП-2": {
+    "photo": "catalog_1ea4fddb174be0bd",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:Army2016demo-007.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "F-16 Fighting Falcon": {
+    "photo": "catalog_d05ba96054d4d0ba",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:A_USAF_F-16_pilot_breaking_right_on_final_approach_over_northern_Las_Vegas.jpg",
+    "license": "Public domain",
+    "author": "Master Sgt. Benjamin Bloker"
+  },
+  "Т-55": {
+    "photo": "catalog_ebc4d520241aa7c1",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:T-54A_and_T-55_at_Bagram_Air_Base.jpg",
+    "license": "Public domain",
+    "author": "PH1 (SW) ARLO K. ABRAHAMSON, USN"
+  },
+  "Typhoon FGR.4": {
+    "photo": "catalog_8b884c0c8540f6e0",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Royal_Air_Force_Eurofighter_Typhoon_FGR.4_ZK344_Royal_International_Air_Tattoo_2025_02.jpg",
+    "license": "CC BY 4.0",
+    "author": "Julian Herzog (Website)"
+  },
+  "AH-64E": {
+    "photo": "catalog_5340c3e4a11429f9",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Helikopter_Serang_AH-64E_Apache_Guardian_TNI_AD_meluncurkan_rudal_AGM-114R3_Hellfire.jpg",
+    "license": "Public domain",
+    "author": "Puspenerbad, Indonesian Army Aviation Center"
+  },
+  "M113": {
+    "photo": "catalog_9f14edf4bfb54326",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:Blindado_M113_(Ej%C3%A9rcito_brasile%C3%B1o)_en.jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Cristian Janke"
+  },
+  "Rafale": {
+    "photo": "catalog_b2a9d18a69d9f97f",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Rafale_-_RIAT_2009_(3751416421).jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Tim Felce (Airwolfhound)"
+  },
+  "AW139": {
+    "photo": "catalog_774d1b4a871c4d52",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:AW139_helicopter_arrives_at_Joint_Base_Andrews_(8517365).jpg",
+    "license": "Public domain",
+    "author": "U.S. Air Force photo by Senior Airman Matthew John Braman"
+  },
+  "DHC-8 · Береговая охрана": {
+    "photo": "catalog_6820cbb1026e6556",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Air_Southwest_DHC-8-311_(G-WOWA)_departs_Bristol_International_Airport.jpg",
+    "license": "Public domain",
+    "author": ""
+  },
+  "Patria AMV": {
+    "photo": "catalog_b74ebff1219a677f",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:Croatian_Patria_AMV_during_the_2025_military_parade.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Koreanovsky"
+  },
+  "L-39 Albatros": {
+    "photo": "catalog_239d6db23f2a20e1",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Aero_L-39_Albatros_taxiing.jpg",
+    "license": "Public domain",
+    "author": "Pseudopanax at English Wikipedia"
+  },
+  "Leopard 2PL": {
+    "photo": "catalog_28f1905c6eb49f80",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:Leopard_2PL_-_Szkolenie_Wojska_Polskiego_w_Nowej_D%C4%99bie_(cropped).jpg",
+    "license": "CC BY 3.0 pl",
+    "author": "Leszek Chemperek/CO MON"
+  },
+  "K9A1": {
+    "photo": "catalog_88c59a82e0903390",
+    "category": "artillery",
+    "source": "https://commons.wikimedia.org/wiki/File:K9A1_howitzer_in_Gdynia_2025-05-29.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Maciej Nux"
+  },
+  "Т-72Б3М": {
+    "photo": "catalog_2133177e51dcc891",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:T-72B3M_Army-2022_2022-08-20_2200.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Mike1979 Russia"
+  },
+  "Т-80БВМ": {
+    "photo": "catalog_edb25dc456eea2da",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:UA_93rd_brigade_T-80BVM_01.jpg",
+    "license": "CC BY 4.0",
+    "author": "93rd \"Kholodnyi Yar\" Mechanized Brigade"
+  },
+  "БМП-2М": {
+    "photo": "catalog_e44b0ea06b563ba2",
+    "category": "apc",
+    "source": "https://commons.wikimedia.org/wiki/File:BMP-2M_during_the_%22Armiya_2023%22_exhibition.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Kirill Borisenko"
+  },
+  "Су-25СМ": {
+    "photo": "catalog_c97608e0e841dcef",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-25SM_(2).jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Су-35С": {
+    "photo": "catalog_e5e57074ea1f7429",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Russian_Air_Force_Su-35S_09_2024-11-29.jpg",
+    "license": "CC BY 4.0",
+    "author": "Japan Ministry of Defense / Japan Air Self Defense Force"
+  },
+  "Ми-8АМТШ": {
+    "photo": "catalog_55b1a21081929b8a",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Mi-8AMTSh_1.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Vitaly V. Kuzmin"
+  },
+  "Ми-24П": {
+    "photo": "catalog_893def742be9f277",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Hungarian_Mi-24P.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Karel Šubrt"
+  },
+  "Т-64БВ": {
+    "photo": "catalog_0a5009df8c8e3fd0",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:T-64BV_tank,_Kyiv,_2018_29.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "VoidWanderer"
+  },
+  "Т-64БМ Булат": {
+    "photo": "catalog_5c28e329a14e8e6b",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:T-64BM_pre_parade.jpg",
+    "license": "CC BY-SA 1.0",
+    "author": "self"
+  },
+  "Rafale B": {
+    "photo": "catalog_384dfa05cb1d2718",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Dassault_Rafale_B_113-FL_(28743086112).jpg",
+    "license": "CC BY 2.0",
+    "author": "Clemens Vasters from Viersen, Germany, Germany"
+  },
+  "Tigre HAP": {
+    "photo": "catalog_bde6394c83094777",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Tigre_HAP_E.T..JPG",
+    "license": "CC BY-SA 3.0",
+    "author": "Outisnn"
+  },
+  "Caïman NFH": {
+    "photo": "catalog_eeddbddedaa116ac",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:NFH90_in_stored_state_of_the_F803_Zr.Ms._Tromp.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Sengoku2501"
+  },
+  "Amiral Ronarc’h": {
+    "photo": "catalog_22d9307262a5e100",
+    "category": "ship",
+    "source": "https://commons.wikimedia.org/wiki/File:French_frigate_Amiral_Ronarc%27h_-_08.jpg",
+    "license": "CC BY-SA 4.0",
+    "author": "Oleg Yunakov"
+  },
+  "M1A1": {
+    "photo": "catalog_2100ebf1fb2a8a2a",
+    "category": "tank",
+    "source": "https://commons.wikimedia.org/wiki/File:M1A1_Tanks_Arrive_at_Grafenwoehr_(7817274).jpg",
+    "license": "Public domain",
+    "author": "U.S. Army photo by Spc. Adrian Greenwood"
+  },
+  "F-22 Raptor": {
+    "photo": "catalog_8e9d852739a8316e",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:F-22_Raptor_flying_at_twilight_190728-F-VA182-1014.jpg",
+    "license": "Public domain",
+    "author": "2nd Lt. Samuel Eckholm"
+  },
+  "F-16D": {
+    "photo": "catalog_e41be1a8f3b7c6f2",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:RSAF_F-16D_626.jpg",
+    "license": "CC0",
+    "author": "Evjo2"
+  },
+  "F-15E": {
+    "photo": "catalog_90c2a43f3e83922a",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:4th_FW_Strike_Eagles_assist_shuttle_launch.jpg",
+    "license": "Public domain",
+    "author": "Capt. John Peltier, USAF"
+  },
+  "F-35A": {
+    "photo": "catalog_8764b25c4ccba815",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:F-35_Heritage_Flight_Team_performs_in_Bell_Fort_Worth_Alliance_AirShow.jpg",
+    "license": "Public domain",
+    "author": "Airman 1st Class Alexander Cook"
+  },
+  "J-10B": {
+    "photo": "catalog_6f68fda16fedc9af",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:17.08.21-aviadarts-1200-J10B-3.jpg",
+    "license": "CC BY 4.0",
+    "author": "mil.ru"
+  },
+  "Су-30МКК": {
+    "photo": "catalog_03addc2e53f00aaa",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%AD%E5%9C%8B%E6%B5%B7%E5%8D%97%E8%98%8730MKK%E6%88%B0%E6%A9%9F%EF%BC%88%E6%A8%82%E6%9D%B1_SU-30MKK%EF%BC%89.jpg",
+    "license": "CC0",
+    "author": "Pdxgs1208"
+  },
+  "Ми-17": {
+    "photo": "catalog_aea6317329f1b96f",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:Mi-17.jpg",
+    "license": "Public domain",
+    "author": ""
+  },
+  "Ми-171Ш": {
+    "photo": "catalog_25f7f9da439e84b0",
+    "category": "helicopter",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%B8%AD%E5%9C%8B%E5%8D%97%E6%B5%B7%E8%89%A6%E9%9A%8AMI-171Sh%E7%9B%B4%E5%8D%87%E6%A9%9F.jpg",
+    "license": "CC0",
+    "author": "Pdxgs1208"
+  },
+  "HAL Tejas": {
+    "photo": "catalog_676731de5a490017",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:HAL_Tejas.jpg",
+    "license": "CC BY 3.0",
+    "author": "Rahuldevnath"
+  },
+  "Mirage 2000I": {
+    "photo": "catalog_03682fe31a28d693",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000I_%E2%80%98KF118%E2%80%99.jpg",
+    "license": "CC BY-SA 2.0",
+    "author": "Alan Wilson"
+  },
+  "Су-30МКИ": {
+    "photo": "catalog_8d0442b995d9486c",
+    "category": "aircraft",
+    "source": "https://commons.wikimedia.org/wiki/File:Sukhoi_Su-30MKi.jpg",
+    "license": "CC BY 4.0",
+    "author": "Sanil Nath"
+  },
+  "KDX-II": {
+    "photo": "catalog_5cff5a36618c888f",
+    "category": "ship",
+    "source": "https://commons.wikimedia.org/wiki/File:Munmu_The_Great_(KDX_II).jpg",
+    "license": "Public domain",
+    "author": "U.S. Navy photo by Mass Communication Specialist 2nd Class Aaron Burden"
+  },
+  "S-400 Triumf": {
+    "photo": "catalog_ee2aa5a4400e7549",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Russian_S-400_Triumf_missile_launcher.jpg",
+    "license": "CC BY-SA 3.0",
+    "author": "Vitaliy Ragulin"
+  },
+  "Buk-M3": {
+    "photo": "catalog_83f1e8779ef4dac1",
+    "category": "air_defense",
+    "source": "https://commons.wikimedia.org/wiki/File:Army-2018-17.jpg",
+    "license": "CC0",
+    "author": "Nickel nitride"
   }
 }

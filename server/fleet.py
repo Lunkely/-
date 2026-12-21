@@ -103,10 +103,14 @@ def options(state, cc, kind):
         fields = row_fields(row)
         ident = fields["ident"]
         required_ids = [ident] if ident else []
+        credit = CATALOG_PHOTOS.get(fields["name"], {})
+        if credit.get("category") != kind:
+            credit = {}
         out.append(dict(
             name=fields["name"],
             pace=pace(kind, fields["name"]),
-            photo=catalog_photo(kind, fields["name"], photographs.get(fields["name"], {}).get("photo") or fields["photo"]),
+            photo=catalog_photo(kind, fields["name"], photographs.get(fields["name"], {}).get("photo") or (None if ident else fields["photo"])),
+            photo_credit=credit or None,
             family_photo=fields["photo"],
             requires=ident or None,
             unlocked=all(req in have for req in required_ids),

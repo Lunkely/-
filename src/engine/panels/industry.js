@@ -1,3 +1,4 @@
+import {photoCredit} from '../equipment.js';
 /* Construction and production panels. */
 import { M, box, el, esc, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState, countryName, currency, dateAt, buildingById, regionById } from '../store.js';
@@ -334,21 +335,22 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null, 
   if(it.variants?.length){
     const variants=it.variants;
     model=preselected||variants.find(v=>v.unlocked)?.name;
-    const preview=el('img',{style:{width:'100%',height:'115px',objectFit:'cover',borderRadius:'10px'}});
+    const preview=el('img',{style:{width:'100%',height:'115px',objectFit:'contain',borderRadius:'10px'}});
     preview.onerror=()=>{preview.hidden=true;};
     const info=el('small',{});
+    const source=el('small');
     b.append(info);
     const show=()=>{
       const v=variants.find(v=>v.name===model);
+      source.replaceChildren(...photoCredit(v));
       preview.hidden = !v.photo;
       if (v.photo) preview.src='photos/'+v.photo+'.jpg';
       const pace = ['tank','apc','artillery','launcher','aircraft','helicopter','ship'].includes(it.recipe)
         ? ' · темп движения: '+v.pace+' км/день' : '';
       info.textContent=(v.fictional?v.description+' ':'')+model+' · в строю: '+fmt(deployedCount(ui.state.units||[],it.recipe,model),0)+' · на складе: '+fmt(catalog.model_stock?.[it.recipe]?.[model]||catalog.stock_by_model?.[model]||0,0)+pace;
     };
-    if(model){show();b.append(preview)}
+    if(model){show();b.append(preview,source)}
     select(b,'Модель',variants.filter(v=>v.unlocked).map(v=>[v.name,v.name]),model,v=>{model=v;show();update()});
-    note(it.recipe==='ship'?'Схематический силуэт · игровая последовательность освоения.':'Фотография семейства · стоимость по классу.');
     if(variants.some(v=>!v.unlocked))action(b,'◇ Исследовать модификации',()=>import('./technology.js').then(m=>m.showFleet(it.recipe)));
   }
   if(it.military && it.recipe!=='ammo')stat('В строю · вся категория',fmt(deployedCount(ui.state.units||[],it.recipe),0));

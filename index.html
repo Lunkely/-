@@ -295,9 +295,13 @@ function brief(u){
 }
 function drawMarch(u,a,b,x,y){
  let p=x(u.goal.x),q=y(u.goal.y)
- c.save();c.strokeStyle=u.goal.attack?'#be352c':'#094675';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(a,b);for(let wp of u.goal.path||[])c.lineTo(x(wp.x),y(wp.y));c.lineTo(p,q);c.stroke();c.setLineDash([]);c.fillStyle=u.goal.attack?'#d6474177':'#0e7ab568';c.beginPath();c.arc(p,q,12,0,Math.PI*2);c.fill();c.stroke();c.restore()
+ c.save();c.strokeStyle=u.goal.attack?'#be352c':'#094675';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(a,b);for(let wp of u.goal.path||[])c.lineTo(x(wp.x),y(wp.y));c.lineTo(p,q);c.stroke();c.setLineDash([]);c.fillStyle=u.goal.attack?'#d6474177':'#0e7ab568';c.beginPath();c.arc(p,q,12*forceMarkerScale(),0,Math.PI*2);c.fill();c.stroke();c.restore()
+}
+function forceMarkerScale(){
+ return .55+.45*fade(3,7)
 }
 function drawForces(x,y){
+ const markerScale=forceMarkerScale()
  const groups=[],buckets=new Map(),cellSize=Z>7.25?75:30,occupied=new Set()
  for(const unit of s.forces)if(!unit.enemy)occupied.add(`${Math.round(unit.x*1000)}:${Math.round(unit.y*1000)}`)
  for(let u of s.forces){
@@ -325,10 +329,10 @@ function drawForces(x,y){
  hit(dx,b-12-52*z,77*z,52*z,u.id)
  if(selected.has(u.id)){c.strokeStyle='#ffcf65';c.lineWidth=3;c.strokeRect(dx-78*z,b-12-105*z,156*z,105*z)}
  })}
- c.save();c.beginPath();c.arc(a,b,units.length>1?11:7,0,7)
+ c.save();c.beginPath();c.arc(a,b,(units.length>1?11:7)*markerScale,0,7)
  c.fillStyle=g.enemy?'#af3931':'#185ab5';c.fill()
- c.strokeStyle=ids.some(i=>selected.has(i))?'#ffd558':'white';c.lineWidth=2.5;c.stroke()
- if(units.length>1){c.fillStyle='#fff';c.font='bold 12px Arial';c.fillText(units.length,a,b+4)}
+ c.strokeStyle=ids.some(i=>selected.has(i))?'#ffd558':'white';c.lineWidth=2.5*markerScale;c.stroke()
+ if(units.length>1){c.fillStyle='#fff';const size=Math.max(9,12*markerScale);c.font='bold '+size+'px Arial';c.fillText(units.length,a,b+size/3,20*markerScale)}
  c.restore();hit(a,b,15,15,null)
  }
 }

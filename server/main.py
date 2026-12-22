@@ -1588,7 +1588,7 @@ def _units_move(st, body):
 async def units_move(req: Request) -> Any:
     try:
         body = await _json_body(req)
-        return _queue_command("_units_move", body)
+        return await asyncio.to_thread(_queue_command, "_units_move", body)
     except Exception as e:
         return _fail(e)
 

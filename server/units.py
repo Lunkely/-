@@ -4,6 +4,7 @@ from __future__ import annotations
 import gzip
 import heapq
 import math
+from functools import lru_cache
 
 from .config import ROOT
 from .fleet import pace
@@ -176,10 +177,16 @@ def _zone_owners(state: dict, world) -> list:
     return owners
 
 
+@lru_cache(maxsize=250_000)
+def _static_zone(world, x, y):
+    # Only geography is immutable. Ownership and transit are resolved per order.
+    return world.zone_at(_grid_lon(x), _grid_lat(y))
+
+
 def _country_for_cell(world, owners: list, x: int, y: int, cache: dict[int, str | None]):
     key = y * _GRID_W + x
     if key not in cache:
-        zone = world.zone_at(_grid_lon(x), _grid_lat(y))
+        zone = _static_zone(world, x, y)
         cache[key] = owners[zone] if zone is not None and 0 <= zone < len(owners) else None
         if isinstance(cache[key], tuple):
             from .world import _point_in_ring
@@ -200,7 +207,10 @@ def _find_land_route(unit: dict, start: tuple[float, float], end: tuple[float, f
     owners = _zone_owners(state, world)
     country_cache: dict[int, str | None] = {}
 
+    @lru_cache(maxsize=32768)
     def owner_allowed(x: int, y: int) -> bool:
+        if not _cell_passable(unit, x, y):
+            return False
         owner = _country_for_cell(world, owners, x, y, country_cache)
         return bool(owner and owner in permitted)
 
@@ -217,17 +227,23 @@ def _find_land_route(unit: dict, start: tuple[float, float], end: tuple[float, f
         multiplier = _movement_multiplier(unit, *start, state)
         return [{"lon": end[0], "lat": end[1]}], distance / multiplier
 
+    target_lon, target_lat = _grid_lon(ex), _grid_lat(ey)
+    # Weighted A* for long trips. Retain the original local road search.
+    weight = 1.55 if haversine_km(*start, *end) > 180 else 1.0
     def heuristic(x: int, y: int) -> float:
-        return haversine_km(_grid_lon(x), _grid_lat(y), _grid_lon(ex), _grid_lat(ey)) / 1.3
+        return haversine_km(_grid_lon(x), _grid_lat(y), target_lon, target_lat) * weight / 1.3
 
     frontier = [(heuristic(sx, sy), 0.0, source)]
     costs = {source: 0.0}
     parent: dict[int, int] = {}
+    settled = set()
     expansions = 0
     while frontier and expansions < _MAX_ROUTE_EXPANSIONS:
-        _estimate, current_cost, current = heapq.heappop(frontier)
-        if current_cost > costs.get(current, math.inf):
+        _estimate, negative_cost, current = heapq.heappop(frontier)
+        current_cost = -negative_cost
+        if current in settled:
             continue
+        settled.add(current)
         if current == target:
             cells = []
             cell = current
@@ -242,6 +258,7 @@ def _find_land_route(unit: dict, start: tuple[float, float], end: tuple[float, f
         expansions += 1
         x, y = current % _GRID_W, current // _GRID_W
         lat = _grid_lat(y)
+        longitude_scale = max(0.01, math.cos(math.radians(lat)))
         for dy in (-1, 0, 1):
             ny = y + dy
             if not 0 <= ny < _GRID_H:
@@ -250,18 +267,16 @@ def _find_land_route(unit: dict, start: tuple[float, float], end: tuple[float, f
                 if not (dx or dy):
                     continue
                 nx = (x + dx) % _GRID_W
-                if not _cell_passable(unit, nx, ny) or not owner_allowed(nx, ny):
+                neighbor = ny * _GRID_W + nx
+                if neighbor in settled or not owner_allowed(nx, ny):
                     continue
                 # Do not let diagonal steps cut across an intervening lake or border.
                 if dx and dy:
-                    if (not _cell_passable(unit, (x + dx) % _GRID_W, y)
-                            or not _cell_passable(unit, x, ny)
-                            or not owner_allowed((x + dx) % _GRID_W, y)
+                    if (not owner_allowed(nx, y)
                             or not owner_allowed(x, ny)):
                         continue
-                neighbor = ny * _GRID_W + nx
                 step_km = 111.2 / _CELLS_PER_DEGREE * math.hypot(
-                    dx * max(0.01, math.cos(math.radians(lat))), dy,
+                    dx * longitude_scale, dy,
                 )
                 flag = _cell_flag(nx, ny)
                 multiplier = 1.3 if (flag & _ROAD or _is_hidden_crossing(nx, ny)) else 0.65
@@ -276,7 +291,7 @@ def _find_land_route(unit: dict, start: tuple[float, float], end: tuple[float, f
                 parent[neighbor] = current
                 heapq.heappush(
                     frontier,
-                    (next_cost + heuristic(nx, ny), next_cost, neighbor),
+                    (next_cost + heuristic(nx, ny), -next_cost, neighbor),
                 )
     raise ValueError(
         "Не удалось построить маршрут без открытого моря или территории стран, "
@@ -343,14 +358,17 @@ def order_move(state: dict, unit_ids: list[str], lon: float, lat: float,
 
     # Plan all selected routes before changing any unit, so a rejected order is atomic.
     plans: list[tuple[dict, list[dict], float, float]] = []
+    routes = {}
     for unit in selected:
         start = _validate_coordinate(unit.get("lon"), unit.get("lat"))
         if _is_ground_unit(unit):
             if world is None:
                 raise ValueError("Для сухопутного маршрута недоступны данные карты")
-            points, weighted_distance = _find_land_route(
-                unit, start, (lon, lat), state, world, permitted,
-            )
+            # Ground formations share terrain rules, but advance independently.
+            if start not in routes:
+                routes[start] = _find_land_route(unit, start, (lon, lat), state, world, permitted)
+            route, weighted_distance = routes[start]
+            points = [point.copy() for point in route]
         else:
             points = [{"lon": lon, "lat": lat}]
             weighted_distance = haversine_km(*start, lon, lat)

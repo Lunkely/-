@@ -43,6 +43,20 @@ def _state(unit, agreements=None):
     }
 
 
+def test_group_route_is_computed_once_and_paths_are_independent(monkeypatch):
+    from unittest.mock import Mock
+    monkeypatch.setattr(units, "_cell_flag", lambda x, y: 4)
+    route = Mock(wraps=units._find_land_route)
+    monkeypatch.setattr(units, "_find_land_route", route)
+    state = _state(_formation())
+    state["units"].append(dict(_formation("tank"), id="u2"))
+    a, b = units.order_move(state, ["u1", "u2"], 6.95, 50.5, world=CorridorWorld())
+    assert route.call_count == 1
+    assert a["goal"]["path"] == b["goal"]["path"]
+    a["goal"]["path"].clear()
+    assert b["goal"]["path"]
+
+
 def test_ground_route_requires_transit_for_foreign_territory(monkeypatch):
     monkeypatch.setattr(units, "_cell_flag", lambda x, y: 4)
     state = _state(_formation())

@@ -45,7 +45,7 @@ function selectedUnits() {
 
 function unitCard(u) {
   const d = el('div', { class: 'unit-card', style: { display: 'flex', gap: '8px', padding: '7px', margin: '6px 0', borderRadius: '12px', background: '#ffffff0a', border: '1px solid #ffffff14', alignItems: 'center' } });
-  const img = el('img', { src: u.k.startsWith('generic_')?'src/unit.svg':`photos/${u.k}.jpg`, alt: '', style: { width: '74px', height: '52px', objectFit: 'cover', borderRadius: '9px', flex: '0 0 auto' } });
+  const img = el('img', { src: u.k.startsWith('generic_')?'src/unit.svg':window.equipmentPhotoUrl(u.k), alt: '', style: { width: '74px', height: '52px', objectFit: 'cover', borderRadius: '9px', flex: '0 0 auto' } });
   img.onerror = () => { img.style.display = 'none'; };
   d.append(img);
   const info = el('div', { style: { flex: '1 1 auto', minWidth: 0 } });
@@ -94,7 +94,7 @@ function productionBoard(panel, catalog) {
   const orders = (catalog.orders || []).filter(order => recipes.get(order.recipe)?.military);
   for (const order of orders) {
     const row = el('div', {class:'productionOrder'});
-    if (order.photo) row.append(el('img', {src:'photos/' + order.photo + '.jpg', alt:''}));
+    if (order.photo) row.append(el('img', {src:window.equipmentPhotoUrl(order.photo), alt:''}));
     const resources = Object.entries(order.materials_need || {}).map(([key, amount]) => key + ' ' + fmt(amount, 2));
     if (order.steel) resources.unshift('Сталь ' + fmt(order.steel, 1));
     row.append(el('div', {}, el('strong', {}, order.model || order.name),
@@ -146,7 +146,7 @@ function productionBoard(panel, catalog) {
         const button = action(list, model.name, () => selectModel(item, model));
         button.append(el('small', {}, money(item.cost, 2)));
         if (!model.photo)button.prepend(icon(item.recipe));
-        if (model.photo) button.prepend(el('img', {src:'photos/' + model.photo + '.jpg', alt:'', loading:'lazy'}));
+        if (model.photo) button.prepend(el('img', {src:window.equipmentPhotoUrl(model.photo), alt:'', loading:'lazy'}));
       }
     }
     if (!list.children.length) list.append(el('small', {}, 'Доступных моделей пока нет.'));

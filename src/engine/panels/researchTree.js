@@ -117,7 +117,7 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       dataset:model?{fleetId:model.requires||model.name,status}:{techId:t.id,status},
       style:{left:p.x+'px',top:p.y+'px'},
       onclick:()=>{remember();if(prerequisite)return pick(prerequisite);if(model?.unlocked) import('./industry.js').then(m=>m.orderSetup(item,undefined,model.name));else if(t) pick(t.id)}},
-      model ? !model.photo ? icon(item.recipe) : el('img',{src:'photos/'+model.photo+'.jpg',alt:'',loading:'lazy'}) : techIcon(t),
+      model ? !model.photo ? icon(item.recipe) : el('img',{src:window.equipmentPhotoUrl(model.photo),alt:'',loading:'lazy'}) : techIcon(t),
       el('span',{},el('strong',{},name),el('small',{},[hint,model?.fictional?'Проект':model?.year||years[name],t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
     canvas.append(btn);
   }

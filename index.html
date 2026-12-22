@@ -73,6 +73,9 @@ button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px sol
 <div id="grid"><h2 id="heading"></h2><small id="desc"></small><div id="tabs"></div><div id="tiles"></div></div>
 <div id="single" hidden></div></div></div></dialog><canvas id="map"></canvas><div id="credit"><a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a></div><nav></nav><button id="aiAdvisor" onclick="advisorPanel()" title="Советник">◆</button><button id="date" onclick="panel(8)" title="Перемотка времени"></button><button id="stats" onclick="toggle()"></button><aside></aside><section></section><footer><button id="mmBtn" onclick="openMenu('new')" title="Главное меню">☰</button><button onclick="actionsPanel()">Действия</button><button class="blue" onclick="panel(8)">Пропустить время　›</button></footer>
 <div id="loading" style="position:absolute;top:48%;width:100%;text-align:center">Меридиан · Загружаем атлас…</div><script>
+function equipmentPhotoUrl(key) {
+ return 'photos/'+encodeURIComponent(key)+(/\.(png|webp)$/i.test(key)?'':'.jpg')
+}
 const c=map.getContext('2d'),$=s=>document.querySelector(s),box=$('section'),side=$('aside')
 let z=.49,X=2050,Y=2600,drag,active=-1
 const teams=['Франция','Польша','Австрия','Нидерланды','Чехия','Дания','Бельгия','Швейцария','Италия','Великобритания'],titles=['Чаты','Страны','Новости','Управление','Армия','Экономика','Настройки','Действия','Пропустить время','Запасы','','Цели развития']
@@ -231,7 +234,7 @@ function gallery(){
  for(const [i,k] of matches.entries()){
  let [title,type]=catalog[k]
  let b=actionButton(grid,'',()=>{backY=el('collection').scrollTop;single(i)},'plate')
- b.innerHTML='<img loading="lazy" src="photos/'+k+'.jpg" alt=""><strong>'+title+'</strong><span>'+type+'　 /　№ '+String(regions.ALL[1].indexOf(k)+1).padStart(3,'0')+'</span>'
+ b.innerHTML='<img loading="lazy" src="'+equipmentPhotoUrl(k)+'" alt=""><strong>'+title+'</strong><span>'+type+'　 /　№ '+String(regions.ALL[1].indexOf(k)+1).padStart(3,'0')+'</span>'
  }
 }
 function single(i){
@@ -242,7 +245,7 @@ function single(i){
  actionButton(strip,'‹ К подборке',()=>{gallery();el('collection').scrollTop=backY})
  if(matches.length>1){actionButton(strip,'←',()=>single((i+matches.length-1)%matches.length));actionButton(strip,(i+1)+' / '+matches.length+'   →',()=>single((i+1)%matches.length))}
  let card=document.createElement('div');card.className='plate'
- card.innerHTML='<img src="photos/'+k+'.jpg" alt=""><strong>'+title+'</strong><span>'+type+'</span>';v.append(card)
+ card.innerHTML='<img src="'+equipmentPhotoUrl(k)+'" alt=""><strong>'+title+'</strong><span>'+type+'</span>';v.append(card)
  if(localKeys().includes(k))actionButton(v,'Перейти к производству и подготовке →',()=>{dialog.close();factory();box.querySelector('[data-model="'+k+'"]')?.scrollIntoView({block:'nearest'})})
 
  let p=document.createElement('p');p.textContent=Object.entries(regions).filter(([cc,r])=>cc!=='ALL'&&r[1].includes(k)).map(([cc,r])=>r[0]).join(' · ');v.append(p)
@@ -267,7 +270,7 @@ const canBuild=k=>catalog[k]&&catalog[k][1]!=='Пехота'
 const localKeys=()=>[...new Set([...(regions[s.playerCountry]?.[1]||regions.DE[1]),...s.licenses])]
 const imgCache={}
 function icon(k){
- if(!imgCache[k]){let p=new Image();p.onload=redraw;p.src=k.startsWith('generic_')?'src/unit.svg':'photos/'+k+'.jpg';imgCache[k]=p}
+ if(!imgCache[k]){let p=new Image();p.onload=redraw;p.src=k.startsWith('generic_')?'src/unit.svg':equipmentPhotoUrl(k);imgCache[k]=p}
  return imgCache[k]
 }
 let selected=new Set(),hits=[],press,openIds=[],noticeTimer
@@ -389,7 +392,7 @@ function unitPanel(ids){
  box.innerHTML='<h2>'+btn('×','panel(-1)').replace('<button','<button id="close"')+'Выбрано · '+chosen().length+'</h2><small>Shift + щелчок для выбора нескольких. Правая кнопка задаёт маршрут.</small>'
  for(let u of s.forces.filter(u=>ids.includes(u.id)||selected.has(u.id))){
  let b=actionButton(box,'',e=>{selectUnit(u.id,e.shiftKey);unitPanel(ids)},'armyRow'+(selected.has(u.id)?' picked':''))
- b.innerHTML='<img src="photos/'+u.k+'.jpg"><div>'+nameOf(u)+'<br><small>'+brief(u)+'<br>'+conditions(u)+'</small></div>'
+ b.innerHTML='<img src="'+equipmentPhotoUrl(u.k)+'"><div>'+nameOf(u)+'<br><small>'+brief(u)+'<br>'+conditions(u)+'</small></div>'
  }
  for(let u of chosen())if(u.k==='m270')actionButton(box,'MARS · учебный пуск',()=>drill(u));actionButton(box,'Выбрать всю группу',()=>{ids.forEach(id=>selected.add(id));unitPanel(ids);redraw()})
  actionButton(box,'Остановить выбранных',()=>{chosen().forEach(u=>delete u.goal);refresh();unitPanel(ids)})
@@ -444,7 +447,7 @@ function armyMenu(){
  box.innerHTML+=btn('Фотоархив · поиск по странам','museumOpen()')+btn('Производство и подготовка','factory()')+btn('Контрактные отряды','contracts()')+'<small>Резерв · '+s.reserve+'　/　Shift — выбор группы<br>ПКМ по карте — маршрут по суше</small>'
  s.forces.forEach((u,j)=>{
  const b=actionButton(box,'',e=>{if(e.shiftKey&&!u.enemy){selectUnit(u.id,true);b.classList.toggle('picked',selected.has(u.id))}else focusUnit(j)},'armyRow'+(selected.has(u.id)?' picked':''))
- b.innerHTML='<img src="photos/'+u.k+'.jpg"><div>'+enemy(u)+'<br><small>'+brief(u)+'</small></div>'
+ b.innerHTML='<img src="'+equipmentPhotoUrl(u.k)+'"><div>'+enemy(u)+'<br><small>'+brief(u)+'</small></div>'
  })
 }
 function sub(title){box.innerHTML=btn('‹ Армия','panel(4)')+'<h2>'+title+'</h2>'}
@@ -771,7 +774,7 @@ function factory(){
  s.cash-=price;s.steel-=steel;s.reserve-=men
  s.lines.push({k,end:s.day+d,x:w.x,y:w.y});refresh();factory();toast('Заказ принят · '+name)
  },'armyRow')
- b.dataset.model=k;b.innerHTML=(k==='ammo'?'':'<img src="photos/'+k+'.jpg">')+'<div>'+name+'<br><small>'+d+' дн. · '+price+' млрд €<br>'+steel+' тыс. т · '+men+' чел.</small></div>'
+ b.dataset.model=k;b.innerHTML=(k==='ammo'?'':'<img src="'+equipmentPhotoUrl(k)+'">')+'<div>'+name+'<br><small>'+d+' дн. · '+price+' млрд €<br>'+steel+' тыс. т · '+men+' чел.</small></div>'
  }
 }
 function chatCountry(cc){group=[teams.indexOf(dat[cc].name)];panel(0)}

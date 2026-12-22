@@ -344,7 +344,7 @@ export function orderSetup(it, catalog = ui.state.production, preselected=null, 
       const v=variants.find(v=>v.name===model);
       source.replaceChildren(...photoCredit(v));
       preview.hidden = !v.photo;
-      if (v.photo) preview.src='photos/'+v.photo+'.jpg';
+      if (v.photo) preview.src=window.equipmentPhotoUrl(v.photo);
       const pace = ['tank','apc','artillery','launcher','aircraft','helicopter','ship'].includes(it.recipe)
         ? ' · темп движения: '+v.pace+' км/день' : '';
       info.textContent=(v.fictional?v.description+' ':'')+model+' · в строю: '+fmt(deployedCount(ui.state.units||[],it.recipe,model),0)+' · на складе: '+fmt(catalog.model_stock?.[it.recipe]?.[model]||catalog.stock_by_model?.[model]||0,0)+pace;

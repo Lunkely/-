@@ -167,7 +167,7 @@ export async function technologyPanel() {
     const model = militaryResearch && ui.state.production.items
       .flatMap(item=>item.variants||[]).find(v=>v.requires===selected.id);
     if(model?.photo){
-      detail.append(el('img',{src:'photos/'+model.photo+'.jpg',alt:model.name,
+      detail.append(el('img',{src:window.equipmentPhotoUrl(model.photo),alt:model.name,
         style:{width:'100%',height:'136px',objectFit:'contain',borderRadius:'8px'}}),
         el('small',{},...photoCredit(model)));
     }

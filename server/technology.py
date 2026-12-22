@@ -100,7 +100,7 @@ def catalog() -> dict:
             raise ValueError("Файл каталога технологий имеет неверную структуру")
         if tracks.exists():
             _civil_tracks(data, tracks)
-        from .fleet import DATA, row_fields
+        from .fleet import DATA, catalog_photo, row_fields
         # Each variant is a scenario project. Prerequisites are gameplay rules.
         for nation, kinds in DATA.items():
             for kind, rows in kinds.items():
@@ -143,7 +143,7 @@ def catalog() -> dict:
                         ),
                         cost=1.2 + tier * 0.6, days=120 + tier * 45,
                         specialists=2 + tier, science_infra=12 + tier * 8,
-                        effects={}, photo=photo, equipment=metadata,
+                        effects={}, photo=catalog_photo(kind, name, photo), equipment=metadata,
                     )
                     if nation == "*":
                         data["techs"][ident].pop("nation")

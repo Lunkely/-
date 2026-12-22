@@ -239,7 +239,18 @@ export function syncInline(st) {
     }));
   for(const u of st?.units||[]) if(u.photo && !M.catalog[u.photo]) Object.defineProperty(M.catalog,u.photo,{value:[u.name,KIND_TYPE[u.kind]]});
   s.conflicts = st?.conflicts || {};
+  const previews = new Map();
+  for (const plan of st?.plans || []) {
+    const {name, body} = plan.action || {};
+    if (name !== '_units_move' && name !== '_units_stop') continue;
+    for (const id of body?.unit_ids || []) {
+      const goal = plan.route_preview?.[String(id)];
+      previews.set(id, name === '_units_stop' ? null :
+        goal === undefined ? {lon: body.lon, lat: body.lat, path: []} : goal);
+    }
+  }
   s.forces = (st?.units || []).map(u => {
+    const goal = previews.has(u.id) ? previews.get(u.id) : u.goal;
     const cc=u.country||st.player;
     const country=st.countries?.[cc]||(cc===st.player?st.player_country:null);
     const flag=country?.flag||cc;
@@ -253,10 +264,10 @@ export function syncInline(st) {
       hp: Number(u.hp ?? 100),
       tag: u.name || KIND_LABEL[u.kind] || 'Формирование',
       status: u.status,
-      goal: u.goal ? {
-        x: Number(u.goal.lon), y: Number(u.goal.lat),
-        eta_days: u.goal.eta_days, attack: false,
-        path: (u.goal.path || []).map(point => ({x: Number(point.lon), y: Number(point.lat)})),
+      goal: goal ? {
+        x: Number(goal.lon), y: Number(goal.lat),
+        eta_days: goal.eta_days, attack: false,
+        path: (goal.path || []).map(point => ({x: Number(point.lon), y: Number(point.lat)})),
       } : undefined,
     };
   });

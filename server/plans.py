@@ -261,6 +261,9 @@ def enqueue_command(st, name, body, params):
     queue.append(dict(id=uuid.uuid4().hex, action=a, text="", actor=player, title=title,
                       details=dict(cost=price, days=record.get("days_left", 0), factories=record.get("factories", 0)),
                       day=st["day"], status="queued"))
+    if name == "_units_move":
+        # Only for map previews. Execution still recalculates the route.
+        queue[-1]["route_preview"] = {str(u["id"]): u.get("goal") for u in out["units"]}
     return out
 
 

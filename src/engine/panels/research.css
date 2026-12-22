@@ -191,7 +191,9 @@ section:has(.scienceLab)>small{display:flex;align-items:center;gap:14px;flex-wra
 .scienceLab .rdTabs button[aria-pressed=true]{color:#ccffef;background:#244950;box-shadow:inset 3px 0 #62e2bf}
 .scienceLab .rdSearch{gap:8px;margin:0}
 .scienceLab .rdSearch :is(input,select){background:#0b1a27;border:1px solid #304658;color:#d9eef6;border-radius:9px;padding:9px;font-size:12px;min-width:0}
-.scienceLab .rdSearch select{max-width:48%}
+.armySymbol{position:absolute;inset:0;display:grid;place-items:center;background:#102331}
+.armySymbol .meridianIcon{width:38%;height:55%}
+.scienceLab .modelTree .rdNode{box-sizing:border-box}
 .scienceLab .rdView,.scienceLab .rdMatches{height:auto;max-height:none;min-height:0;grid-column:2;grid-row:2;align-content:start}
 .scienceLab .rdView{border:1px solid #719aad36;background:radial-gradient(ellipse at 10% 12%,#1b585a55,transparent 65%),linear-gradient(90deg,#addfff08 1px,transparent 1px) 0 0/32px 32px,linear-gradient(#addfff08 1px,transparent 1px) 0 0/32px 32px,#0b1725}
 .scienceLab .rdNode{background:linear-gradient(110deg,#22394a,#192c3d);border:1px solid #456274;border-left:3px solid var(--tone,#557082);box-shadow:0 4px 10px #020e1944;gap:9px;border-radius:11px}

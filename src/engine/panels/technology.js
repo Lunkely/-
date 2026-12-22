@@ -1,6 +1,7 @@
 import {sciencePhoto,scienceIcon} from './science.js';
 import {photoCredit} from '../equipment.js';
-import { researchTree, resetGroup } from './researchTree.js';
+import { researchTree, resetGroup, currentGroup } from './researchTree.js';
+import {icon} from '../icons.js';
 /* Science and technology panel: 12 branches, prerequisites, international projects and licenses. */
 import { M, box, el, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState } from '../store.js';
@@ -113,9 +114,19 @@ export async function technologyPanel() {
   const b = panelHead(militaryResearch ? 'Военные исследования' : 'Наука и технологии',
     `Исследований: ${d.researched_count} · проектов: ${activeProjects.length}/${d.max_active_projects || 6}`,militaryResearch?()=>window.panel(4):null);
 
-  if (!militaryResearch) {
+  const fleet = militaryResearch ? (ui.state.production?.items||[]).filter(i=>i.variants?.length) : [];
+  const category = fleet.find(i=>i.recipe===currentGroup()) || fleet[0];
+  if(category) resetGroup(category.recipe);
+  const variants = category?.variants || [];
+  if(category && !selectedTechId) {
+    const first = variants.find(m=>d.technologies.some(t=>t.id===m.requires && t.status==='active')) ||
+      variants.find(m=>d.technologies.some(t=>t.id===m.requires && t.status==='available')) || variants[0];
+    selectedTechId=first.requires||first.name;
+  }
+  const model = variants.find(m=>(m.requires||m.name)===selectedTechId);
+  {
     const choices = d.technologies.filter(t=>t.branch===selectedBranch);
-    if (!choices.some(t=>t.id===selectedTechId)) {
+    if (!militaryResearch && !choices.some(t=>t.id===selectedTechId)) {
       selectedTechId = (choices.find(t=>t.status==='active') ||
         choices.find(t=>t.status==='available' && !t.lacks_specialists && !t.lacks_infra) ||
         choices.find(t=>t.status==='available') || choices[0])?.id;
@@ -158,7 +169,7 @@ export async function technologyPanel() {
     partnerPicks=new Set();
     technologyPanel();
   }
-  const layout = el('div',{class:militaryResearch?'rdLayout':'rdLayout scienceLab'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},militaryResearch ? (ui.state.production?.items||[]) : [],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,(id,branch)=>{
+  const layout = el('div',{class:'rdLayout scienceLab'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},fleet,selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,(id,branch)=>{
     if(branch)selectedBranch=branch;
     selectedTechId=id;
     partnerPicks=new Set();
@@ -167,25 +178,38 @@ export async function technologyPanel() {
   b.append(layout);
   /* Selected tech detail ------------------------------------------------ */
   const selected = selectedTechId ? (d.technologies || []).find(t => t.id === selectedTechId) : null;
-  if (selected) {
-    if(militaryResearch) sectionTitle('Технология', selected.name);
+  if (selected || model) {
     const detail = el('div', {
       style: { background: '#ffffff08', border: '1px solid #ffffff12', borderRadius: '12px', padding: '9px 11px', marginBottom: '6px' },
     });
     b.append(detail);
-    const model = militaryResearch && ui.state.production.items
-      .flatMap(item=>item.variants||[]).find(v=>v.requires===selected.id);
-    if(model?.photo){
-      detail.append(el('img',{src:window.equipmentPhotoUrl(model.photo),alt:model.name,
-        style:{width:'100%',height:'136px',objectFit:'contain',borderRadius:'8px'}}),
-        el('small',{},...photoCredit(model)));
+    if(militaryResearch){
+      const kind=category?.recipe || 'defense';
+      detail.append(el('div',{class:'scienceHero'},
+        model?.photo ? el('img',{src:window.equipmentPhotoUrl(model.photo),alt:model.name}) : el('div',{class:'armySymbol'},icon(kind)),
+        el('span',{},icon(kind),model?.role||selected?.branch_name||category.name)));
+      if(model?.photo) detail.append(el('small',{},...photoCredit(model)));
+      detail.append(el('h3',{},model?.name||selected.name));
+      if(model?.description && model.description!==selected?.desc) detail.append(el('small',{},model.description));
+      if(model?.unlocked && !category.missing_requires?.length) {
+        action(detail,'К производству',()=>import('./industry.js').then(m=>m.orderSetup(category,undefined,model.name)),'blue');
+      }
+      if(!selected){
+        const side=el('div',{class:'rdDetails'},detail);
+        layout.append(side);
+        for(const id of category.missing_requires||[]) {
+          const dep=d.technologies.find(t=>t.id===id);
+          if(dep) action(side,'↗ '+dep.name,()=>{selectedTechId=id;technologyPanel()});
+        }
+        return;
+      }
     }
     if(!militaryResearch) {
       detail.append(el('div',{class:'scienceHero'},
         el('img',{src:sciencePhoto(selected),alt:selected.track||selected.branch_name}),
         el('span',{},scienceIcon(selected),selected.track||selected.branch_name)));
       detail.append(el('h3',{},selected.name));
-    } else detail.append(el('div', { style: { fontWeight: '600', fontSize: '13px' } }, `${selected.name} · ур. ${selected.tier}`));
+    }
     detail.append(el('div', { style: { fontSize: '11.5px', color: '#a9c2cf', marginTop: '2px' } },
       `${selected.branch_name} · ${STATUS_LABEL[selected.status] || selected.status}`));
     if (selected.desc) detail.append(el('div', { style: { fontSize: '11.5px', color: '#c0d5df', marginTop: '4px' } }, selected.desc));
@@ -232,14 +256,12 @@ export async function technologyPanel() {
       const partners = await getPartners(selected.id);
       if (!layout.isConnected) return;
       if (partners.length) {
-        const picker = militaryResearch ? setup : el('div', {
+        const picker = el('div', {
           id:'sciencePartners', class:'sciencePartners', popover:'auto'
         });
-        if (!militaryResearch) {
-          const names = partners.filter(p=>partnerPicks.has(p.cc)).map(p=>p.name||p.cc);
-          setup.append(el('button',{popovertarget:'sciencePartners',class:'partnerToggle'},
-            names.length ? 'Партнёры · '+names.join(', ') : 'Выбрать партнёров  +'), picker);
-        }
+        const names = partners.filter(p=>partnerPicks.has(p.cc)).map(p=>p.name||p.cc);
+        setup.append(el('button',{popovertarget:'sciencePartners',class:'partnerToggle'},
+          names.length ? 'Партнёры · '+names.join(', ') : 'Выбрать партнёров  +'), picker);
         picker.append(el('div', { style: { fontSize: '11px', color: '#9ebac7' } },
           'До двух партнёров ускорят проект и разделят расходы.'));
         const pWrap = el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } });
@@ -258,10 +280,6 @@ export async function technologyPanel() {
             },
           }, `${p.name || p.cc}${p.has_tech ? ' ★' : ''}`);
           pWrap.append(chip);
-        }
-        if (militaryResearch && partnerPicks.size) {
-          setup.append(el('div', { style: { fontSize: '10.5px', color: '#8fd4c8' } },
-            'Выбраны: ' + [...partnerPicks].map(countryLabel).join(', ')));
         }
       } else {
         setup.append(el('div', { style: { fontSize: '11px', color: '#8fb4c4' } },
@@ -308,9 +326,11 @@ export async function technologyPanel() {
     const side = el('div',{class:'rdDetails'});
     while(layout.nextSibling) side.append(layout.nextSibling);
     layout.append(side);
-    for(const id of selected.requires||[]) {
+    for(const id of new Set([...(selected.requires||[]), ...(model?.unlocked ? category.missing_requires||[] : [])])) {
       const dep = d.technologies.find(t=>t.id===id);
       if(dep) side.append(el('button',{onclick:()=>{
+        const parent=fleet.find(i=>i.variants.some(m=>m.requires===id));
+        if(parent) resetGroup(parent.recipe);
         if(!militaryResearch && !id.startsWith('fleet_')) {resetGroup(); selectedBranch=dep.branch;}
         selectedTechId=id;
         partnerPicks=new Set();

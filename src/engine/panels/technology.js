@@ -202,7 +202,7 @@ export async function technologyPanel() {
       el('b', {}, `${specOk ? '✓' : '✗'} ${fmt(d.specialists, 1)}/${selected.specialists_req} спец. · ${infraOk ? '✓' : '✗'} ${fmt(d.science_infra, 1)}/${selected.infra_req} инфра`));
     detail.append(reqRow);
 
-    if ((selected.requires || []).length) {
+    if (militaryResearch && (selected.requires || []).length) {
       const reqBits = selected.requires.map(id => {
         const rt = (d.technologies || []).find(x => x.id === id);
         const have = rt && ['researched', 'licensed', 'active'].includes(rt.status);
@@ -232,10 +232,18 @@ export async function technologyPanel() {
       const partners = await getPartners(selected.id);
       if (!layout.isConnected) return;
       if (partners.length) {
-        setup.append(el('div', { style: { fontSize: '11px', color: '#9ebac7' } },
-          'Международный проект (до 2 партнёров — ускоряет и делит расходы):'));
+        const picker = militaryResearch ? setup : el('div', {
+          id:'sciencePartners', class:'sciencePartners', popover:'auto'
+        });
+        if (!militaryResearch) {
+          const names = partners.filter(p=>partnerPicks.has(p.cc)).map(p=>p.name||p.cc);
+          setup.append(el('button',{popovertarget:'sciencePartners',class:'partnerToggle'},
+            names.length ? 'Партнёры · '+names.join(', ') : 'Выбрать партнёров  +'), picker);
+        }
+        picker.append(el('div', { style: { fontSize: '11px', color: '#9ebac7' } },
+          'До двух партнёров ускорят проект и разделят расходы.'));
         const pWrap = el('div', { style: { display: 'flex', gap: '4px', flexWrap: 'wrap' } });
-        setup.append(pWrap);
+        picker.append(pWrap);
         for (const p of partners.slice(0, 12)) {
           const chosen = partnerPicks.has(p.cc);
           const chip = el('button', {
@@ -251,7 +259,7 @@ export async function technologyPanel() {
           }, `${p.name || p.cc}${p.has_tech ? ' ★' : ''}`);
           pWrap.append(chip);
         }
-        if (partnerPicks.size) {
+        if (militaryResearch && partnerPicks.size) {
           setup.append(el('div', { style: { fontSize: '10.5px', color: '#8fd4c8' } },
             'Выбраны: ' + [...partnerPicks].map(countryLabel).join(', ')));
         }

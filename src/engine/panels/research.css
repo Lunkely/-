@@ -172,7 +172,7 @@ section:has(.rdLayout) .stat{flex:none}
 
 /* Civil research workspace */
 section:has(.scienceLab){
-  height:85vh;background:linear-gradient(120deg,#102531,#101a2b 74%);
+  height:85vh;padding-bottom:18px;background:linear-gradient(120deg,#102531,#101a2b 74%);
   border:1px solid #54778677;box-shadow:0 24px 80px #020b17aa;
   container-type:inline-size
 }
@@ -183,7 +183,7 @@ section:has(.scienceLab)>small{display:flex;align-items:center;gap:14px;flex-wra
 .scienceStats details{position:relative;color:#b1d6e8}
 .scienceStats summary{cursor:pointer}
 .scienceStats details div{position:absolute;z-index:5;top:24px;width:240px;padding:14px;background:#20384b;border-radius:10px;line-height:1.6}
-.scienceLab{flex:1 0 360px;align-items:stretch;min-height:0;gap:12px}
+.scienceLab{flex:1 1 0;align-items:stretch;min-height:0;gap:12px}
 .scienceLab .rdRoot{display:grid;grid-template-columns:176px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
 .scienceLab .rdTabs{grid-row:1/3;flex-direction:column;flex-wrap:nowrap;gap:4px;padding-right:3px}
 .scienceLab .rdTabs button{display:flex;align-items:center;gap:9px;white-space:normal;text-align:left;min-height:40px;padding:7px 10px;border:none;border-radius:8px;color:#b9cddd;background:transparent}
@@ -199,14 +199,28 @@ section:has(.scienceLab)>small{display:flex;align-items:center;gap:14px;flex-wra
 .scienceLab .rdNode strong{font-size:11.5px;line-height:1.18}
 .scienceLab .rdSelected{outline:2px solid #82ead1;background:#21474d}
 .scienceLab .rdMatches small{margin-left:auto}
-.scienceLab .rdDetails{width:clamp(282px,26%,386px);max-height:none;min-height:0;border-radius:14px;background:#172b3b}
-.scienceLab .rdDetails>div:first-child{background:transparent!important;border:none!important;padding:14px!important}
-.scienceLab .rdDetails .stat{display:grid;gap:1px;margin:4px 0;padding:4px 0;font-size:11.5px}
-.scienceLab .rdDetails .stat b{text-align:left}
-.scienceLab .rdDetails h3{margin:8px 0 3px;font-size:16px;line-height:1.2}
-.scienceLab .rdDetails>button{margin:0 0 8px 12px;font-size:12px;white-space:normal}
-.scienceHero{position:relative;margin:-14px -14px 0;isolation:isolate}
-.scienceHero img{width:100%;height:clamp(48px,9vh,100px);display:block;object-fit:cover}
+.scienceLab .rdDetails{
+  width:clamp(282px,26%,386px);max-height:none;min-height:0;box-sizing:border-box;
+  display:flex;flex-direction:column;gap:7px;padding:10px 12px;
+  border-radius:14px;background:#172b3b;border:1px solid #ffffff12
+}
+.scienceLab .rdDetails>div:first-child{
+  flex:1 1 auto;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;
+  background:transparent!important;border:none!important;padding:0!important;margin:0!important
+}
+.scienceLab .rdDetails .stat{display:grid;gap:2px;margin:4px 0;padding:4px 0;font-size:12px}
+.scienceLab .rdDetails .stat b{text-align:left;overflow-wrap:anywhere}
+.scienceLab .rdDetails h3{margin:8px 0 3px;font-size:17px;line-height:1.2}
+.scienceLab .rdDetails>button{
+  align-self:flex-start;max-width:100%;margin:0;padding:6px 10px;
+  font-size:12px;white-space:normal;overflow-wrap:anywhere
+}
+.scienceHero{position:relative;flex:0 1 auto;aspect-ratio:8/5;min-height:48px;max-height:23vh;overflow:hidden;border-radius:8px}
+.scienceHero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+@media(min-height:850px){
+ .scienceLab .rdDetails .stat{padding:8px 0}
+ .scienceLab .rdDetails h3{margin:12px 0 6px;font-size:18px}
+}
 .scienceHero span{position:absolute;inset:0;display:flex;align-items:end;gap:8px;background:linear-gradient(transparent 35%,#102435f5);padding:14px;font-weight:600;color:#eefafa;font-size:13px}
 @container(max-width:1050px){
  .scienceLab .rdRoot{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr)}
@@ -218,13 +232,13 @@ section:has(.scienceLab)>small{display:flex;align-items:center;gap:14px;flex-wra
  .scienceLab{display:block;flex:none}
  .scienceLab .rdRoot{height:400px;grid-template-columns:minmax(0,1fr)}
  .scienceLab .rdDetails{width:100%;margin-top:10px}
+ .scienceLab .rdDetails>div:first-child{flex:none}
 }
 .scienceLab .researchStart{position:sticky;bottom:0;padding:2px 0;background:#172b3b;box-shadow:0 -6px 12px #172b3b}
 .scienceLab .researchStart button{width:100%;padding:8px;background:#88e2ca;color:#09282a;font-weight:600}
 .scienceLab .researchStart button:hover{background:#aaf3e0}
 
-.scienceLab .rdDetails>div:first-child{margin-bottom:0!important;padding-bottom:7px!important}
-.scienceLab .rdDetails>button{padding:4px 7px;font-size:11px}
+.scienceLab .rdDetails>div:first-child>div:has(.researchStart){margin-top:auto!important;padding-top:6px}
 .scienceLab :is(.partnerToggle,#techFunding){padding:5px 7px;font-size:12px}
 .sciencePartners{margin:auto;padding:18px;border:1px solid #486775;border-radius:14px;width:min(410px,80vw);background:#152b39;color:white}
 .sciencePartners::backdrop{background:#04112388}

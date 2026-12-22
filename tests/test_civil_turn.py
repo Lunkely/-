@@ -8,8 +8,10 @@ def test_civil_tree(client, game_module):
     state = game_module.game.require_state()
     cat = technology.catalog()["techs"]
     civil = {k:v for k,v in cat.items() if v['branch'] != 'defense' and not k.startswith('fleet_')}
-    assert len(civil) == len({v['name'] for v in civil.values()}) == 605
-    assert set(Counter(v['branch'] for v in civil.values()).values()) == {55}
+    assert len(civil) == len({v['name'] for v in civil.values()}) == 575
+    assert set(Counter(v['branch'] for v in civil.values()).values()) == {45, 50, 55}
+    assert len(technology.catalog()["legacy"]) == 30
+    assert technology.tx("civil_industry_10_1")["effects"]
     known = set()
     while len(known) < len(civil):
         reachable = {k for k,v in civil.items() if set(v['requires']) <= known}

@@ -1,5 +1,6 @@
 import { el } from '../api.js';
 
+import {scienceIcon} from './science.js';
 import {icon,techIcon} from '../icons.js';
 const types = {artillery:'Артиллерия',ship:'Флот',tank:'Танки',apc:'БМП и БТР',aircraft:'Самолёты',helicopter:'Вертолёты',infantry:'Пехота',
   missile:'Ракеты',drone:'Беспилотники',air_defense:'ПВО',launcher:'Мобильные пусковые',missile_silo:'Шахтные комплексы'};
@@ -54,6 +55,7 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
   const key = branch+'/'+group;
   const root = el('div',{class:'rdRoot'},tabs,view);
   const remember = ()=>positions.set(key,[view.scrollLeft,view.scrollTop]);
+  view.addEventListener('scroll',remember);
   view.onscroll = remember;
   view.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.target.closest('button')) return;
@@ -82,27 +84,36 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
     for (const i of fleet) tab('defense',types[i.recipe]||i.name,icon(i.recipe),i.recipe);
   }
   if(branch !== 'defense') {
+    const jump = el('select',{'aria-label':'Перейти к направлению'},el('option',{value:''},'Базовые исследования'));
+    for(const track of new Set(d.technologies.filter(t=>t.branch===branch && t.track).map(t=>t.track))) {
+      jump.append(el('option',{value:track},track));
+    }
+    jump.onchange=()=>{
+      search.value='';
+      filter();
+      const label=[...view.querySelectorAll('.trackLabel')].find(l=>l.textContent===jump.value);
+      view.scrollTo({left:0,top:label ? label.offsetTop-10 : 0,behavior:'smooth'});
+    };
     const search = el('input',{type:'search',placeholder:'Поиск среди гражданских технологий', 'aria-label':'Найти технологию'});
     const results = el('div',{class:'rdMatches'});
     const civil = d.technologies.filter(t=>t.branch!=='defense' && !t.id.startsWith('fleet_'));
-    const available = el('input',{type:'checkbox'});
+
     const filter = () => {
       const query = search.value.trim().toLowerCase().replaceAll('ё','е');
       results.replaceChildren();
-      const show = query.length>0 || available.checked;
+      const show = query.length>0;
       view.hidden=show;
       if(!show) return;
       for(const t of civil) {
-        if(available.checked && (t.status!=='available'||t.lacks_infra||t.lacks_specialists)) continue;
         if(!(t.name+' '+t.branch_name+' '+(t.track||'')).toLowerCase().replaceAll('ё','е').includes(query))continue;
         results.append(el('button',{onclick:()=>pick(t.id,t.branch)},
-          el('strong',{},t.name),el('small',{},[t.branch_name,t.track,labels[t.status]].filter(Boolean).join(' · '))));
+          scienceIcon(t),el('strong',{},t.name),el('small',{},[t.branch_name,t.track,labels[t.status]].filter(Boolean).join(' · '))));
       }
       if(!results.childElementCount)results.append(el('small',{},'Нет подходящих проектов'));
     };
     search.oninput=filter;
-    available.onchange=filter;
-    root.insertBefore(el('div',{class:'rdSearch'},search,el('label',{},available,' Доступные')),view);
+
+    root.insertBefore(el('div',{class:'rdSearch'},search,jump),view);
     root.insertBefore(results,view);
   }
   const item = fleet.find(i=>i.recipe===group);
@@ -117,7 +128,7 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       dataset:model?{fleetId:model.requires||model.name,status}:{techId:t.id,status},
       style:{left:p.x+'px',top:p.y+'px'},
       onclick:()=>{remember();if(prerequisite)return pick(prerequisite);if(model?.unlocked) import('./industry.js').then(m=>m.orderSetup(item,undefined,model.name));else if(t) pick(t.id)}},
-      model ? !model.photo ? icon(item.recipe) : el('img',{src:window.equipmentPhotoUrl(model.photo),alt:'',loading:'lazy'}) : techIcon(t),
+      model ? !model.photo ? icon(item.recipe) : el('img',{src:window.equipmentPhotoUrl(model.photo),alt:'',loading:'lazy'}) : branch==='defense' ? techIcon(t) : scienceIcon(t),
       el('span',{},el('strong',{},name),el('small',{},[hint,model?.fictional?'Проект':model?.year||years[name],t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
     canvas.append(btn);
   }

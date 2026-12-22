@@ -100,6 +100,11 @@ def catalog() -> dict:
             raise ValueError("Файл каталога технологий имеет неверную структуру")
         if tracks.exists():
             _civil_tracks(data, tracks)
+            # Old saves retain completed bonuses and can finish ongoing projects.
+            archived = ("civil_industry_10_", "civil_it_02_", "civil_agriculture_06_",
+                        "civil_communications_08_", "civil_communications_09_", "civil_ecology_10_")
+            data["legacy"] = {k: data["techs"].pop(k) for k in list(data["techs"])
+                              if k.startswith(archived)}
         from .fleet import DATA, catalog_photo, row_fields
         # Each variant is a scenario project. Prerequisites are gameplay rules.
         for nation, kinds in DATA.items():
@@ -156,7 +161,8 @@ def catalog() -> dict:
 
 
 def tx(tech_id: str) -> dict | None:
-    return catalog()["techs"].get(tech_id)
+    data = catalog()
+    return data["techs"].get(tech_id) or data.get("legacy", {}).get(tech_id)
 
 
 def branches() -> list[dict]:
@@ -434,7 +440,7 @@ def start_research(state: dict, cc: str, tech_id: str, funding: float = 1.0,
         raise ValueError("Неизвестная страна")
     if not isinstance(tech_id, str):
         raise ValueError("tech_id: ожидается строка")
-    t = tx(tech_id)
+    t = catalog()["techs"].get(tech_id)
     if not t or t.get("nation", cc) != cc:
         raise ValueError("Неизвестная технология")
     if isinstance(funding, bool):
@@ -593,7 +599,7 @@ def acquire_license(state: dict, cc: str, tech_id: str, seller: str | None = Non
         raise ValueError("Неизвестная страна")
     if not isinstance(tech_id, str):
         raise ValueError("tech_id: ожидается строка")
-    t = tx(tech_id)
+    t = catalog()["techs"].get(tech_id)
     if not t or t.get("nation", cc) != cc:
         raise ValueError("Неизвестная технология")
     tech = ensure_country(state, cc)

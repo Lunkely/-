@@ -1,3 +1,4 @@
+import {sciencePhoto,scienceIcon} from './science.js';
 import {photoCredit} from '../equipment.js';
 import { researchTree, resetGroup } from './researchTree.js';
 /* Science and technology panel: 12 branches, prerequisites, international projects and licenses. */
@@ -112,10 +113,18 @@ export async function technologyPanel() {
   const b = panelHead(militaryResearch ? 'Военные исследования' : 'Наука и технологии',
     `Исследований: ${d.researched_count} · проектов: ${activeProjects.length}/${d.max_active_projects || 3}`,militaryResearch?()=>window.panel(4):null);
 
-  if(!militaryResearch){
-  stat('Научные специалисты', `${fmt(d.specialists, 1)} тыс. чел.`);
-  stat('Научная инфраструктура', fmt(d.science_infra, 1));
-  stat('Действующие бонусы', bonusSummary(d.bonuses));
+  if (!militaryResearch) {
+    const choices = d.technologies.filter(t=>t.branch===selectedBranch);
+    if (!choices.some(t=>t.id===selectedTechId)) {
+      selectedTechId = (choices.find(t=>t.status==='active') ||
+        choices.find(t=>t.status==='available' && !t.lacks_specialists && !t.lacks_infra) ||
+        choices.find(t=>t.status==='available') || choices[0])?.id;
+    }
+    const stats = el('div',{class:'scienceStats'},
+      el('span',{},'Специалисты ',el('b',{},fmt(d.specialists,1)+' тыс.')),
+      el('span',{},'Инфраструктура ',el('b',{},fmt(d.science_infra,1))),
+      el('details',{},el('summary',{},'Бонусы страны'),el('div',{},bonusSummary(d.bonuses))));
+    b.children[1].prepend(stats);
   }
 
   /* Active research ------------------------------------------------------ */
@@ -149,7 +158,7 @@ export async function technologyPanel() {
     partnerPicks=new Set();
     technologyPanel();
   }
-  const layout = el('div',{class:'rdLayout'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},militaryResearch ? (ui.state.production?.items||[]) : [],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,(id,branch)=>{
+  const layout = el('div',{class:militaryResearch?'rdLayout':'rdLayout scienceLab'},researchTree(militaryResearch ? {...d, branches: d.branches.filter(b=>b.id==='defense')} : {...d, branches: d.branches.filter(b=>b.id!=='defense')},militaryResearch ? (ui.state.production?.items||[]) : [],selectedBranch,selectedTechId,STATUS_LABEL,changeBranch,(id,branch)=>{
     if(branch)selectedBranch=branch;
     selectedTechId=id;
     partnerPicks=new Set();
@@ -159,7 +168,7 @@ export async function technologyPanel() {
   /* Selected tech detail ------------------------------------------------ */
   const selected = selectedTechId ? (d.technologies || []).find(t => t.id === selectedTechId) : null;
   if (selected) {
-    sectionTitle('Технология', selected.name);
+    if(militaryResearch) sectionTitle('Технология', selected.name);
     const detail = el('div', {
       style: { background: '#ffffff08', border: '1px solid #ffffff12', borderRadius: '12px', padding: '9px 11px', marginBottom: '6px' },
     });
@@ -171,7 +180,12 @@ export async function technologyPanel() {
         style:{width:'100%',height:'136px',objectFit:'contain',borderRadius:'8px'}}),
         el('small',{},...photoCredit(model)));
     }
-    detail.append(el('div', { style: { fontWeight: '600', fontSize: '13px' } }, `${selected.name} · ур. ${selected.tier}`));
+    if(!militaryResearch) {
+      detail.append(el('div',{class:'scienceHero'},
+        el('img',{src:sciencePhoto(selected),alt:selected.track||selected.branch_name}),
+        el('span',{},scienceIcon(selected),selected.track||selected.branch_name)));
+      detail.append(el('h3',{},selected.name));
+    } else detail.append(el('div', { style: { fontWeight: '600', fontSize: '13px' } }, `${selected.name} · ур. ${selected.tier}`));
     detail.append(el('div', { style: { fontSize: '11.5px', color: '#a9c2cf', marginTop: '2px' } },
       `${selected.branch_name} · ${STATUS_LABEL[selected.status] || selected.status}`));
     if (selected.desc) detail.append(el('div', { style: { fontSize: '11.5px', color: '#c0d5df', marginTop: '4px' } }, selected.desc));
@@ -247,6 +261,7 @@ export async function technologyPanel() {
       }
 
       const startRow = el('div', { class: 'row', style: { marginTop: '2px' } });
+      startRow.classList.add('researchStart');
       setup.append(startRow);
       action(startRow, 'Начать исследование', async () => {
         let chosen = [...partnerPicks].filter(cc => partners.some(p => p.cc === cc));

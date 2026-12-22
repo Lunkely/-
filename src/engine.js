@@ -558,6 +558,13 @@ function bindGlobals() {
 
   const keyHandler = (e) => {
     if (e.key !== 'Escape') return;
+    const popup = document.querySelector('.sciencePartners:popover-open');
+    if (popup) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      popup.hidePopover();
+      return;
+    }
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
     if (ui.menuOpen) {
@@ -575,7 +582,7 @@ function bindGlobals() {
     if (ui.buildType) { ui.buildType = null; window.panel(3); return; }
     if (ui.panel >= 0) window.panel(-1);
   };
-  window.addEventListener('keydown', keyHandler);
+  window.addEventListener('keydown', keyHandler, true);
 }
 
 async function boot() {

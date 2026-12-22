@@ -91,8 +91,9 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
     jump.onchange=()=>{
       search.value='';
       filter();
-      const label=[...view.querySelectorAll('.trackLabel')].find(l=>l.textContent===jump.value);
-      view.scrollTo({left:0,top:label ? label.offsetTop-10 : 0,behavior:'smooth'});
+      const matches = d.technologies.filter(t=>t.branch===branch && (t.track||'')===jump.value);
+      const next = matches.find(t=>t.status==='available') || matches[0];
+      if(next) pick(next.id);
     };
     const search = el('input',{type:'search',placeholder:'Поиск среди гражданских технологий', 'aria-label':'Найти технологию'});
     const results = el('div',{class:'rdMatches'});
@@ -131,6 +132,7 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       model ? !model.photo ? icon(item.recipe) : el('img',{src:window.equipmentPhotoUrl(model.photo),alt:'',loading:'lazy'}) : branch==='defense' ? techIcon(t) : scienceIcon(t),
       el('span',{},el('strong',{},name),el('small',{},[hint,model?.fictional?'Проект':model?.year||years[name],t&&!model?.unlocked?t.days+' дн.':''].filter(Boolean).join(' · '))));
     canvas.append(btn);
+    return btn;
   }
   if(item && branch==='defense') {
     const eras = [1980, 1990, 2000, 2010, 2015, 2020, 2025, 2030, 2035, 2040];
@@ -248,25 +250,31 @@ export function researchTree(d,items,branch,selected,labels,change,pick) {
       const core=list.filter(t=>!t.track);
       const tracks=[...new Set(list.filter(t=>t.track).map(t=>t.track))];
       if(branch!=='all' && tracks.length){
-        const {canvas,connect}=graph(1140,244+tracks.length*116);
+        // One coordinate space for the connectors and the responsive card grid.
+        const rows=tracks.length+2, width=1000, height=rows*60;
+        const {canvas,connect}=graph(width,height);
         canvas.classList.add('civilGraph');
-        const point=(col,y)=>({x:114+col*226,y});
+        const svg=canvas.querySelector('svg');
+        svg.setAttribute('viewBox','0 0 '+width+' '+height);
+        svg.setAttribute('preserveAspectRatio','none');
+        canvas.style.cssText='width:100%;height:100%;--rows:'+rows;
         const points=new Map();
-        canvas.append(el('div',{class:'trackLabel',style:{top:'12px'}},'Базовые исследования'));
-        for(const t of core)points.set(t.id,point(t.tier-1,t.id.endsWith('_alt')?171:78));
-        tracks.forEach((name,row)=>{
-          const y=232+row*116;
-          canvas.append(el('div',{class:'trackLabel',style:{top:y+'px'}},name));
-          for(const t of list.filter(t=>t.track===name))points.set(t.id,point(t.stage-1,y+60));
-        });
+        for(const t of list){
+          const col=(t.stage||t.tier)-1;
+          const row=t.track ? tracks.indexOf(t.track)+2 : Number(t.id.endsWith('_alt'));
+          points.set(t.id,{x:100+col*200,y:30+row*60});
+        }
         for(const t of list){
           const p=points.get(t.id);
           for(const id of t.requires || []){
             const a=points.get(id);
             if(!a || tech.get(id).track!==t.track)continue;
-            connect({...a,x:a.x+94},{...p,x:p.x-94},true,['licensed','researched'].includes(tech.get(id).status));
+            connect({...a,x:a.x+90},{...p,x:p.x-90},true,['licensed','researched'].includes(tech.get(id).status));
           }
-          card(canvas,p,t);
+          const btn=card(canvas,p,t);
+          btn.style.left=p.x/width*100+'%';
+          btn.style.top=p.y/height*100+'%';
+          btn.title += ' · '+t.days+' дн.';
         }
         view.append(canvas);
         continue;

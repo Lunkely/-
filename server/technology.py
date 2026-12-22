@@ -17,7 +17,7 @@ _CATALOG: dict | None = None
 _CATALOG_KEY: tuple[str, int, int, int] | None = None
 _BRANCHES = ("energy", "industry", "transport", "medicine", "it", "robotics",
              "agriculture", "communications", "space", "ecology", "materials", "defense")
-MAX_ACTIVE_PROJECTS = 3
+MAX_ACTIVE_PROJECTS = 6
 _EQUIPMENT_BRANCH_NAMES = {
     "infantry": "Пехота",
     "tank": "Танки",

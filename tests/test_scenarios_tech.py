@@ -264,8 +264,14 @@ def test_research_with_partner_validation_and_completion(client, game_module):
         assert second["ok"] is True and len(second["active_projects"]) == 2
         third = submit_and_process(client, "/api/technology/research", json={"tech_id": "transport_2"}).json()
         assert third["ok"] is True and len(third["active_projects"]) == 3
-        fourth = submit_and_process(client, "/api/technology/research", json={"tech_id": "medicine_2"}).json()
-        assert fourth["ok"] is False and "не более 3" in fourth["error"]
+        extra = ["medicine_2", "civil_energy_01_1", "civil_energy_02_1"]
+        for count, tid in enumerate(extra, 4):
+            result = submit_and_process(client, "/api/technology/research", json={"tech_id": tid}).json()
+            assert result["ok"] and len(result["active_projects"]) == count, result
+        seventh = submit_and_process(client, "/api/technology/research", json={"tech_id": "civil_energy_03_1"}).json()
+        assert not seventh["ok"] and "не более 6" in seventh["error"]
+        for tid in extra:
+            assert submit_and_process(client, "/api/technology/cancel", json={"tech_id": tid}).json()["ok"]
 
         cancelled = submit_and_process(client, "/api/technology/cancel", json={"tech_id": "energy_2"}).json()
         assert cancelled["ok"] is True and len(cancelled["active_projects"]) == 2

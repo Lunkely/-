@@ -290,11 +290,63 @@ function brief(u){
  let t=u.goal
  return (t?'В пути'+' · '+Math.ceil(km(u,t))+' км':'На месте')+' · '+Math.round(speed(u,cell(u.x,u.y)))+' км/день'
 }
+function drawMarch(u,a,b,x,y){
+ const points=[[a,b],...(u.goal.path||[]).map(w=>[x(w.x),y(w.y)]),[x(u.goal.x),y(u.goal.y)]]
+ if(points.some(pair=>!pair.every(Number.isFinite)))return
+ const active=selected.has(u.id),ink=u.goal.attack?'#ff7564':active?'#ffda62':'#66eaff'
+ c.save()
+ c.lineJoin='round'
+ c.lineCap='round'
+ c.beginPath()
+ c.moveTo(a,b)
+ for(const [px,py] of points.slice(1))c.lineTo(px,py)
+ c.setLineDash([])
+ c.strokeStyle='#102039db'
+ c.lineWidth=active?7:5
+ c.stroke()
+ c.strokeStyle=ink
+ c.lineWidth=active?4:2.5
+ c.setLineDash([9,6])
+ c.stroke()
+ c.setLineDash([])
+ c.strokeStyle='#102039'
+ c.lineWidth=2
+ c.fillStyle=ink
+ const [p,q]=points.at(-1)
+ c.beginPath()
+ c.arc(p,q,active?10:8,0,2*Math.PI)
+ c.fill()
+ c.stroke()
+ c.fillStyle='#102039'
+ c.beginPath()
+ c.arc(p,q,3,0,2*Math.PI)
+ c.fill()
+ // Place a chevron along the approach, including paths ending in duplicate points.
+ for(let i=points.length-2;i>=0;i--){
+  const [sx,sy]=points[i],d=Math.hypot(p-sx,q-sy)
+  if(d<15)continue
+  c.translate(p,q)
+  c.rotate(Math.atan2(q-sy,p-sx))
+  c.fillStyle=ink
+  c.beginPath()
+  c.moveTo(-10,0)
+  c.lineTo(-23,-7)
+  c.lineTo(-20,0)
+  c.lineTo(-23,7)
+  c.closePath()
+  c.fill()
+  c.stroke()
+  break
+ }
+ c.restore()
+}
 function drawForces(x,y){
  const groups=[],buckets=new Map(),cellSize=Z>7.25?75:30,occupied=new Set()
  for(const unit of s.forces)if(!unit.enemy)occupied.add(`${Math.round(unit.x*1000)}:${Math.round(unit.y*1000)}`)
  for(let u of s.forces){
  let a=x(u.x),b=y(u.y)
+ const own=!u.enemy&&(!u.country||u.country===s.playerCountry)
+ if(u.goal&&(own||Z>7||selected.has(u.id)))drawMarch(u,a,b,x,y)
  if(a<-35||b<-35||a>innerWidth+margin*2+35||b>innerHeight+margin*2+35)continue
  if(u.enemy&&occupied.has(`${Math.round(u.x*1000)}:${Math.round(u.y*1000)}`))b+=36
  const gx=Math.floor(a/cellSize),gy=Math.floor(b/cellSize)
@@ -304,10 +356,7 @@ function drawForces(x,y){
  }
  if(!g){g={a,b,enemy:!!u.enemy,units:[]};groups.push(g);const key=gx+':'+gy;if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(g)}
  g.units.push(u)
- if(u.goal&&(Z>7||selected.has(u.id))){
- let p=x(u.goal.x),q=y(u.goal.y)
- c.save();c.strokeStyle=u.goal.attack?'#be352c':'#094675';c.lineWidth=2;c.setLineDash([6,5]);c.beginPath();c.moveTo(a,b);for(let wp of u.goal.path||[])c.lineTo(x(wp.x),y(wp.y));c.lineTo(p,q);c.stroke();c.setLineDash([]);c.fillStyle=u.goal.attack?'#d6474177':'#0e7ab568';c.beginPath();c.arc(p,q,12,0,Math.PI*2);c.fill();c.stroke();c.restore()
- }}
+ }
  for(let g of groups){
  let {a,b,units}=g,ids=units.map(u=>u.id)
  const hit=(a,b,w,h,id)=>hits.push({a:a-margin,b:b-margin,w,h,ids,id,enemy:g.enemy})

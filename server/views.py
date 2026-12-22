@@ -52,6 +52,7 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
         from .world import world as _world
     except Exception:
         _world = None
+    from .frontiers import borders, sector
     player_regions = {}
     for rid in state["countries"][cc].get("regions", []):
         r = state["regions"].get(rid)
@@ -111,7 +112,9 @@ def client_state(state: dict, save_id: str | None = None, meta: dict | None = No
         "units": player_units,
         "damaged_homes": {str(r["zone"]): r["damaged_homes"] for r in state["regions"].values()
                           if r.get("damaged_homes") and "zone" in r},
-        "conflicts": {zone: {k: v for k, v in entry.items() if k != "return_points"}
+        "frontiers": borders(state, _world),
+        "conflicts": {zone: {**{k: v for k, v in entry.items() if k != "return_points"},
+                             "ring": sector(entry["zone"],entry["progress"],entry.get("east",False)) if 0 < entry["progress"] < 100 else None}
                       for zone, entry in state.get("conflicts", {}).items()},
         "chats": diplomacy.list_chats(state, cc),
         "advisor": state.get("advisor", {"messages": []}),

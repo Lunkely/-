@@ -20,6 +20,12 @@ def command(state, zone, action, model="", world=None, *, count=1, scheduled=Fal
             raise ValueError("Конфликт недоступен")
         battle = {"zone": zone, "country": country, "name": region["name"], "progress": 0,
                   "damage": 0, "day": state["day"], "controlled": False}
+        previous = state.get("partition", {}).get(key)
+        if previous and previous["cc"] == player:
+            battle.update(progress=previous["share"], east=previous["east"], baseline=previous["share"])
+        elif world and world.zones_by_cc.get(player):
+            center = world.zones[zone]["centroid"][0]
+            battle["east"] = min((world.zones[i]["centroid"][0] for i in world.zones_by_cc[player]), key=lambda x: abs(x-center)) > center
         battle["cities"] = [city[0] for city in region.get("cities", [])[:3]]
         battle["resistance"] = round(1 + region.get("urbanization", 0) / 50, 1)
         battle["return_points"] = {
@@ -42,38 +48,32 @@ def command(state, zone, action, model="", world=None, *, count=1, scheduled=Fal
         title = "Прекращение огня · " + enemy["name"]
         add_news(state, title, "Стороны остановили боевые действия. Границы контроля зафиксированы.", "Дипломатия", 4, player)
     elif action == "negotiate":
-        if not battle.get("truce") or not battle.get("controlled") or battle.get("offer"):
+        if not battle.get("truce") or battle["progress"] <= battle.get("baseline",0) or battle.get("offer"):
             raise ValueError("Передача обсуждается после перемирия в контролируемом регионе")
-        if len(enemy["regions"]) <= 1:
+        if battle["controlled"] and len(enemy["regions"]) <= 1:
             raise ValueError("Нельзя передать последний регион")
         battle["offer"] = state["day"] + 3
-        title = "Предложен мир с передачей региона · " + region["name"]
+        title = "Предложен мир по линии контроля · " + region["name"]
     elif action == "ratify":
-        if not battle.get("truce") or not battle.get("controlled") or not battle.get("accepted"):
+        if not battle.get("truce") or not battle.get("accepted") or battle["progress"] <= battle.get("baseline",0):
             raise ValueError("Нет согласованных условий")
         from .polity import transfer
-        transfer(state, region, player)
+        from .frontiers import sector
+        if battle["controlled"]:
+            transfer(state, region, player)
+        else:
+            east = battle.get("east",False)
+            state.setdefault("partition", {})[key] = dict(cc=player,share=battle["progress"],east=east,
+                ring=sector(zone,battle["progress"],east))
         del battles[key]
         for front in list(battles.values()):
-            if front["country"] == country:
+            if front["country"] == country and front["progress"] <= front.get("baseline",0):
                 command(state, front["zone"], "peace", world=world)
         title = "Мирный договор · " + region["name"]
-        state.setdefault("peace_treaties", []).append(dict(day=state["day"], parties=[player, country], region=region["id"]))
-        add_news(state, title, "Стороны согласовали передачу региона.", "Дипломатия", 4, player)
+        state.setdefault("peace_treaties", []).append(dict(day=state["day"], parties=[player, country], region=region["id"],share=battle["progress"]))
+        add_news(state, title, f"Договор закрепил контроль над {battle['progress']}% региона. Другие занятые области требуют отдельных соглашений.", "Дипломатия", 4, player)
     elif action == "peace":
         region["controller"] = country
-        if world and not any(k != key and other["country"] == country for k, other in battles.items()):
-            from .lifecycle import capital_coords
-            territory = {r["zone"] for r in state["regions"].values() if r["country"] == country}
-            capital = capital_coords(world, player)
-            for unit in state["units"]:
-                if unit["country"] != player or unit["kind"] not in GROUND:
-                    continue
-                if world.zone_at(unit["lon"], unit["lat"]) in territory:
-                    origin = battle.get("return_points", {}).get(unit["id"], capital)
-                    if world.zone_at(*origin) in territory:
-                        origin = capital
-                    unit.update(lon=origin[0], lat=origin[1], goal=None, status="ready")
         del battles[key]
         title = "Прекращение огня · " + region["name"]
         add_news(state, title, "Регион вернулся под управление прежней администрации. Начато восстановление.", "Дипломатия", 4, player)
@@ -108,6 +108,23 @@ def command(state, zone, action, model="", world=None, *, count=1, scheduled=Fal
         title = f"Поддержка на один ход · {model or resource} × {count}"
     else:
         raise ValueError("Неизвестное действие")
+    if world and action in ("ratify","peace") and not any(b["country"] == country for b in battles.values()):
+        from .lifecycle import capital_coords
+        from .frontiers import borders
+        from .world import _point_in_ring
+        parts = borders(state, world)
+        territory = {r["zone"] for r in state["regions"].values() if r["country"] == country}
+        def outside(lon, lat):
+            i = world.zone_at(lon, lat)
+            return i in territory and not any(p["cc"] == player and _point_in_ring(lon,lat,p["ring"])
+                                               for p in parts.get(str(i), []))
+        capital = capital_coords(world, player)
+        for unit in state["units"]:
+            if unit["country"] == player and unit["kind"] in GROUND and outside(unit["lon"],unit["lat"]):
+                origin = battle.get("return_points", {}).get(unit["id"], capital)
+                if outside(*origin):
+                    origin = capital
+                unit.update(lon=origin[0], lat=origin[1], goal=None, status="ready")
     add_journal(state, title)
 
 
@@ -255,12 +272,19 @@ def step(state, world):
                          "effects": {"support": 0.3, "inflation": 0.1}, "duration": 30},
                     ],
                 }, source="conflict")
-        battle["progress"] = max(0, battle["progress"])
+        battle["progress"] = max(battle.get("baseline",0), battle["progress"])
         battle["sectors"] = [round(min(1, max(0, battle["progress"]/20-i)), 3) for i in range(5)]
         battle["controlled"] = battle["progress"] >= 100
         region["controller"] = player if battle["controlled"] else region["country"]
         cities = battle.get("cities", [])
-        battle["held_cities"] = cities[:int(len(cities) * battle["progress"] / 100)]
+        if 0 < battle["progress"] < 100:
+            from .frontiers import sector
+            from .world import _point_in_ring
+            ring = sector(battle["zone"], battle["progress"], battle.get("east",False))
+            battle["held_cities"] = [p[3] for p in world.places_by_zone.get(battle["zone"], [])
+                                     if p[3] in cities and _point_in_ring(p[1],p[2],ring)]
+        else:
+            battle["held_cities"] = cities[:] if battle["controlled"] else []
         if battle["controlled"] != held:
             title = ("Установлен контроль · " if battle["controlled"] else "Утрачен контроль · ") + region["name"]
             add_news(state, title, f"Ущерб инфраструктуре за конфликт · {battle['damage']}", "Кризис", 4, player)

@@ -95,6 +95,10 @@ export async function dossierPanel(cc, zone = null) {
     const controls = el('div', {class:'campaignControls'});
     b.append(controls);
     controls.append(el('strong', {}, zone.name));
+    for (const part of ui.state.frontiers?.[zone.i] || []) {
+      controls.append(el('small',{},part.scenario ? 'Красная линия · сценарная зона контроля России, 2026' :
+        'По договору · '+countryName(part.cc)+' · '+fmt(part.share,1)+'% области'));
+    }
     const homes = ui.state.damaged_homes?.[zone.i];
     if (homes) controls.append(el('small', {}, 'Повреждено домов · ' + homes + ' (игровая оценка)' +
       (battle ? '' : ' · идёт восстановление')));
@@ -120,9 +124,9 @@ export async function dossierPanel(cc, zone = null) {
       }
       if(battle.truce){
         controls.append(el('strong',{},'Действует перемирие'));
-        if(battle.accepted)action(controls,'Ратифицировать передачу региона',()=>command('ratify'),'blue');
+        if(battle.accepted)action(controls,'Закрепить границу · '+fmt(battle.progress,1)+'%',()=>command('ratify'),'blue');
         else if(battle.offer)controls.append(el('small',{},battle.answered?'Передача отклонена':'Ожидается ответ партнёра'));
-        else if(battle.controlled)action(controls,'Предложить мир с передачей региона',()=>command('negotiate'));
+        else if(battle.progress>(battle.baseline||0))action(controls,'Предложить мир по линии контроля',()=>command('negotiate'));
       }else action(controls,'Перемирие на всех участках',()=>command('truce'));
       if (!battle.controlled && !battle.truce) {
         controls.append(el('small', {}, 'Для удержания региона нужны сухопутные части на месте.'));

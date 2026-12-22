@@ -109,6 +109,28 @@ def test_story_interrupt(state):
     assert any(e.get("parent_id") == ev["id"] for e in state["events"])
 
 
+def test_partial_treaty(state):
+    import json
+    from server import conflict, frontiers
+    from server.world import world
+    from server.validation import validate_state
+    region = next(r for r in state["regions"].values() if r["country"] == "FR")
+    zone = region["zone"]
+    conflict.command(state, zone, "begin", world=world)
+    state["conflicts"][str(zone)].update(progress=42, damage=20)
+    for action in ("truce", "negotiate"):
+        conflict.command(state, zone, action, world=world)
+    state["day"] += 3
+    conflict.step(state, world)
+    conflict.command(state, zone, "ratify", world=world)
+    restored = json.loads(json.dumps(state))
+    validate_state(restored, repair=False)
+    assert region["country"] == "FR"
+    assert frontiers.borders(restored,world)[str(zone)][0]["share"] == 42
+    conflict.command(restored, zone, "begin", world=world)
+    assert restored["conflicts"][str(zone)]["progress"] == 42
+
+
 def test_treaty(state):
     from server import conflict
     from server.world import world

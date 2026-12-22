@@ -92,6 +92,7 @@ def transfer(st, region, recipient):
     origin["regions"].remove(rid)
     target["regions"].append(rid)
     region.update(country=recipient, controller=recipient)
+    st.get("partition", {}).pop(str(region["zone"]), None)
     st.setdefault("owner_changes", {})[str(region["zone"])] = recipient
     for b in st["buildings"]:
         if b["region"] == rid and b["country"] == old:

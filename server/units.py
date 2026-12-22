@@ -161,7 +161,7 @@ def _cell_passable(unit: dict, x: int, y: int) -> bool:
     return False
 
 
-def _zone_owners(state: dict, world) -> list[str]:
+def _zone_owners(state: dict, world) -> list:
     owners = [str(zone.get("cc") or "") for zone in world.zones]
     for region in state.get("regions", {}).values():
         try:
@@ -170,14 +170,22 @@ def _zone_owners(state: dict, world) -> list[str]:
             continue
         if 0 <= zone < len(owners) and region.get("country"):
             owners[zone] = str(region["country"])
+    from .frontiers import borders
+    for key, parts in borders(state, world).items():
+        owners[int(key)] = (owners[int(key)], parts)
     return owners
 
 
-def _country_for_cell(world, owners: list[str], x: int, y: int, cache: dict[int, str | None]):
+def _country_for_cell(world, owners: list, x: int, y: int, cache: dict[int, str | None]):
     key = y * _GRID_W + x
     if key not in cache:
         zone = world.zone_at(_grid_lon(x), _grid_lat(y))
         cache[key] = owners[zone] if zone is not None and 0 <= zone < len(owners) else None
+        if isinstance(cache[key], tuple):
+            from .world import _point_in_ring
+            owner, parts = cache[key]
+            cache[key] = next((p["cc"] for p in reversed(parts)
+                               if _point_in_ring(_grid_lon(x), _grid_lat(y), p["ring"])), owner)
     return cache[key]
 
 

@@ -512,6 +512,14 @@ function indexRails(){
  }
  railBuckets=[...cells.values()];
 }
+function drawPartition(zone,part,k){
+ const path=geoLine([part.ring],part.cc,'').p
+ c.save();c.clip(zone.p)
+ c.fillStyle=part.cc==='RU'?'#d97571':s._state.countries[part.cc]?.color||'#329b87'
+ c.globalAlpha=.78;c.fill(path)
+ c.globalAlpha=.95;c.strokeStyle=part.cc==='RU'?'#c32938':'#152a32'
+ c.lineWidth=1.8/k;c.lineJoin='round';c.stroke(path);c.restore()
+}
 function infrastructure(visible,k){
  for(const [id,cc] of Object.entries(s._state?.owner_changes || {})){
   const zone=zones[id], country=s._state.countries[cc]
@@ -522,6 +530,10 @@ function infrastructure(visible,k){
  c.save();c.fillStyle='#769bd3';c.globalAlpha=.64*(1-fade(8,12))
  for(const z of zones)if(z.cc==='UA'&&visible(z))c.fill(z.p)
  c.restore()
+ for(const [id,parts] of Object.entries(s._state?.frontiers||{})){
+  const zone=zones[id]
+  if(zone&&visible(zone))for(const part of parts)drawPartition(zone,part,k)
+ }
  for(const battle of Object.values(s.conflicts || {})){
   const zone=zones[battle.zone]
   if(!zone || !visible(zone))continue
@@ -529,15 +541,7 @@ function infrastructure(visible,k){
   c.fillStyle=battle.controlled?'#167a6c70':'#b3483444'
   c.fill(zone.p)
   if(!battle.controlled && battle.progress>0){
-   c.save();c.clip(zone.p)
-   const w=(zone.r-zone.l)/5
-   for(let i=0;i<5;i++){
-    const fraction=battle.sectors?.[i]??limit(battle.progress/20-i,0,1)
-    if(fraction<=0)break
-    c.fillStyle=i%2?'#4eb49fa8':'#359780a8'
-    c.fillRect(zone.l+i*w,zone.t,w*fraction,zone.b-zone.t)
-   }
-   c.restore()
+   if(battle.ring)drawPartition(zone,{cc:s.playerCountry,ring:battle.ring},k)
   }
   c.strokeStyle=battle.controlled?'#99edcf':'#ffae80'
   c.lineWidth=1.5/k
@@ -554,9 +558,6 @@ function infrastructure(visible,k){
  if(Z<5)return
  c.save()
  c.setLineDash([])
- for(const z of zones)if(z.cc==='UA'&&visible(z)&&['Донецкая область','Луганская область','Херсонская область','Запорожская область'].includes(z.name)){
-  c.save();c.globalAlpha=.86;c.strokeStyle='#ffb572';c.setLineDash([3/k,4/k]);c.lineWidth=1.8/k;c.stroke(z.p);c.restore()
- }
  for(const z of zones)if(visible(z)&&['Автономная Республика Крым','Севастополь'].includes(z.name)){
   c.save();c.globalAlpha=.9;c.strokeStyle='#f9e8ab';c.setLineDash([5/k,3/k]);c.lineWidth=2/k;c.stroke(z.p);c.restore()
  }

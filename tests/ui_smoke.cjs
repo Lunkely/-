@@ -287,14 +287,17 @@ function chromePath() {
       await page.waitForSelector('#actionText');
       const rid=await page.evaluate(()=>Object.keys(MERIDIAN.ui.state.regions)[0]);
       const moneyBefore=await page.evaluate(()=>MERIDIAN.ui.state.player_country.cash);
-      await page.getByLabel('Страна для переговоров').selectOption('FR');
-      if(!await page.locator('.planTools button').count())await page.getByLabel('Добавить регион').selectOption(rid);
+      assert.strictEqual(await page.locator('#planQueue, #box select[aria-label="Страна для переговоров"], section select[aria-label="Добавить регион"]').count(),0);
+      await page.evaluate(id=>{ MERIDIAN.ui.planPartner='FR'; MERIDIAN.ui.planRegions=[id]; },rid);
       await page.locator('#actionText').fill('Предложи им вместе построить университет здесь. Начинай, только если они оплатят половину. Наша доля не должна превышать 2 % текущего остатка казны');
       await page.locator('#actionTools button',{hasText:'Разобрать и проверить'}).click();
       await page.waitForSelector('.action-card');
       const preview=await page.locator('.action-card').first().innerText();
       assert(preview.includes('Франция') && preview.includes('предел'),preview);
       await page.locator('#actResult button',{hasText:/^В очередь/}).click();
+      await page.waitForFunction(()=>MERIDIAN.ui.state.plans.length>0);
+      await page.evaluate(()=>window.panel(8));
+      await page.getByText(/Проверить очередь/).click();
       await page.waitForSelector('#planQueue');
       assert.strictEqual(await page.evaluate(()=>MERIDIAN.ui.state.player_country.cash),moneyBefore);
       assert(await page.locator('#planQueue').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
@@ -502,7 +505,10 @@ function chromePath() {
     assert(prev.includes('Разбор: правила'), prev.slice(0, 200));
     assert((prev.match(/✓/g) || []).length >= 2, prev.slice(0, 300));
     await page.locator('#actResult button', { hasText: /^В очередь/ }).click();
-    await page.waitForSelector('#planQueue');
+      await page.waitForFunction(()=>MERIDIAN.ui.state.plans.length>0);
+      await page.evaluate(()=>window.panel(8));
+      await page.getByText(/Проверить очередь/).click();
+      await page.waitForSelector('#planQueue');
     assert.strictEqual(await page.evaluate(()=>MERIDIAN.ui.state.buildings.length), buildingsAfter);
     await page.locator('#planQueue button',{hasText:'Следующий ход'}).click();
     await page.locator('#advanceBtn').click();
@@ -516,7 +522,7 @@ function chromePath() {
     assert.strictEqual(await page.evaluate(()=>MERIDIAN.ui.state.buildings.length), buildingsAfter);
   });
 
-  await step('свободные действия: инициативы, приглашения, редактор, пояснение, разделение и черновики', async () => {
+  await step('свободные действия: инициативы, приглашения, редактор, пояснение, разделение', async () => {
     await page.evaluate(() => window.panel(7));
     await page.waitForSelector('#actionText');
     const aiCb = page.locator('#actionUseAi');
@@ -534,7 +540,7 @@ function chromePath() {
     await page.waitForSelector('#actResult .action-card[data-status=ok]');
 
     // Editor: priority change, numeric edit, explain, remove.
-    await page.locator('#actionTools button', { hasText: /^Очистить$/ }).click();
+    await page.locator('#actionText').fill('');
     await page.waitForSelector('#actionText');
     await page.locator('#actionText').fill('Увеличьте расходы на образование на 0.5');
     await page.locator('#actionTools button', { hasText: 'Разобрать и проверить' }).click();
@@ -557,7 +563,7 @@ function chromePath() {
     assert(explainText.includes('образован'), explainText.slice(0, 300));
 
     // Split a multi-unit order and delete one piece.
-    await page.locator('#actionTools button', { hasText: /^Очистить$/ }).click();
+    await page.locator('#actionText').fill('');
     await page.waitForSelector('#actionText');
     await page.locator('#actionText').fill('Закажите 3 танка');
     await page.locator('#actionTools button', { hasText: 'Разобрать и проверить' }).click();
@@ -572,33 +578,7 @@ function chromePath() {
     await page.waitForFunction(() => document.querySelectorAll('#actResult .action-card').length === 2, null, { timeout: 10000 });
     assert.strictEqual(await page.evaluate(() => MERIDIAN.ui.pendingActions.length), 2);
 
-    // Drafts: save (with parsed action), update in place, clear, load and delete.
-    await page.locator('#actionTools button', { hasText: /^Очистить$/ }).click();
-    await page.waitForSelector('#actionText');
-    const draftText = 'Постройте больницу в Баварии';
-    await page.locator('#actionText').fill(draftText);
-    await page.locator('#actionTools button', { hasText: 'Разобрать и проверить' }).click();
-    await page.waitForSelector('.action-card', { timeout: 10000 });
-    await page.locator('#actionTools button', { hasText: /^Сохранить черновик$/ }).click();
-    await page.waitForSelector('.action-draft', { timeout: 10000 });
-    assert.strictEqual(await page.evaluate(() => MERIDIAN.ui.state.action_drafts.length), 1);
-    assert.strictEqual(await page.evaluate(() => MERIDIAN.ui.state.action_drafts[0].actions.length), 1);
-    assert(await page.evaluate(() => !!MERIDIAN.ui.editingDraftId));
-    assert((await page.locator('.action-draft').first().innerText()).includes('день '+beforeFree));
-    await page.locator('#actionText').fill('Постройте две больницы в Баварии');
-    await page.locator('#actionTools button', { hasText: /^Сохранить черновик$/ }).click();
-    await page.waitForFunction(() => MERIDIAN.ui.state.action_drafts?.[0]?.text === 'Постройте две больницы в Баварии', null, { timeout: 10000 });
-    assert.deepStrictEqual(await page.evaluate(() => MERIDIAN.ui.state.action_drafts[0].actions), []);
-    assert.strictEqual(await page.evaluate(() => MERIDIAN.ui.state.action_drafts.length), 1);
-    await page.locator('#actionTools button', { hasText: /^Очистить$/ }).click();
-    await page.waitForSelector('#actionText');
-    assert.strictEqual(await page.locator('#actionText').inputValue(), '');
-    assert.strictEqual(await page.locator('.action-draft').count(), 1);
-    await page.locator('.action-draft button', { hasText: 'Загрузить' }).first().click();
-    await page.waitForFunction(() => document.getElementById('actionText')?.value === 'Постройте две больницы в Баварии', null, { timeout: 10000 });
-    await page.locator('.action-draft button', { hasText: 'Удалить' }).first().click();
-    await page.waitForFunction(() => (MERIDIAN.ui.state.action_drafts || []).length === 0, null, { timeout: 10000 });
-    await page.waitForFunction(() => !document.querySelector('.action-draft'), null, { timeout: 5000 });
+    assert.strictEqual(await page.locator('#actionTools button').filter({hasText:/^(Очистить|Сохранить черновик)$/}).count(),0);
   });
 
   await step('перемотка времени, итоги и откат', async () => {

@@ -522,6 +522,49 @@ function formatDetailsBits(d) {
   return bits;
 }
 
+export function planQueuePanel() {
+  const st = ui.state;
+  if (!st?.plans?.length) return window.panel(8);
+  const b = panelHead('Очередь приказов', '', ()=>window.panel(8));
+  const confirmed=st.plans||[];
+  if(confirmed.length){
+    const sum=confirmed.reduce((n,x)=>n+Number(x.details.cost||0),0);
+    const list=el('div',{class:'planBox',id:'planQueue'},
+      el('strong',{},'Очередь · '+confirmed.length+'  /  '+money(sum,3)));
+    const factories=confirmed.reduce((n,x)=>n+Number(x.details.factories||0),0);
+    const steel=confirmed.reduce((n,x)=>n+Number(x.details.steel||x.details.steel_need||0),0);
+    if(factories||steel)list.append(el('small',{},'Заводы · '+factories+'   Сталь · '+fmt(steel,1)));
+    if(sum>st.player_country.cash) list.append(el('b',{style:{color:'#ffc57e'}},'Денег на все решения не хватит. Проверьте порядок.'));
+    for(const [i,item] of confirmed.entries()){
+      const row=el('article',{},el('div',{},(i+1)+'. '+item.title));
+      const tools=el('div',{class:'planTools'});
+      const change=async(mode)=>{
+        const res=await post('/api/plans/'+item.id,{mode,revision:st.revision});
+        adoptState(res.state);planQueuePanel();
+      };
+      if(item.status==='counter'){
+        row.append(el('b',{},'Партнёр предлагает '+item.offer+' % · до '+dateAt(item.deadline)));
+        action(tools,'Принять',()=>change('accept'),'blue');
+      }
+      if(i)action(tools,'В начало',()=>change('first'));
+      if(i)action(tools,'Выше',()=>change('up'));
+      if(i+1<confirmed.length)action(tools,'Ниже',()=>change('down'));
+      if(item.due>st.day+1)row.append(el('small',{},'Не раньше '+dateAt(item.due)));
+      if(item.text)action(tools,'Изменить',()=>{
+        ui.replacePlan=item.id;
+        ui.actionText=item.text;
+        ui.pendingActions=ui.actionRes=ui.actionExplain=ui.actionResults=null;
+        window.panel(7);
+        toast('После подтверждения решение заменит приказ № '+(i+1));
+      });
+      action(tools,item.status==='counter'?'Отклонить':'Снять',()=>change('remove'));
+      row.append(tools);list.append(row);
+    }
+    action(list,'Следующий ход  →',()=>{ui.lastReport=null;window.panel(8)},'blue');
+    b.append(list);
+  }
+}
+
 export async function actionsPanel() {
   if (!ensureState()) return;
   const sid = ui.state.save_id || null;
@@ -540,32 +583,6 @@ export async function actionsPanel() {
   if (!ensureState()) return;
   const b = panelHead('Ваше решение');
   const st = ui.state;
-  const targets = el('div', {class:'planBox'});
-  const picked = el('div',{class:'planTools'});
-  function picker(label, values, callback) {
-    const field = el('select', {'aria-label':label},el('option',{value:''},label));
-    for(const [id,v] of Object.entries(values).sort((a,b)=>a[1].name.localeCompare(b[1].name,'ru'))) {
-      if(id!==st.player) field.append(el('option',{value:id},v.name));
-    }
-    field.onchange=()=>{callback(field.value); editText(ta.value); renderPicked()};
-    targets.append(field);
-    return field;
-  }
-  const partner=picker('Страна для переговоров',st.countries,id=>ui.planPartner=id);
-  partner.value=ui.planPartner||'';
-  const region=picker('Добавить регион',st.regions,id=>{
-    if(id && !ui.planRegions.includes(id))ui.planRegions.push(id);
-    region.value='';
-  });
-  function renderPicked(){
-    picked.replaceChildren();
-    for(const [i,id] of (ui.planRegions||[]).entries())action(picked,(i+1)+' · '+st.regions[id].name+' ×',()=>{
-      ui.planRegions.splice(i,1); editText(ta.value); renderPicked();
-    });
-  }
-  renderPicked();
-  targets.append(picked);
-  b.append(targets);
   const ta = el('textarea', {
     id: 'actionText', placeholder: 'Что вы хотите сделать?',
     style: { minHeight: '96px' },
@@ -584,41 +601,6 @@ export async function actionsPanel() {
   }
   ta.oninput = () => editText(ta.value);
   b.append(ta);
-  const confirmed=st.plans||[];
-  if(confirmed.length){
-    const sum=confirmed.reduce((n,x)=>n+Number(x.details.cost||0),0);
-    const list=el('div',{class:'planBox',id:'planQueue'},
-      el('strong',{},'Очередь · '+confirmed.length+'  /  '+money(sum,3)));
-    const factories=confirmed.reduce((n,x)=>n+Number(x.details.factories||0),0);
-    const steel=confirmed.reduce((n,x)=>n+Number(x.details.steel||x.details.steel_need||0),0);
-    if(factories||steel)list.append(el('small',{},'Заводы · '+factories+'   Сталь · '+fmt(steel,1)));
-    if(sum>st.player_country.cash) list.append(el('b',{style:{color:'#ffc57e'}},'Денег на все решения не хватит. Проверьте порядок.'));
-    for(const [i,item] of confirmed.entries()){
-      const row=el('article',{},el('div',{},(i+1)+'. '+item.title));
-      const tools=el('div',{class:'planTools'});
-      const change=async(mode)=>{
-        const res=await post('/api/plans/'+item.id,{mode,revision:st.revision});
-        adoptState(res.state);window.panel(7);
-      };
-      if(item.status==='counter'){
-        row.append(el('b',{},'Партнёр предлагает '+item.offer+' % · до '+dateAt(item.deadline)));
-        action(tools,'Принять',()=>change('accept'),'blue');
-      }
-      if(i)action(tools,'В начало',()=>change('first'));
-      if(i)action(tools,'Выше',()=>change('up'));
-      if(i+1<confirmed.length)action(tools,'Ниже',()=>change('down'));
-      if(item.due>st.day+1)row.append(el('small',{},'Не раньше '+dateAt(item.due)));
-      if(item.text)action(tools,'Изменить',()=>{
-        ui.replacePlan=item.id;editText(item.text);ta.focus();
-        setNotice('После подтверждения решение заменит приказ № '+(i+1));
-      });
-      action(tools,item.status==='counter'?'Отклонить':'Снять',()=>change('remove'));
-      row.append(tools);list.append(row);
-    }
-    action(list,'Следующий ход  →',()=>{ui.lastReport=null;window.panel(8)},'blue');
-    ta.before(list);
-  }
-
   const opts = el('label', { style: { display: 'flex', gap: '6px', alignItems: 'center', fontSize: '12px', margin: '6px 0' } });
   const useAi = el('input', { id: 'actionUseAi', type: 'checkbox' });
   useAi.checked = ui.actionUseAi !== undefined ? !!ui.actionUseAi : aiAvailable();
@@ -987,22 +969,6 @@ export async function actionsPanel() {
     } catch (e) { toast(errorText(e)); }
   }
 
-  async function saveCurrentDraft() {
-    const text = ta.value.trim();
-    const actions = getActions();
-    if (!text && !actions.length) { toast('Черновик пуст: введите приказ'); return; }
-    const payload = { text, actions };
-    if (ui.editingDraftId) payload.id = ui.editingDraftId;
-    try {
-      const res = await post('/api/action-drafts', payload);
-      adoptState(res.state);
-      ui.editingDraftId = res.draft?.id || null;
-      setNotice('Черновик сохранён: ' + (res.draft?.title || ''));
-      renderDrafts();
-      toast('Черновик сохранён');
-    } catch (e) { toast(errorText(e)); }
-  }
-
   async function loadDraft(d) {
     const text = d.text || '';
     ta.value = text;
@@ -1025,8 +991,9 @@ export async function actionsPanel() {
   function renderDrafts() {
     draftsEl.replaceChildren();
     const drafts = ui.state?.action_drafts || [];
+    draftsEl.hidden = !drafts.length;
+    if (!drafts.length) return;
     draftsEl.append(el('div', { style: { color: '#8fb4c4', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' } }, `Черновики (${drafts.length})`));
-    if (!drafts.length) { draftsEl.append(el('small', {}, 'Сохранённых черновиков нет.')); return; }
     for (const d of [...drafts].reverse()) {
       const rowEl = el('div', { class: 'action-draft', dataset: { draftId: d.id }, style: { padding: '6px 8px', margin: '4px 0', borderRadius: '8px', background: '#ffffff0a', border: '1px solid #ffffff12' } });
       rowEl.append(el('div', { style: { fontWeight: 600 } }, (d.id === ui.editingDraftId ? '● ' : '') + (d.title || 'Черновик')));
@@ -1049,12 +1016,6 @@ export async function actionsPanel() {
   action(row, 'Улучшить формулировку', () => refineCurrent());
   action(row, 'Объяснить последствия', () => explainCurrent());
   action(row, 'Разделить', () => splitCurrent());
-  action(row, 'Сохранить черновик', () => saveCurrentDraft());
-  action(row, 'Очистить', () => {
-    ui.actionText = ''; ui.pendingActions = null; ui.actionRes = null; ui.actionExplain = null;
-    ui.actionResults = null; ui.actionNotice = ''; ui.editingDraftId = null;
-    window.panel(7);
-  });
   action(row, 'Проекты строительства', () => { ui.panel = 3; window.panel(3); });
   action(row, 'Журнал', () => window.MEngine?.journal());
   const queue = ui.state.player_country?.initiatives || [];

@@ -1,3 +1,4 @@
+import { planQueuePanel } from './diplomacy.js';
 import { el, fmt, toast, errorText, get, post } from '../api.js';
 import { ui, adoptState, dateAt, dateIso, dayFromIso } from '../store.js';
 import { panelHead, action, ensureState, money } from './base.js';
@@ -41,7 +42,7 @@ export function timePanel() {
     return reportPanel(ui.lastReport);
   const b=panelHead('Следующий ход');
   const card=el('div',{class:'turnCard'});
-  if(ui.state.plans?.length)action(card,"Проверить очередь · "+ui.state.plans.length,()=>window.panel(7));
+  if(ui.state.plans?.length)action(card,"Проверить очередь · "+ui.state.plans.length,planQueuePanel);
   b.append(card);
   const current=ui.state.day;
   targetDate='';
@@ -134,7 +135,7 @@ async function doAdvance(days, important=false) {
 function reportPanel(s) {
   const b=panelHead('Итоги перемотки');
   const card=el('div',{class:'turnCard'});
-  if(ui.state.plans?.length)action(card,"Проверить очередь · "+ui.state.plans.length,()=>window.panel(7));
+  if(ui.state.plans?.length)action(card,"Проверить очередь · "+ui.state.plans.length,planQueuePanel);
   b.append(card);
   card.append(el('div',{class:'turnDates'},el('span',{},s.from_label),el('i',{},'→'),el('b',{},s.to_label)));
   if(s.stop_detail)card.append(el('div',{class:'turnStop'},'Остановка · '+s.stop_detail));
@@ -150,11 +151,11 @@ function reportPanel(s) {
     if(!results.length)continue;
     const block=el('div',{class:'planBox'},el('strong',{},label));
     for(const r of results)block.append(el('article',{},r.message));
-    if(status==='counter')action(block,'К переговорам',()=>window.panel(7));
+    if(status==='counter')action(block,'К переговорам',planQueuePanel);
     card.append(block);
   }
   if(s.simulation_ms!=null)card.append(el('small',{},'Расчёт '+s.simulation_ms+' мс · '+(s.news_generation?.source==='ai'?'Локальная модель':'Правила')+' · '+s.model_ms+' мс'));
-  if(ui.state.plans?.length)action(card,'Ожидают исполнения · '+ui.state.plans.length,()=>window.panel(7));
+  if(ui.state.plans?.length)action(card,'Ожидают исполнения · '+ui.state.plans.length,planQueuePanel);
   const projects=s.projects||[];
   if(projects.length){
     const list=el('details',{},el('summary',{},'Завершено проектов · '+projects.length));
